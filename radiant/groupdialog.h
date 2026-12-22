@@ -28,16 +28,17 @@ class QWidget;
 void GroupDialog_Construct();
 void GroupDialog_Destroy();
 
-void GroupDialog_constructWindow( QWidget* main_window );
+void GroupDialog_constructWindow(QWidget* main_window);
 void GroupDialog_destroyWindow();
 QWidget* GroupDialog_getWindow();
 void GroupDialog_show();
 
-inline void RawStringExport( const char* string, const StringImportCallback& importer ){
-	importer( string );
+inline void RawStringExport(const char* string, const StringImportCallback& importer)
+{
+	importer(string);
 }
-typedef ConstPointerCaller<char, void(const StringImportCallback&), RawStringExport> RawStringExportCaller;
-QWidget* GroupDialog_addPage( const char* tabLabel, QWidget* widget, const StringExportCallback& title );
+typedef ConstPointerCaller<char, void ( const StringImportCallback& ), RawStringExport> RawStringExportCaller;
+QWidget* GroupDialog_addPage(const char* tabLabel, QWidget* widget, const StringExportCallback& title);
 
-void GroupDialog_showPage( QWidget* page );
-void GroupDialog_updatePageTitle( QWidget* page );
+void GroupDialog_showPage(QWidget* page);
+void GroupDialog_updatePageTitle(QWidget* page);

@@ -37,34 +37,34 @@
 
 void process_gui();
 
-void GlobalShortcuts_setWidget( QWidget *widget );
+void GlobalShortcuts_setWidget(QWidget *widget);
 
-void command_connect_accelerator( const char* commandName );
-void command_disconnect_accelerator( const char* commandName );
-void toggle_add_accelerator( const char* commandName );
-void toggle_remove_accelerator( const char* name );
-
-// this also sets up the shortcut using command_connect_accelerator
-QAction* create_menu_item_with_mnemonic( QMenu *menu, const char *mnemonic, const char* commandName );
-// this also sets up the shortcut using command_connect_accelerator
-QAction* create_check_menu_item_with_mnemonic( QMenu* menu, const char* mnemonic, const char* commandName );
+void command_connect_accelerator(const char* commandName);
+void command_disconnect_accelerator(const char* commandName);
+void toggle_add_accelerator(const char* commandName);
+void toggle_remove_accelerator(const char* name);
 
 // this also sets up the shortcut using command_connect_accelerator
-QAction* toolbar_append_button( QToolBar* toolbar, const char* description, const char* icon, const char* commandName );
-QAction* toolbar_append_button( QToolBar* toolbar, const char* description, const class QIcon& icon, const char* commandName );
+QAction* create_menu_item_with_mnemonic(QMenu *menu, const char *mnemonic, const char* commandName);
 // this also sets up the shortcut using command_connect_accelerator
-QAction* toolbar_append_toggle_button( QToolBar* toolbar, const char* description, const char* icon, const char* commandName );
+QAction* create_check_menu_item_with_mnemonic(QMenu* menu, const char* mnemonic, const char* commandName);
 
-void toolbar_append_separator( QToolBar* toolbar );
+// this also sets up the shortcut using command_connect_accelerator
+QAction* toolbar_append_button(QToolBar* toolbar, const char* description, const char* icon, const char* commandName);
+QAction* toolbar_append_button(QToolBar* toolbar, const char* description, const class QIcon& icon, const char* commandName);
+// this also sets up the shortcut using command_connect_accelerator
+QAction* toolbar_append_toggle_button(QToolBar* toolbar, const char* description, const char* icon, const char* commandName);
 
-void toolbar_construct_control_menu( QMenu *menu );
-void toolbar_importState( const char *commandNames );
+void toolbar_append_separator(QToolBar* toolbar);
+
+void toolbar_construct_control_menu(QMenu *menu);
+void toolbar_importState(const char *commandNames);
 
 
-bool color_dialog( QWidget *parent, Vector3& color, const char* title = "Choose Color" );
+bool color_dialog(QWidget *parent, Vector3& color, const char* title = "Choose Color");
 
-bool OpenGLFont_dialog( QWidget *parent, const char* font, const int size, CopiedString &newfont, int &newsize );
+bool OpenGLFont_dialog(QWidget *parent, const char* font, const int size, CopiedString &newfont, int &newsize);
 
 class QLineEdit;
-void button_clicked_entry_browse_file( QLineEdit* entry );
-void button_clicked_entry_browse_directory( QLineEdit* entry );
+void button_clicked_entry_browse_file(QLineEdit* entry);
+void button_clicked_entry_browse_directory(QLineEdit* entry);

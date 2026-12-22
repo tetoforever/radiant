@@ -42,116 +42,128 @@ class ScaleManipulatorImpl final : public ScaleManipulator, public ManipulatorSe
 	SelectableBool m_selectable_screen;
 	Pivot2World m_pivot;
 public:
-	ScaleManipulatorImpl( Scalable& scalable, std::size_t segments, float length ) :
-		m_free( scalable ),
-		m_axis( scalable ){
-		draw_arrowline( length, m_arrow_x.m_line, 0 );
-		draw_arrowline( length, m_arrow_y.m_line, 1 );
-		draw_arrowline( length, m_arrow_z.m_line, 2 );
+	ScaleManipulatorImpl(Scalable& scalable, std::size_t segments, float length) :
+		m_free(scalable),
+		m_axis(scalable)
+	{
+		draw_arrowline(length, m_arrow_x.m_line, 0);
+		draw_arrowline(length, m_arrow_y.m_line, 1);
+		draw_arrowline(length, m_arrow_z.m_line, 2);
 
-		draw_quad( 16, m_quad_screen.m_quad );
+		draw_quad(16, m_quad_screen.m_quad);
 	}
 
-	void UpdateColours(){
-		m_arrow_x.setColour( colourSelected( g_colour_x, m_selectable_x.isSelected() ) );
-		m_arrow_y.setColour( colourSelected( g_colour_y, m_selectable_y.isSelected() ) );
-		m_arrow_z.setColour( colourSelected( g_colour_z, m_selectable_z.isSelected() ) );
-		m_quad_screen.setColour( colourSelected( g_colour_screen, m_selectable_screen.isSelected() ) );
+	void UpdateColours()
+	{
+		m_arrow_x.setColour(colourSelected(g_colour_x, m_selectable_x.isSelected() ) );
+		m_arrow_y.setColour(colourSelected(g_colour_y, m_selectable_y.isSelected() ) );
+		m_arrow_z.setColour(colourSelected(g_colour_z, m_selectable_z.isSelected() ) );
+		m_quad_screen.setColour(colourSelected(g_colour_screen, m_selectable_screen.isSelected() ) );
 	}
 
-	void render( Renderer& renderer, const VolumeTest& volume, const Matrix4& pivot2world ) override {
-		m_pivot.update( pivot2world, volume.GetModelview(), volume.GetProjection(), volume.GetViewport() );
+	void render(Renderer& renderer, const VolumeTest& volume, const Matrix4& pivot2world) override
+	{
+		m_pivot.update(pivot2world, volume.GetModelview(), volume.GetProjection(), volume.GetViewport() );
 
 		// temp hack
 		UpdateColours();
 
-		renderer.addRenderable( m_arrow_x, m_pivot.m_worldSpace );
-		renderer.addRenderable( m_arrow_y, m_pivot.m_worldSpace );
-		renderer.addRenderable( m_arrow_z, m_pivot.m_worldSpace );
+		renderer.addRenderable(m_arrow_x, m_pivot.m_worldSpace);
+		renderer.addRenderable(m_arrow_y, m_pivot.m_worldSpace);
+		renderer.addRenderable(m_arrow_z, m_pivot.m_worldSpace);
 
-		renderer.addRenderable( m_quad_screen, m_pivot.m_viewpointSpace );
+		renderer.addRenderable(m_quad_screen, m_pivot.m_viewpointSpace);
 	}
-	void testSelect( const View& view, const Matrix4& pivot2world ) override {
-		if( g_modifiers != c_modifierNone )
-			return selectionChange( nullptr );
+	void testSelect(const View& view, const Matrix4& pivot2world) override
+	{
+		if ( g_modifiers != c_modifierNone )
+			return selectionChange(nullptr);
 
-		m_pivot.update( pivot2world, view.GetModelview(), view.GetProjection(), view.GetViewport() );
+		m_pivot.update(pivot2world, view.GetModelview(), view.GetProjection(), view.GetViewport() );
 
 		SelectionPool selector;
 
 		{
-			const Matrix4 local2view( matrix4_multiplied_by_matrix4( view.GetViewMatrix(), m_pivot.m_worldSpace ) );
+			const Matrix4 local2view(matrix4_multiplied_by_matrix4(view.GetViewMatrix(), m_pivot.m_worldSpace) );
 
 #if defined( DEBUG_SELECTION )
-			g_render_clipped.construct( view.GetViewMatrix() );
+			g_render_clipped.construct(view.GetViewMatrix() );
 #endif
 
 			{
 				SelectionIntersection best;
-				Line_BestPoint( local2view, m_arrow_x.m_line, best );
-				selector.addSelectable( best, &m_selectable_x );
+				Line_BestPoint(local2view, m_arrow_x.m_line, best);
+				selector.addSelectable(best, &m_selectable_x);
 			}
 
 			{
 				SelectionIntersection best;
-				Line_BestPoint( local2view, m_arrow_y.m_line, best );
-				selector.addSelectable( best, &m_selectable_y );
+				Line_BestPoint(local2view, m_arrow_y.m_line, best);
+				selector.addSelectable(best, &m_selectable_y);
 			}
 
 			{
 				SelectionIntersection best;
-				Line_BestPoint( local2view, m_arrow_z.m_line, best );
-				selector.addSelectable( best, &m_selectable_z );
+				Line_BestPoint(local2view, m_arrow_z.m_line, best);
+				selector.addSelectable(best, &m_selectable_z);
 			}
 		}
 
 		{
-			const Matrix4 local2view( matrix4_multiplied_by_matrix4( view.GetViewMatrix(), m_pivot.m_viewpointSpace ) );
+			const Matrix4 local2view(matrix4_multiplied_by_matrix4(view.GetViewMatrix(), m_pivot.m_viewpointSpace) );
 
 			{
 				SelectionIntersection best;
-				Quad_BestPoint( local2view, EClipCull::CW, m_quad_screen.m_quad, best );
-				selector.addSelectable( best, &m_selectable_screen );
+				Quad_BestPoint(local2view, EClipCull::CW, m_quad_screen.m_quad, best);
+				selector.addSelectable(best, &m_selectable_screen);
 			}
 		}
 
-		selectionChange( selector );
+		selectionChange(selector);
 	}
 
-	Manipulatable* GetManipulatable() override {
-		if ( m_selectable_x.isSelected() ) {
-			m_axis.SetAxis( g_vector3_axis_x );
+	Manipulatable* GetManipulatable() override
+	{
+		if ( m_selectable_x.isSelected() )
+		{
+			m_axis.SetAxis(g_vector3_axis_x);
 			return &m_axis;
 		}
-		else if ( m_selectable_y.isSelected() ) {
-			m_axis.SetAxis( g_vector3_axis_y );
+		else if ( m_selectable_y.isSelected() )
+		{
+			m_axis.SetAxis(g_vector3_axis_y);
 			return &m_axis;
 		}
-		else if ( m_selectable_z.isSelected() ) {
-			m_axis.SetAxis( g_vector3_axis_z );
+		else if ( m_selectable_z.isSelected() )
+		{
+			m_axis.SetAxis(g_vector3_axis_z);
 			return &m_axis;
 		}
-		else{
-			m_free.SetAxes( g_vector3_identity, g_vector3_identity );
+		else
+		{
+			m_free.SetAxes(g_vector3_identity, g_vector3_identity);
 			return &m_free;
 		}
 	}
 
-	void setSelected( bool select ) override {
-		m_selectable_x.setSelected( select );
-		m_selectable_y.setSelected( select );
-		m_selectable_z.setSelected( select );
-		m_selectable_screen.setSelected( select );
+	void setSelected(bool select) override
+	{
+		m_selectable_x.setSelected(select);
+		m_selectable_y.setSelected(select);
+		m_selectable_z.setSelected(select);
+		m_selectable_screen.setSelected(select);
 	}
-	bool isSelected() const override {
+	bool isSelected() const override
+	{
 		return m_selectable_x.isSelected()
-		    || m_selectable_y.isSelected()
-		    || m_selectable_z.isSelected()
-		    || m_selectable_screen.isSelected();
+			   || m_selectable_y.isSelected()
+			   || m_selectable_z.isSelected()
+			   || m_selectable_screen.isSelected();
 	}
 };
 
 
-ScaleManipulator* New_ScaleManipulator( Scalable& scalable, std::size_t segments, float length ){
-	return new ScaleManipulatorImpl( scalable, segments, length );
+ScaleManipulator* New_ScaleManipulator(Scalable& scalable, std::size_t segments, float length)
+{
+	return new ScaleManipulatorImpl(scalable, segments, length);
 }

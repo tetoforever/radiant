@@ -65,7 +65,8 @@ QEGlobals_t g_qeglobals;
 #endif
 
 
-void QE_InitVFS(){
+void QE_InitVFS()
+{
 	// VFS initialization -----------------------
 	// we will call GlobalFileSystem().initDirectory, giving the directories to look in (for files in pk3's and for standalone files)
 	// we need to call in order, the mod ones first, then the base ones .. they will be searched in this order
@@ -78,27 +79,29 @@ void QE_InitVFS(){
 
 	std::vector<CopiedString> paths;
 	const auto paths_push = [&paths]( const char* newPath ){ // collects unique paths
-		if( !string_empty( newPath )
-		&& std::ranges::none_of( paths, [newPath]( const CopiedString& path ){ return path_equal( path.c_str(), newPath ); } ) )
-			paths.emplace_back( newPath );
-	};
+								if ( !string_empty(newPath)
+									 && std::ranges::none_of(paths, [newPath]( const CopiedString& path ){
+			return path_equal(path.c_str(), newPath);
+		}) )
+									paths.emplace_back(newPath);
+							};
 
 
-	for( const auto& path : ExtraResourcePaths_get() )
-		paths_push( path.c_str() );
+	for ( const auto& path : ExtraResourcePaths_get() )
+		paths_push(path.c_str() );
 
-	StringOutputStream str( 256 );
+	StringOutputStream str(256);
 	// ~/.<gameprefix>/<fs_game>
-	paths_push( str( userRoot, gamename, '/' ) ); // userGamePath
+	paths_push(str(userRoot, gamename, '/') );    // userGamePath
 	// <fs_basepath>/<fs_game>
-	paths_push( str( globalRoot, gamename, '/' ) ); // globalGamePath
+	paths_push(str(globalRoot, gamename, '/') );    // globalGamePath
 	// ~/.<gameprefix>/<fs_main>
-	paths_push( str( userRoot, basegame, '/' ) ); // userBasePath
+	paths_push(str(userRoot, basegame, '/') );    // userBasePath
 	// <fs_basepath>/<fs_main>
-	paths_push( str( globalRoot, basegame, '/' ) ); // globalBasePath
+	paths_push(str(globalRoot, basegame, '/') );    // globalBasePath
 
-	for( const auto& path : paths )
-		GlobalFileSystem().initDirectory( path.c_str() );
+	for ( const auto& path : paths )
+		GlobalFileSystem().initDirectory(path.c_str() );
 }
 
 
@@ -106,75 +109,74 @@ SimpleCounter g_brushCount;
 SimpleCounter g_patchCount;
 SimpleCounter g_entityCount;
 
-void QE_brushCountChange(){
+void QE_brushCountChange()
+{
 	std::size_t counts[3] = { g_brushCount.get(), g_patchCount.get(), g_entityCount.get() };
-	if( GlobalSelectionSystem().countSelected() != 0 )
-		GlobalSelectionSystem().countSelectedStuff( counts[0], counts[1], counts[2] );
-	for ( int i = 0; i < 3; ++i ){
+	if ( GlobalSelectionSystem().countSelected() != 0 )
+		GlobalSelectionSystem().countSelectedStuff(counts[0], counts[1], counts[2]);
+	for ( int i = 0; i < 3; ++i )
+	{
 		char buffer[32];
 		buffer[0] = '\0';
-		if( counts[i] != 0 )
-			sprintf( buffer, "%zu", counts[i] );
-		g_pParentWnd->SetStatusText( c_status_brushcount + i, buffer );
+		if ( counts[i] != 0 )
+			sprintf(buffer, "%zu", counts[i]);
+		g_pParentWnd->SetStatusText(c_status_brushcount + i, buffer);
 	}
 }
 
-IdleDraw g_idle_scene_counts_update = IdleDraw( FreeCaller<void(), QE_brushCountChange>() );
-void QE_brushCountChanged(){
+IdleDraw g_idle_scene_counts_update = IdleDraw(FreeCaller<void(), QE_brushCountChange>() );
+void QE_brushCountChanged()
+{
 	g_idle_scene_counts_update.queueDraw();
 }
 
 
-bool ConfirmModified( const char* title ){
-	if ( !Map_Modified( g_map ) ) {
+bool ConfirmModified(const char* title)
+{
+	if ( !Map_Modified(g_map) )
 		return true;
-	}
 
 	const QMessageBox::StandardButton result =
-		QMessageBox::question( MainFrame_getWindow(), title,
-		                       "The current map has changed since it was last saved.\nDo you want to save the current map before continuing?",
-		                       QMessageBox::StandardButton::Save | QMessageBox::StandardButton::Discard | QMessageBox::StandardButton::Cancel );
-	if ( result == QMessageBox::StandardButton::Cancel ) {
+		QMessageBox::question(MainFrame_getWindow(), title,
+							  "The current map has changed since it was last saved.\nDo you want to save the current map before continuing?",
+							  QMessageBox::StandardButton::Save | QMessageBox::StandardButton::Discard | QMessageBox::StandardButton::Cancel);
+	if ( result == QMessageBox::StandardButton::Cancel )
 		return false;
-	}
-	if ( result == QMessageBox::StandardButton::Save ) {
-		if ( Map_Unnamed( g_map ) ) {
+	if ( result == QMessageBox::StandardButton::Save )
+	{
+		if ( Map_Unnamed(g_map) )
 			return Map_SaveAs();
-		}
 		else
-		{
 			return Map_Save();
-		}
 	}
 	return true; // QMessageBox::StandardButton::Discard
 }
 
-void build_init_variables(){
-	StringOutputStream stream( 256 );
+void build_init_variables()
+{
+	StringOutputStream stream(256);
 
-	build_set_variable( "RadiantPath", AppPath_get() );
-	build_set_variable( "ExecutableType", RADIANT_EXECUTABLE );
-	build_set_variable( "EnginePath", EnginePath_get() );
-	build_set_variable( "UserEnginePath", g_qeglobals.m_userEnginePath.c_str() );
-	for( const auto& path : ExtraResourcePaths_get() )
-		if( !path.empty() )
-			stream << " -fs_pakpath " << Quoted( path );
-	build_set_variable( "ExtraResourcePaths", stream );
-	build_set_variable( "MonitorAddress", ( g_WatchBSP_Enabled ) ? RADIANT_MONITOR_ADDRESS : "" );
-	build_set_variable( "GameName", gamename_get() );
+	build_set_variable("RadiantPath", AppPath_get() );
+	build_set_variable("ExecutableType", RADIANT_EXECUTABLE);
+	build_set_variable("EnginePath", EnginePath_get() );
+	build_set_variable("UserEnginePath", g_qeglobals.m_userEnginePath.c_str() );
+	for ( const auto& path : ExtraResourcePaths_get() )
+		if ( !path.empty() )
+			stream << " -fs_pakpath " << Quoted(path);
+	build_set_variable("ExtraResourcePaths", stream);
+	build_set_variable("MonitorAddress", ( g_WatchBSP_Enabled ) ? RADIANT_MONITOR_ADDRESS : "");
+	build_set_variable("GameName", gamename_get() );
 
-	const char* mapname = Map_Name( g_map );
+	const char* mapname = Map_Name(g_map);
 
-	build_set_variable( "BspFile", stream( PathExtensionless( mapname ), ".bsp" ) );
+	build_set_variable("BspFile", stream(PathExtensionless(mapname), ".bsp") );
 
-	if( g_region_active ){
-		build_set_variable( "MapFile", stream( PathExtensionless( mapname ), ".reg" ) );
-	}
-	else{
-		build_set_variable( "MapFile", mapname );
-	}
+	if ( g_region_active )
+		build_set_variable("MapFile", stream(PathExtensionless(mapname), ".reg") );
+	else
+		build_set_variable("MapFile", mapname);
 
-	build_set_variable( "MapName", stream( PathFilename( mapname ) ) );
+	build_set_variable("MapName", stream(PathFilename(mapname) ) );
 }
 
 class BatchCommandListener
@@ -183,88 +185,97 @@ class BatchCommandListener
 	std::size_t m_commandCount{};
 	const char* m_outputRedirect;
 public:
-	BatchCommandListener( TextOutputStream& file, const char* outputRedirect ) : m_file( file ), m_outputRedirect( outputRedirect ){
+	BatchCommandListener(TextOutputStream& file, const char* outputRedirect) : m_file(file), m_outputRedirect(outputRedirect)
+	{
 	}
 
-	void execute( const char* command ){
+	void execute(const char* command)
+	{
 		m_file << command;
-		if( m_outputRedirect ){
+		if ( m_outputRedirect )
+		{
 			m_file << ( m_commandCount == 0? " > " : " >> " );
-			m_file << Quoted( m_outputRedirect );
+			m_file << Quoted(m_outputRedirect);
 		}
 		m_file << '\n';
 		++m_commandCount;
 	}
 };
 
-void RunBatch( const std::vector<CopiedString>& commands ){
-	const auto junkpath = StringStream( SettingsPath_get(), "junk.txt" );
+void RunBatch(const std::vector<CopiedString>& commands)
+{
+	const auto junkpath = StringStream(SettingsPath_get(), "junk.txt");
 
 #if defined( POSIX )
-	const auto batpath = StringStream( SettingsPath_get(), "qe3bsp.sh" );
+	const auto batpath = StringStream(SettingsPath_get(), "qe3bsp.sh");
 #elif defined( WIN32 )
-	const auto batpath = StringStream( SettingsPath_get(), "qe3bsp.bat" );
+	const auto batpath = StringStream(SettingsPath_get(), "qe3bsp.bat");
 #else
 #error "unsupported platform"
 #endif
 	bool written = false;
 	{
-		TextFileOutputStream batchFile( batpath );
-		if ( !batchFile.failed() ) {
+		TextFileOutputStream batchFile(batpath);
+		if ( !batchFile.failed() )
+		{
 #if defined ( POSIX )
 			batchFile << "#!/bin/sh \n\n";
 #endif
-			BatchCommandListener listener( batchFile, g_WatchBSP0_DumpLog? junkpath.c_str() : nullptr );
-			for( const auto& command : commands )
-				listener.execute( command.c_str() );
+			BatchCommandListener listener(batchFile, g_WatchBSP0_DumpLog? junkpath.c_str() : nullptr);
+			for ( const auto& command : commands )
+				listener.execute(command.c_str() );
 			written = true;
 		}
 	}
-	if ( written ) {
+	if ( written )
+	{
 #if defined ( POSIX )
-		chmod( batpath, 0744 );
+		chmod(batpath, 0744);
 #endif
-		globalOutputStream() << "Writing the compile script to " << SingleQuoted( batpath ) << '\n';
-		if( g_WatchBSP0_DumpLog )
-			globalOutputStream() << "The build output will be saved in " << SingleQuoted( junkpath ) << '\n';
-		Q_Exec( batpath, nullptr, nullptr, true, false );
+		globalOutputStream() << "Writing the compile script to " << SingleQuoted(batpath) << '\n';
+		if ( g_WatchBSP0_DumpLog )
+			globalOutputStream() << "The build output will be saved in " << SingleQuoted(junkpath) << '\n';
+		Q_Exec(batpath, nullptr, nullptr, true, false);
 	}
 }
 
 
-void RunBSP( size_t buildIdx ){
-	if( !g_region_active )
+void RunBSP(size_t buildIdx)
+{
+	if ( !g_region_active )
 		SaveMap();
 
-	if ( Map_Unnamed( g_map ) ) {
+	if ( Map_Unnamed(g_map) )
+	{
 		globalErrorStream() << "build cancelled: the map is unnamed\n";
 		return;
 	}
 
-	if ( !g_region_active && g_SnapShots_Enabled && Map_Modified( g_map ) )
+	if ( !g_region_active && g_SnapShots_Enabled && Map_Modified(g_map) )
 		Map_Snapshot();
 
-	if ( g_region_active ) {
-		const char* mapname = Map_Name( g_map );
-		Map_SaveRegion( StringStream( PathExtensionless( mapname ), ".reg" ) );
+	if ( g_region_active )
+	{
+		const char* mapname = Map_Name(g_map);
+		Map_SaveRegion(StringStream(PathExtensionless(mapname), ".reg") );
 	}
 
 	Pointfile_Delete();
 
-	std::vector<CopiedString> commands = build_construct_commands( buildIdx );
-	const auto bspname = StringStream<64>( PathFilename( Map_Name( g_map ) ) ); // grab the file name for engine running
-	BuildMonitor_Run( commands, bspname );
+	std::vector<CopiedString> commands = build_construct_commands(buildIdx);
+	const auto bspname = StringStream<64>(PathFilename(Map_Name(g_map) ) );     // grab the file name for engine running
+	BuildMonitor_Run(commands, bspname);
 }
 
 // =============================================================================
 // Sys_ functions
 
-void Sys_SetTitle( const char *text, bool modified ){
-	auto title = StringStream( text );
+void Sys_SetTitle(const char *text, bool modified)
+{
+	auto title = StringStream(text);
 
-	if ( modified ) {
+	if ( modified )
 		title << " *";
-	}
 
-	MainFrame_getWindow()->setWindowTitle( title.c_str() );
+	MainFrame_getWindow()->setWindowTitle(title.c_str() );
 }

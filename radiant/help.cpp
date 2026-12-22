@@ -40,86 +40,86 @@
  */
 namespace
 {
-std::list<CopiedString> mHelpURLs;
+	std::list<CopiedString> mHelpURLs;
 }
 
 /*!
    needed for hooking in Gtk+
  */
-void HandleHelpCommand( CopiedString& str ){
-	OpenURL( str.c_str() );
+void HandleHelpCommand(CopiedString& str)
+{
+	OpenURL(str.c_str() );
 }
 
-void process_xlink( const char* filename, const char *menu_name, const char *base_url, QMenu *menu ){
-	if ( file_exists( filename ) ) {
-		xmlDocPtr pDoc = xmlParseFile( filename );
-		if ( pDoc ) {
-			globalOutputStream() << "Processing .xlink file " << SingleQuoted( filename ) << '\n';
+void process_xlink(const char* filename, const char *menu_name, const char *base_url, QMenu *menu)
+{
+	if ( file_exists(filename) )
+	{
+		xmlDocPtr pDoc = xmlParseFile(filename);
+		if ( pDoc )
+		{
+			globalOutputStream() << "Processing .xlink file " << SingleQuoted(filename) << '\n';
 			// create sub menu
-			menu = menu->addMenu( menu_name );
+			menu = menu->addMenu(menu_name);
 
-			menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+			menu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 
 			// start walking the nodes, find the 'links' one
 			xmlNodePtr pNode = pDoc->children;
-			while ( pNode && strcmp( (const char*)pNode->name, "links" ) )
+			while ( pNode && strcmp( (const char*)pNode->name, "links") )
 				pNode = pNode->next;
-			if ( pNode ) {
+			if ( pNode )
+			{
 				pNode = pNode->children;
 				while ( pNode )
 				{
-					if ( !strcmp( (const char*)pNode->name, "item" ) ) {
+					if ( !strcmp( (const char*)pNode->name, "item") )
+					{
 						// process the URL
 						CopiedString url;
 
-						xmlChar* prop = xmlGetProp( pNode, reinterpret_cast<const xmlChar*>( "url" ) );
-						ASSERT_NOTNULL( prop );
-						if ( strstr( reinterpret_cast<const char*>( prop ), "http://" ) || strstr( reinterpret_cast<const char*>( prop ), "https://" ) ) {
+						xmlChar* prop = xmlGetProp(pNode, reinterpret_cast<const xmlChar*>( "url" ) );
+						ASSERT_NOTNULL(prop);
+						if ( strstr(reinterpret_cast<const char*>( prop ), "http://") || strstr(reinterpret_cast<const char*>( prop ), "https://") )
 							// complete URL
 							url = reinterpret_cast<const char*>( prop );
-						}
 						else
-						{
 							// relative URL
-							url = StringStream( base_url, reinterpret_cast<const char*>( prop ) );
-						}
+							url = StringStream(base_url, reinterpret_cast<const char*>( prop ) );
 
-						mHelpURLs.push_back( url );
+						mHelpURLs.push_back(url);
 
-						xmlFree( prop );
+						xmlFree(prop);
 
-						prop = xmlGetProp( pNode, reinterpret_cast<const xmlChar*>( "name" ) );
-						ASSERT_NOTNULL( prop );
-						create_menu_item_with_mnemonic( menu, reinterpret_cast<const char*>( prop ), ReferenceCaller<CopiedString, void(), HandleHelpCommand>( mHelpURLs.back() ) );
-						xmlFree( prop );
+						prop = xmlGetProp(pNode, reinterpret_cast<const xmlChar*>( "name" ) );
+						ASSERT_NOTNULL(prop);
+						create_menu_item_with_mnemonic(menu, reinterpret_cast<const char*>( prop ), ReferenceCaller<CopiedString, void(), HandleHelpCommand>(mHelpURLs.back() ) );
+						xmlFree(prop);
 					}
 					pNode = pNode->next;
 				}
 			}
-			xmlFreeDoc( pDoc );
+			xmlFreeDoc(pDoc);
 		}
 		else
-		{
-			globalWarningStream() << SingleQuoted( filename ) << " parse failed\n";
-		}
+			globalWarningStream() << SingleQuoted(filename) << " parse failed\n";
 	}
 	else
-	{
-		globalWarningStream() << SingleQuoted( filename ) << " not found\n";
-	}
+		globalWarningStream() << SingleQuoted(filename) << " not found\n";
 }
 
-void create_game_help_menu( QMenu *menu ){
-	auto filename = StringStream<256>( AppPath_get(), "global.xlink" );
-	process_xlink( filename, "General", AppPath_get(), menu );
+void create_game_help_menu(QMenu *menu)
+{
+	auto filename = StringStream<256>(AppPath_get(), "global.xlink");
+	process_xlink(filename, "General", AppPath_get(), menu);
 #if 1
-	filename( g_pGameDescription->mGameToolsPath, "game.xlink" );
-	process_xlink( filename, g_pGameDescription->getRequiredKeyValue( "name" ), g_pGameDescription->mGameToolsPath.c_str(), menu );
+	filename(g_pGameDescription->mGameToolsPath, "game.xlink");
+	process_xlink(filename, g_pGameDescription->getRequiredKeyValue("name"), g_pGameDescription->mGameToolsPath.c_str(), menu);
 #else
 	for ( const auto *game : g_GamesDialog.mGames )
 	{
-		filename( game->mGameToolsPath.c_str(), "game.xlink" );
-		process_xlink( filename, game->getRequiredKeyValue( "name" ), game->mGameToolsPath.c_str(), menu );
+		filename(game->mGameToolsPath.c_str(), "game.xlink");
+		process_xlink(filename, game->getRequiredKeyValue("name"), game->mGameToolsPath.c_str(), menu);
 	}
 #endif
 }

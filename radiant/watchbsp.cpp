@@ -90,24 +90,30 @@ private:
 	message_info_t m_message_info;
 
 public:
-	CWatchBSP(){
-		m_monitoring_timer.callOnTimeout( [this](){ RoutineProcessing(); } );
-		m_monitoring_timer.setInterval( 25 );
+	CWatchBSP()
+	{
+		m_monitoring_timer.callOnTimeout([this](){
+			RoutineProcessing();
+		});
+		m_monitoring_timer.setInterval(25);
 	}
-	~CWatchBSP(){
+	~CWatchBSP()
+	{
 		EndMonitoringLoop();
 		Net_Shutdown();
 	}
 
-	bool HasBSPPlugin() const {
+	bool HasBSPPlugin() const
+	{
 		return m_bBSPPlugin;
 	}
 
 	// called regularly to keep listening
 	void RoutineProcessing();
 	// start a monitoring loop with the following steps
-	void DoMonitoringLoop( std::vector<CopiedString>& commands, const char *sBSPName );
-	void EndMonitoringLoop(){
+	void DoMonitoringLoop(std::vector<CopiedString>& commands, const char *sBSPName);
+	void EndMonitoringLoop()
+	{
 		Reset();
 	}
 	// close everything - may be called from the outside to abort the process
@@ -136,61 +142,68 @@ const int g_WatchBSP_Timeout = 5;
 class DefaultableString
 {
 	CopiedString m_string;
-	CopiedString ( * const m_getDefault )();
+	CopiedString(*const m_getDefault)();
 	static constexpr char m_defaultPrefix[] = "default:";
 public:
-	DefaultableString( CopiedString ( * const getDefault )() ) : m_getDefault( getDefault ){}
-	void Import( const char *string ){
-		if( string_equal_prefix( string, m_defaultPrefix ) )
+	DefaultableString(CopiedString(*const getDefault)() ) : m_getDefault(getDefault){}
+	void Import(const char *string)
+	{
+		if ( string_equal_prefix(string, m_defaultPrefix) )
 			m_string = "";
 		else
 			m_string = string;
 	}
-	void ExportWithDefault( const StringImportCallback& importer ) const {
-		importer( m_string.empty()? StringStream( m_defaultPrefix, m_getDefault() ) : m_string.c_str() );
+	void ExportWithDefault(const StringImportCallback& importer) const
+	{
+		importer(m_string.empty()? StringStream(m_defaultPrefix, m_getDefault() ) : m_string.c_str() );
 	}
-	void Export( const StringImportCallback& importer ) const {
-		importer( m_string.c_str() );
+	void Export(const StringImportCallback& importer) const
+	{
+		importer(m_string.c_str() );
 	}
-	auto getImportCaller(){
-		return MemberCaller<DefaultableString, void(const char*), &DefaultableString::Import>( *this );
+	auto getImportCaller()
+	{
+		return MemberCaller<DefaultableString, void(const char*), &DefaultableString::Import>(*this);
 	}
-	auto getExportWithDefaultCaller(){
-		return ConstMemberCaller<DefaultableString, void(const StringImportCallback&), &DefaultableString::ExportWithDefault>( *this );
+	auto getExportWithDefaultCaller()
+	{
+		return ConstMemberCaller<DefaultableString, void(const StringImportCallback&), &DefaultableString::ExportWithDefault>(*this);
 	}
-	auto getExportCaller(){
-		return ConstMemberCaller<DefaultableString, void(const StringImportCallback&), &DefaultableString::Export>( *this );
+	auto getExportCaller()
+	{
+		return ConstMemberCaller<DefaultableString, void(const StringImportCallback&), &DefaultableString::Export>(*this);
 	}
-	CopiedString string() const {
+	CopiedString string() const
+	{
 		return m_string.empty()? m_getDefault() : m_string;
 	}
 };
 
 template<bool isMP>
-CopiedString constructEngineArgs(){
-	StringOutputStream string( 256 );
+CopiedString constructEngineArgs()
+{
+	StringOutputStream string(256);
 	if ( g_pGameDescription->mGameType == "q2"
-	  || g_pGameDescription->mGameType == "heretic2" ) {
+		 || g_pGameDescription->mGameType == "heretic2" )
 		string << ". +exec radiant.cfg +map %mapname%";
-	}
-	else{
+	else
+	{
 		string << "+set sv_pure 0";
 		// TTimo: a check for vm_* but that's all fine
 		//cmdline = "+set sv_pure 0 +set vm_ui 0 +set vm_cgame 0 +set vm_game 0 ";
 		const char* fs_game = gamename_get();
-		if ( !string_equal( fs_game, basegame_get() ) ) {
+		if ( !string_equal(fs_game, basegame_get() ) )
 			string << " +set fs_game " << fs_game;
-		}
-		if ( g_pGameDescription->mGameType == "wolf" ) {
-		//|| g_pGameDescription->mGameType == "et" )
+		if ( g_pGameDescription->mGameType == "wolf" )
+		{
+			//|| g_pGameDescription->mGameType == "et" )
 			if constexpr ( isMP ) // MP
 				string << " +devmap %mapname%";
 			else // SP
 				string << " +set nextmap \"spdevmap %mapname%\"";
 		}
-		else{
+		else
 			string << " +devmap %mapname%";
-		}
 	}
 	return string.c_str();
 }
@@ -208,119 +221,135 @@ constexpr const char* MP_ENGINE_ATTRIBUTE = "mp_engine_macos";
 #error "unsupported platform"
 #endif
 
-static DefaultableString g_engineExecutable( []()->CopiedString{ return g_pGameDescription->getRequiredKeyValue( ENGINE_ATTRIBUTE ); } );
-static DefaultableString g_engineExecutableMP( []()->CopiedString{ return g_pGameDescription->getKeyValue( MP_ENGINE_ATTRIBUTE ); } );
+static DefaultableString g_engineExecutable([]()->CopiedString {
+											return g_pGameDescription->getRequiredKeyValue(ENGINE_ATTRIBUTE);
+	});
+static DefaultableString g_engineExecutableMP([]()->CopiedString {
+											  return g_pGameDescription->getKeyValue(MP_ENGINE_ATTRIBUTE);
+	});
 
-static DefaultableString g_engineArgs( constructEngineArgs<false> );
-static DefaultableString g_engineArgsMP( constructEngineArgs<true> );
+static DefaultableString g_engineArgs(constructEngineArgs<false>);
+static DefaultableString g_engineArgsMP(constructEngineArgs<true>);
 
 extern CopiedString g_regionBoxShader;
 
 
-void Build_constructPreferences( PreferencesPage& page ){
-	QCheckBox* monitorbsp = page.appendCheckBox( "", "Enable Build Process Monitoring", g_WatchBSP_Enabled );
-	QCheckBox* leakstop = page.appendCheckBox( "", "Stop Compilation on Leak", g_WatchBSP_LeakStop );
-	QCheckBox* runengine = page.appendCheckBox( "", "Run Engine After Compile", g_WatchBSP_RunQuake );
-	Widget_connectToggleDependency( leakstop, monitorbsp );
+void Build_constructPreferences(PreferencesPage& page)
+{
+	QCheckBox* monitorbsp = page.appendCheckBox("", "Enable Build Process Monitoring", g_WatchBSP_Enabled);
+	QCheckBox* leakstop = page.appendCheckBox("", "Stop Compilation on Leak", g_WatchBSP_LeakStop);
+	QCheckBox* runengine = page.appendCheckBox("", "Run Engine After Compile", g_WatchBSP_RunQuake);
+	Widget_connectToggleDependency(leakstop, monitorbsp);
 //	Widget_connectToggleDependency( runengine, monitorbsp );
 
-	QWidget* engine = page.appendEntry( "Engine to Run", g_engineExecutable.getImportCaller(), g_engineExecutable.getExportWithDefaultCaller() );
-	Widget_connectToggleDependency( engine, runengine );
-	QWidget* engineargs = page.appendEntry( "Engine Arguments", g_engineArgs.getImportCaller(), g_engineArgs.getExportWithDefaultCaller() );
-	Widget_connectToggleDependency( engineargs, runengine );
-	if( !string_empty( g_pGameDescription->getKeyValue( "show_gamemode" ) ) ){
-		QWidget* mpengine = page.appendEntry( "MP Engine to Run", g_engineExecutableMP.getImportCaller(), g_engineExecutableMP.getExportWithDefaultCaller() );
-		Widget_connectToggleDependency( mpengine, runengine );
-		QWidget* mpengineargs = page.appendEntry( "MP Engine Arguments", g_engineArgsMP.getImportCaller(), g_engineArgsMP.getExportWithDefaultCaller() );
-		Widget_connectToggleDependency( mpengineargs, runengine );
+	QWidget* engine = page.appendEntry("Engine to Run", g_engineExecutable.getImportCaller(), g_engineExecutable.getExportWithDefaultCaller() );
+	Widget_connectToggleDependency(engine, runengine);
+	QWidget* engineargs = page.appendEntry("Engine Arguments", g_engineArgs.getImportCaller(), g_engineArgs.getExportWithDefaultCaller() );
+	Widget_connectToggleDependency(engineargs, runengine);
+	if ( !string_empty(g_pGameDescription->getKeyValue("show_gamemode") ) )
+	{
+		QWidget* mpengine = page.appendEntry("MP Engine to Run", g_engineExecutableMP.getImportCaller(), g_engineExecutableMP.getExportWithDefaultCaller() );
+		Widget_connectToggleDependency(mpengine, runengine);
+		QWidget* mpengineargs = page.appendEntry("MP Engine Arguments", g_engineArgsMP.getImportCaller(), g_engineArgsMP.getExportWithDefaultCaller() );
+		Widget_connectToggleDependency(mpengineargs, runengine);
 	}
 
-	page.appendCheckBox( "", "Dump non Monitored Builds Log", g_WatchBSP0_DumpLog );
+	page.appendCheckBox("", "Dump non Monitored Builds Log", g_WatchBSP0_DumpLog);
 
-	page.appendEntry( "Region Box Shader", g_regionBoxShader );
+	page.appendEntry("Region Box Shader", g_regionBoxShader);
 }
-void Build_constructPage( PreferenceGroup& group ){
-	PreferencesPage page( group.createPage( "Build", "Build Preferences" ) );
-	Build_constructPreferences( page );
+void Build_constructPage(PreferenceGroup& group)
+{
+	PreferencesPage page(group.createPage("Build", "Build Preferences") );
+	Build_constructPreferences(page);
 }
-void Build_registerPreferencesPage(){
-	PreferencesDialog_addSettingsPage( makeCallbackF( Build_constructPage ) );
+void Build_registerPreferencesPage()
+{
+	PreferencesDialog_addSettingsPage(makeCallbackF(Build_constructPage) );
 }
 
 #include "preferencesystem.h"
 #include "stringio.h"
 
-void BuildMonitor_Construct(){
+void BuildMonitor_Construct()
+{
 	g_pWatchBSP = new CWatchBSP();
 
-	g_WatchBSP_Enabled = !string_equal( g_pGameDescription->getKeyValue( "no_bsp_monitor" ), "1" );
+	g_WatchBSP_Enabled = !string_equal(g_pGameDescription->getKeyValue("no_bsp_monitor"), "1");
 
-	GlobalPreferenceSystem().registerPreference( "BuildMonitor", BoolImportStringCaller( g_WatchBSP_Enabled ), BoolExportStringCaller( g_WatchBSP_Enabled ) );
-	GlobalPreferenceSystem().registerPreference( "BuildRunGame", BoolImportStringCaller( g_WatchBSP_RunQuake ), BoolExportStringCaller( g_WatchBSP_RunQuake ) );
-	GlobalPreferenceSystem().registerPreference( "BuildLeakStop", BoolImportStringCaller( g_WatchBSP_LeakStop ), BoolExportStringCaller( g_WatchBSP_LeakStop ) );
-	GlobalPreferenceSystem().registerPreference( "BuildEngineExecutable", g_engineExecutable.getImportCaller(), g_engineExecutable.getExportCaller() );
-	GlobalPreferenceSystem().registerPreference( "BuildEngineExecutableMP", g_engineExecutableMP.getImportCaller(), g_engineExecutableMP.getExportCaller() );
-	GlobalPreferenceSystem().registerPreference( "BuildEngineArgs", g_engineArgs.getImportCaller(), g_engineArgs.getExportCaller() );
-	GlobalPreferenceSystem().registerPreference( "BuildEngineArgsMP", g_engineArgsMP.getImportCaller(), g_engineArgsMP.getExportCaller() );
-	GlobalPreferenceSystem().registerPreference( "BuildDumpLog", BoolImportStringCaller( g_WatchBSP0_DumpLog ), BoolExportStringCaller( g_WatchBSP0_DumpLog ) );
-	GlobalPreferenceSystem().registerPreference( "RegionBoxShader", CopiedStringImportStringCaller( g_regionBoxShader ), CopiedStringExportStringCaller( g_regionBoxShader ) );
+	GlobalPreferenceSystem().registerPreference("BuildMonitor", BoolImportStringCaller(g_WatchBSP_Enabled), BoolExportStringCaller(g_WatchBSP_Enabled) );
+	GlobalPreferenceSystem().registerPreference("BuildRunGame", BoolImportStringCaller(g_WatchBSP_RunQuake), BoolExportStringCaller(g_WatchBSP_RunQuake) );
+	GlobalPreferenceSystem().registerPreference("BuildLeakStop", BoolImportStringCaller(g_WatchBSP_LeakStop), BoolExportStringCaller(g_WatchBSP_LeakStop) );
+	GlobalPreferenceSystem().registerPreference("BuildEngineExecutable", g_engineExecutable.getImportCaller(), g_engineExecutable.getExportCaller() );
+	GlobalPreferenceSystem().registerPreference("BuildEngineExecutableMP", g_engineExecutableMP.getImportCaller(), g_engineExecutableMP.getExportCaller() );
+	GlobalPreferenceSystem().registerPreference("BuildEngineArgs", g_engineArgs.getImportCaller(), g_engineArgs.getExportCaller() );
+	GlobalPreferenceSystem().registerPreference("BuildEngineArgsMP", g_engineArgsMP.getImportCaller(), g_engineArgsMP.getExportCaller() );
+	GlobalPreferenceSystem().registerPreference("BuildDumpLog", BoolImportStringCaller(g_WatchBSP0_DumpLog), BoolExportStringCaller(g_WatchBSP0_DumpLog) );
+	GlobalPreferenceSystem().registerPreference("RegionBoxShader", CopiedStringImportStringCaller(g_regionBoxShader), CopiedStringExportStringCaller(g_regionBoxShader) );
 	Build_registerPreferencesPage();
 }
 
-void BuildMonitor_Destroy(){
-	delete std::exchange( g_pWatchBSP, nullptr );
+void BuildMonitor_Destroy()
+{
+	delete std::exchange(g_pWatchBSP, nullptr);
 }
 
-CWatchBSP *GetWatchBSP(){
+CWatchBSP *GetWatchBSP()
+{
 	return g_pWatchBSP;
 }
 
-void BuildMonitor_Run( std::vector<CopiedString>& commands, const char* mapName ){
-	GetWatchBSP()->DoMonitoringLoop( commands, mapName );
+void BuildMonitor_Run(std::vector<CopiedString>& commands, const char* mapName)
+{
+	GetWatchBSP()->DoMonitoringLoop(commands, mapName);
 }
 
 
-static StringOutputStream runEngineCmd( const char *bspName ){
+static StringOutputStream runEngineCmd(const char *bspName)
+{
 	// this is game dependant
 	const auto [exe, args] = [](){
-		if( string_equal( gamemode_get(), "mp" ) ){
-			if( auto exe = g_engineExecutableMP.string(); !exe.empty() )
-				return std::pair( std::move( exe ), g_engineArgsMP.string() );
-		}
-		return std::pair( g_engineExecutable.string(), g_engineArgs.string() );
-	}();
+								 if ( string_equal(gamemode_get(), "mp") )
+									 if ( auto exe = g_engineExecutableMP.string(); !exe.empty() )
+										 return std::pair(std::move(exe), g_engineArgsMP.string() );
+								 return std::pair(g_engineExecutable.string(), g_engineArgs.string() );
+							 }();
 
-	auto cmd = StringStream( '"', EnginePath_get(), exe, '"', ' ' );
+	auto cmd = StringStream('"', EnginePath_get(), exe, '"', ' ');
 	{ // substitute "%mapname%"
 		const char *a = args.c_str();
-		while( const char *map = strstr( a, "%mapname%" ) ){
-			cmd << StringRange( a, map ) << bspName;
-			a = map + strlen( "%mapname%" );
+		while ( const char *map = strstr(a, "%mapname%") )
+		{
+			cmd << StringRange(a, map) << bspName;
+			a = map + strlen("%mapname%");
 		}
 		cmd << a;
 	}
 	return cmd;
 }
-static void runEngine( char *cmd ){
+static void runEngine(char *cmd)
+{
 	globalOutputStream() << "Running engine...\n" << cmd << '\n';
 	// execute now
-	if ( !Q_Exec( nullptr, cmd, EnginePath_get(), false, false ) ) {
-		const auto msg = StringStream( "Failed to execute the following command: ", cmd, '\n' );
+	if ( !Q_Exec(nullptr, cmd, EnginePath_get(), false, false) )
+	{
+		const auto msg = StringStream("Failed to execute the following command: ", cmd, '\n');
 		globalOutputStream() << msg;
-		qt_MessageBox( MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error );
+		qt_MessageBox(MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error);
 	}
 }
 
 // Static functions for the SAX callbacks -------------------------------------------------------
 
 // utility for saxStartElement below
-static void abortStream( message_info_t *data ){
+static void abortStream(message_info_t *data)
+{
 	GetWatchBSP()->EndMonitoringLoop();
 	// tell there has been an error
 #if 0
-	if ( GetWatchBSP()->HasBSPPlugin() ) {
-		g_BSPFrontendTable.m_pfnEndListen( 2 );
-	}
+	if ( GetWatchBSP()->HasBSPPlugin() )
+		g_BSPFrontendTable.m_pfnEndListen(2);
+
 #endif
 	// yeah this doesn't look good.. but it's needed so that everything will be ignored until the stream goes out
 	data->ignore_depth = -1;
@@ -329,73 +358,79 @@ static void abortStream( message_info_t *data ){
 
 #include "stream_version.h"
 
-static void saxStartElement( message_info_t *data, const xmlChar *name, const xmlChar **attrs ){
+static void saxStartElement(message_info_t *data, const xmlChar *name, const xmlChar **attrs)
+{
 #if 0
 	globalOutputStream() << '<' << name;
-	if ( attrs != 0 ) {
+	if ( attrs != 0 )
 		for ( const xmlChar** p = attrs; *p != 0; p += 2 )
-		{
-			globalOutputStream() << ' ' << p[0] << '=' << Quoted( p[1] );
-		}
-	}
+			globalOutputStream() << ' ' << p[0] << '=' << Quoted(p[1]);
+
 	globalOutputStream() << ">\n";
 #endif
 
-	if ( data->ignore_depth == 0 ) {
-		if ( data->pGeometry != 0 ) {
+	if ( data->ignore_depth == 0 )
+	{
+		if ( data->pGeometry != 0 )
 			// we have a handler
-			data->pGeometry->saxStartElement( data, name, attrs );
-		}
+			data->pGeometry->saxStartElement(data, name, attrs);
 		else
 		{
-			if ( strcmp( reinterpret_cast<const char*>( name ), "q3map_feedback" ) == 0 ) {
+			if ( strcmp(reinterpret_cast<const char*>( name ), "q3map_feedback") == 0 )
+			{
 				// check the correct version
 				// old q3map don't send a version attribute
 				// the ones we support .. send Q3MAP_STREAM_VERSION
-				if ( !attrs[0] || !attrs[1] || ( strcmp( reinterpret_cast<const char*>( attrs[0] ), "version" ) != 0 ) ) {
+				if ( !attrs[0] || !attrs[1] || ( strcmp(reinterpret_cast<const char*>( attrs[0] ), "version") != 0 ) )
+				{
 					globalErrorStream() << "No stream version given in the feedback stream, this is an old q3map version.\n"
-					                       "Please turn off monitored compiling if you still wish to use this q3map executable\n";
-					abortStream( data );
+										   "Please turn off monitored compiling if you still wish to use this q3map executable\n";
+					abortStream(data);
 					return;
 				}
-				else if ( strcmp( reinterpret_cast<const char*>( attrs[1] ), Q3MAP_STREAM_VERSION ) != 0 ) {
+				else if ( strcmp(reinterpret_cast<const char*>( attrs[1] ), Q3MAP_STREAM_VERSION) != 0 )
+				{
 					globalErrorStream() <<
-					    "This version of Radiant reads version " Q3MAP_STREAM_VERSION " debug streams, I got an incoming connection with version " << reinterpret_cast<const char*>( attrs[1] ) << "\n"
-					    "Please make sure your versions of Radiant and q3map are matching.\n";
-					abortStream( data );
+						"This version of Radiant reads version " Q3MAP_STREAM_VERSION " debug streams, I got an incoming connection with version " << reinterpret_cast<const char*>( attrs[1] ) << "\n"
+																																															   "Please make sure your versions of Radiant and q3map are matching.\n";
+					abortStream(data);
 					return;
 				}
 			}
 			// we don't treat locally
-			else if ( strcmp( reinterpret_cast<const char*>( name ), "message" ) == 0 ) {
-				int msg_level = atoi( reinterpret_cast<const char*>( attrs[1] ) );
-				if ( msg_level != data->msg_level ) {
+			else if ( strcmp(reinterpret_cast<const char*>( name ), "message") == 0 )
+			{
+				int msg_level = atoi(reinterpret_cast<const char*>( attrs[1] ) );
+				if ( msg_level != data->msg_level )
 					data->msg_level = msg_level;
-				}
 			}
-			else if ( strcmp( reinterpret_cast<const char*>( name ), "polyline" ) == 0 ) {
+			else if ( strcmp(reinterpret_cast<const char*>( name ), "polyline") == 0 )
+			{
 				// polyline has a particular status .. right now we only use it for leakfile ..
 				data->geometry_depth = data->recurse;
 				data->pGeometry = &g_pointfile;
-				data->pGeometry->saxStartElement( data, name, attrs );
+				data->pGeometry->saxStartElement(data, name, attrs);
 			}
-			else if ( strcmp( reinterpret_cast<const char*>( name ), "select" ) == 0 ) {
+			else if ( strcmp(reinterpret_cast<const char*>( name ), "select") == 0 )
+			{
 				auto *pSelect = new CSelectMsg();
 				data->geometry_depth = data->recurse;
 				data->pGeometry = pSelect;
-				data->pGeometry->saxStartElement( data, name, attrs );
+				data->pGeometry->saxStartElement(data, name, attrs);
 			}
-			else if ( strcmp( reinterpret_cast<const char*>( name ), "pointmsg" ) == 0 ) {
+			else if ( strcmp(reinterpret_cast<const char*>( name ), "pointmsg") == 0 )
+			{
 				auto *pPoint = new CPointMsg();
 				data->geometry_depth = data->recurse;
 				data->pGeometry = pPoint;
-				data->pGeometry->saxStartElement( data, name, attrs );
+				data->pGeometry->saxStartElement(data, name, attrs);
 			}
-			else if ( strcmp( reinterpret_cast<const char*>( name ), "windingmsg" ) == 0 ) {
+			else if ( strcmp(reinterpret_cast<const char*>( name ), "windingmsg") == 0 )
+			{
 				auto *pWinding = new CWindingMsg();
 				data->geometry_depth = data->recurse;
 				data->pGeometry = pWinding;
-				data->pGeometry->saxStartElement( data, name, attrs );
+				data->pGeometry->saxStartElement(data, name, attrs);
 			}
 			else
 			{
@@ -409,35 +444,40 @@ static void saxStartElement( message_info_t *data, const xmlChar *name, const xm
 	data->recurse++;
 }
 
-static void saxEndElement( message_info_t *data, const xmlChar *name ){
+static void saxEndElement(message_info_t *data, const xmlChar *name)
+{
 #if 0
 	globalOutputStream() << '<' << name << "/>\n";
 #endif
 
 	data->recurse--;
 	// we are out of an ignored chunk
-	if ( data->recurse == data->ignore_depth ) {
+	if ( data->recurse == data->ignore_depth )
+	{
 		data->ignore_depth = 0;
 		return;
 	}
-	if ( data->pGeometry != 0 ) {
-		data->pGeometry->saxEndElement( data, name );
+	if ( data->pGeometry != 0 )
+	{
+		data->pGeometry->saxEndElement(data, name);
 		// we add the object to the debug window
-		if ( data->geometry_depth == data->recurse ) {
-			g_DbgDlg.Push( data->pGeometry );
+		if ( data->geometry_depth == data->recurse )
+		{
+			g_DbgDlg.Push(data->pGeometry);
 			data->pGeometry = 0;
 		}
 	}
-	if ( data->recurse == data->stop_depth ) {
+	if ( data->recurse == data->stop_depth )
+	{
 #ifdef _DEBUG
 		globalWarningStream() << "Received error msg .. shutting down..\n";
 #endif
 		GetWatchBSP()->EndMonitoringLoop();
 		// tell there has been an error
 #if 0
-		if ( GetWatchBSP()->HasBSPPlugin() ) {
-			g_BSPFrontendTable.m_pfnEndListen( 2 );
-		}
+		if ( GetWatchBSP()->HasBSPPlugin() )
+			g_BSPFrontendTable.m_pfnEndListen(2);
+
 #endif
 		return;
 	}
@@ -447,23 +487,21 @@ class MessageOutputStream : public TextOutputStream
 {
 	message_info_t* m_data;
 public:
-	MessageOutputStream( message_info_t* data ) : m_data( data ){
+	MessageOutputStream(message_info_t* data) : m_data(data)
+	{
 	}
-	std::size_t write( const char* buffer, std::size_t length ) override {
-		if ( m_data->pGeometry != 0 ) {
-			m_data->pGeometry->saxCharacters( m_data, reinterpret_cast<const xmlChar*>( buffer ), int( length ) );
-		}
-		else
+	std::size_t write(const char* buffer, std::size_t length) override
+	{
+		if ( m_data->pGeometry != 0 )
+			m_data->pGeometry->saxCharacters(m_data, reinterpret_cast<const xmlChar*>( buffer ), int( length ) );
+		else if ( m_data->ignore_depth == 0 )
 		{
-			if ( m_data->ignore_depth == 0 ) {
-				// output the message using the level
-				Sys_Print( m_data->msg_level, buffer, length );
-				// if this message has error level flag, we mark the depth to stop the compilation when we get out
-				// we don't set the msg level if we don't stop on leak
-				if ( m_data->msg_level == 3 ) {
-					m_data->stop_depth = m_data->recurse - 1;
-				}
-			}
+			// output the message using the level
+			Sys_Print(m_data->msg_level, buffer, length);
+			// if this message has error level flag, we mark the depth to stop the compilation when we get out
+			// we don't set the msg level if we don't stop on leak
+			if ( m_data->msg_level == 3 )
+				m_data->stop_depth = m_data->recurse - 1;
 		}
 
 		return length;
@@ -471,47 +509,53 @@ public:
 };
 
 template<typename T>
-inline MessageOutputStream& operator<<( MessageOutputStream& ostream, const T& t ){
-	return ostream_write( ostream, t );
+inline MessageOutputStream& operator<<(MessageOutputStream& ostream, const T& t)
+{
+	return ostream_write(ostream, t);
 }
 
-static void saxCharacters( message_info_t *data, const xmlChar *ch, int len ){
-	MessageOutputStream ostream( data );
-	ostream << StringRange( reinterpret_cast<const char*>( ch ), len );
+static void saxCharacters(message_info_t *data, const xmlChar *ch, int len)
+{
+	MessageOutputStream ostream(data);
+	ostream << StringRange(reinterpret_cast<const char*>( ch ), len);
 }
 
-static void saxComment( void *ctx, const xmlChar *msg ){
+static void saxComment(void *ctx, const xmlChar *msg)
+{
 	globalOutputStream() << "XML comment: " << reinterpret_cast<const char*>( msg ) << '\n';
 }
 
-static void saxWarning( void *ctx, const char *msg, ... ){
+static void saxWarning(void *ctx, const char *msg, ...)
+{
 	char saxMsgBuffer[4096];
 	va_list args;
 
-	va_start( args, msg );
-	vsprintf( saxMsgBuffer, msg, args );
-	va_end( args );
+	va_start(args, msg);
+	vsprintf(saxMsgBuffer, msg, args);
+	va_end(args);
 	globalWarningStream() << "XML warning: " << saxMsgBuffer << '\n';
 }
 
-static void saxError( void *ctx, const char *msg, ... ){
+static void saxError(void *ctx, const char *msg, ...)
+{
 	char saxMsgBuffer[4096];
 	va_list args;
 
-	va_start( args, msg );
-	vsprintf( saxMsgBuffer, msg, args );
-	va_end( args );
+	va_start(args, msg);
+	vsprintf(saxMsgBuffer, msg, args);
+	va_end(args);
 	globalErrorStream() << "XML error: " << saxMsgBuffer << '\n';
 }
 
-static void saxFatal( void *ctx, const char *msg, ... ){
+static void saxFatal(void *ctx, const char *msg, ...)
+{
 	char buffer[4096];
 
 	va_list args;
 
-	va_start( args, msg );
-	vsprintf( buffer, msg, args );
-	va_end( args );
+	va_start(args, msg);
+	vsprintf(buffer, msg, args);
+	va_end(args);
 	globalErrorStream() << "XML fatal error: " << buffer << '\n';
 }
 
@@ -552,209 +596,232 @@ static xmlSAXHandler saxParser = {
 
 // ------------------------------------------------------------------------------------------------
 
-void CWatchBSP::Reset(){
-	if ( m_pInSocket ) {
-		Net_Disconnect( m_pInSocket );
+void CWatchBSP::Reset()
+{
+	if ( m_pInSocket )
+	{
+		Net_Disconnect(m_pInSocket);
 		m_pInSocket = nullptr;
 	}
-	if ( m_pListenSocket ) {
-		Net_Disconnect( m_pListenSocket );
+	if ( m_pListenSocket )
+	{
+		Net_Disconnect(m_pListenSocket);
 		m_pListenSocket = nullptr;
 	}
-	if ( m_xmlInputBuffer ) {
-		xmlFreeParserInputBuffer( m_xmlInputBuffer );
+	if ( m_xmlInputBuffer )
+	{
+		xmlFreeParserInputBuffer(m_xmlInputBuffer);
 		m_xmlInputBuffer = nullptr;
 	}
 	m_eState = EIdle;
 	m_monitoring_timer.stop();
 }
 
-bool CWatchBSP::SetupListening(){
+bool CWatchBSP::SetupListening()
+{
 #ifdef _DEBUG
-	if ( m_pListenSocket ) {
+	if ( m_pListenSocket )
+	{
 		globalErrorStream() << "ERROR: m_pListenSocket != NULL in CWatchBSP::SetupListening\n";
 		return false;
 	}
 #endif
 	globalOutputStream() << "Setting up\n";
 	Net_Setup();
-	m_pListenSocket = Net_ListenSocket( 39000 );
-	if ( m_pListenSocket == nullptr ) {
+	m_pListenSocket = Net_ListenSocket(39000);
+	if ( m_pListenSocket == nullptr )
 		return false;
-	}
 	globalOutputStream() << "Listening...\n";
 	return true;
 }
 
-void CWatchBSP::DoEBeginStep(){
+void CWatchBSP::DoEBeginStep()
+{
 	Reset();
 
-	if( m_iCurrentStep == m_commands.size() ){ // finita
-		if( g_WatchBSP_RunQuake )
-			runEngine( runEngineCmd( m_sBSPName.c_str() ).c_str() );
+	if ( m_iCurrentStep == m_commands.size() ) // finita
+	{
+		if ( g_WatchBSP_RunQuake )
+			runEngine(runEngineCmd(m_sBSPName.c_str() ).c_str() );
 		return;
 	} // monitoring off or unmonitored command
-	else if( !g_WatchBSP_Enabled || strstr( m_commands[ m_iCurrentStep ].c_str(), RADIANT_MONITOR_ADDRESS ) == nullptr ){
-		if( g_WatchBSP_RunQuake ){
+	else if ( !g_WatchBSP_Enabled || strstr(m_commands[ m_iCurrentStep ].c_str(), RADIANT_MONITOR_ADDRESS) == nullptr )
+	{
+		if ( g_WatchBSP_RunQuake )
+		{
 #ifdef WIN32 // vanilla quake3.exe, ioquake3.x86_64.exe are sensitive to CWD, set it
-			m_commands.emplace_back( StringStream( "cd /D ", Quoted( EnginePath_get() ) ) );
+			m_commands.emplace_back(StringStream("cd /D ", Quoted(EnginePath_get() ) ) );
 #endif
-			m_commands.emplace_back( runEngineCmd( m_sBSPName.c_str() ) );
+			m_commands.emplace_back(runEngineCmd(m_sBSPName.c_str() ) );
 		}
-		m_commands.erase( m_commands.cbegin(), m_commands.cbegin() + m_iCurrentStep );
-		RunBatch( m_commands );
+		m_commands.erase(m_commands.cbegin(), m_commands.cbegin() + m_iCurrentStep);
+		RunBatch(m_commands);
 		return;
 	}
 
-	if ( !SetupListening() ) {
+	if ( !SetupListening() )
+	{
 		const char* msg = "Failed to get a listening socket on port 39000.\nTry running with Build monitoring disabled if you can't fix this.\n";
 		globalOutputStream() << msg;
-		qt_MessageBox( MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error );
+		qt_MessageBox(MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error);
 		return;
 	}
 	// set the timer for timeouts and step cancellation
 	m_timeout_timer.start();
 
-	if ( !m_bBSPPlugin ) {
+	if ( !m_bBSPPlugin )
+	{
 		globalOutputStream() << "=== running build command ===\n"
-		                     << m_commands[m_iCurrentStep] << '\n';
+							 << m_commands[m_iCurrentStep] << '\n';
 
-		if ( !Q_Exec( nullptr, const_cast<char*>( m_commands[m_iCurrentStep].c_str() ), nullptr, true, false ) ) {
-			const auto msg = StringStream( "Failed to execute the following command: ", m_commands[m_iCurrentStep],
-			                               "\nCheck that the file exists and that you don't run out of system resources.\n" );
+		if ( !Q_Exec(nullptr, const_cast<char*>( m_commands[m_iCurrentStep].c_str() ), nullptr, true, false) )
+		{
+			const auto msg = StringStream("Failed to execute the following command: ", m_commands[m_iCurrentStep],
+										  "\nCheck that the file exists and that you don't run out of system resources.\n");
 			globalOutputStream() << msg;
-			qt_MessageBox( MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error );
+			qt_MessageBox(MainFrame_getWindow(), msg, "Build monitoring", EMessageBoxType::Error);
 			return;
 		}
 		// re-initialise the debug window
-		if ( m_iCurrentStep == 0 ) {
+		if ( m_iCurrentStep == 0 )
 			g_DbgDlg.Init();
-		}
 	}
 	m_eState = EBeginStep;
 	m_monitoring_timer.start();
 }
 
-void CWatchBSP::RoutineProcessing(){
+void CWatchBSP::RoutineProcessing()
+{
 	switch ( m_eState )
 	{
 	case EBeginStep:
 		// timeout: if we don't get an incoming connection fast enough, go back to idle
-		if ( m_timeout_timer.elapsed_sec() > g_WatchBSP_Timeout ) {
-			qt_MessageBox( MainFrame_getWindow(),  "The connection timed out, assuming the build process failed\n"
-			                                       "Make sure you are using a networked version of Q3Map?\n"
-			                                       "Otherwise you need to disable BSP Monitoring in prefs.", "BSP process monitoring" );
+		if ( m_timeout_timer.elapsed_sec() > g_WatchBSP_Timeout )
+		{
+			qt_MessageBox(MainFrame_getWindow(),  "The connection timed out, assuming the build process failed\n"
+												  "Make sure you are using a networked version of Q3Map?\n"
+												  "Otherwise you need to disable BSP Monitoring in prefs.", "BSP process monitoring");
 			EndMonitoringLoop();
 #if 0
-			if ( m_bBSPPlugin ) {
+			if ( m_bBSPPlugin )
 				// status == 1 : didn't get the connection
-				g_BSPFrontendTable.m_pfnEndListen( 1 );
-			}
+				g_BSPFrontendTable.m_pfnEndListen(1);
+
 #endif
 			return;
 		}
 #ifdef _DEBUG
 		// some debug checks
-		if ( !m_pListenSocket ) {
+		if ( !m_pListenSocket )
+		{
 			globalErrorStream() << "ERROR: m_pListenSocket == NULL in CWatchBSP::RoutineProcessing EBeginStep state\n";
 			return;
 		}
 #endif
 		// we are not connected yet, accept any incoming connection
-		m_pInSocket = Net_Accept( m_pListenSocket );
-		if ( m_pInSocket ) {
+		m_pInSocket = Net_Accept(m_pListenSocket);
+		if ( m_pInSocket )
+		{
 			globalOutputStream() << "Connected.\n";
 			// prepare the message info struct for diving in
-			memset( &m_message_info, 0, sizeof( message_info_t ) );
+			memset(&m_message_info, 0, sizeof( message_info_t ) );
 			// a dumb flag to make sure we init the push parser context when first getting a msg
 			m_bNeedCtxtInit = true;
 			m_eState = EWatching;
 		}
 		break;
 	case EWatching:
-		{
+	{
 #ifdef _DEBUG
-			// some debug checks
-			if ( !m_pInSocket ) {
-				globalErrorStream() << "ERROR: m_pInSocket == NULL in CWatchBSP::RoutineProcessing EWatching state\n";
-				return;
-			}
+		// some debug checks
+		if ( !m_pInSocket )
+		{
+			globalErrorStream() << "ERROR: m_pInSocket == NULL in CWatchBSP::RoutineProcessing EWatching state\n";
+			return;
+		}
 #endif
 
-			int ret = Net_Wait( m_pInSocket, 0, 0 );
-			if ( ret == -1 ) {
-				globalErrorStream() << "SOCKET_ERROR in CWatchBSP::RoutineProcessing\n";
-				globalErrorStream() << "Terminating the connection.\n";
-				EndMonitoringLoop();
-				return;
-			}
+		int ret = Net_Wait(m_pInSocket, 0, 0);
+		if ( ret == -1 )
+		{
+			globalErrorStream() << "SOCKET_ERROR in CWatchBSP::RoutineProcessing\n";
+			globalErrorStream() << "Terminating the connection.\n";
+			EndMonitoringLoop();
+			return;
+		}
 
-			if ( ret == 1 ) {
-				// the socket has been identified, there's something (message or disconnection)
-				// see if there's anything in input
-				ret = Net_Receive( m_pInSocket, &msg );
-				if ( ret > 0 ) {
-					//        unsigned int size = msg.size; //++timo just a check
-					strcpy( m_xmlBuf, NMSG_ReadString( &msg ) );
-					if ( m_bNeedCtxtInit ) {
-						m_xmlParserCtxt = nullptr;
-						m_xmlParserCtxt = xmlCreatePushParserCtxt( &saxParser, &m_message_info, m_xmlBuf, static_cast<int>( strlen( m_xmlBuf ) ), nullptr );
+		if ( ret == 1 )
+		{
+			// the socket has been identified, there's something (message or disconnection)
+			// see if there's anything in input
+			ret = Net_Receive(m_pInSocket, &msg);
+			if ( ret > 0 )
+			{
+				//        unsigned int size = msg.size; //++timo just a check
+				strcpy(m_xmlBuf, NMSG_ReadString(&msg) );
+				if ( m_bNeedCtxtInit )
+				{
+					m_xmlParserCtxt = nullptr;
+					m_xmlParserCtxt = xmlCreatePushParserCtxt(&saxParser, &m_message_info, m_xmlBuf, static_cast<int>( strlen(m_xmlBuf) ), nullptr);
 
-						if ( m_xmlParserCtxt == nullptr ) {
-							globalErrorStream() << "Failed to create the XML parser (incoming stream began with: " << m_xmlBuf << ")\n";
-							EndMonitoringLoop();
-						}
-						m_bNeedCtxtInit = false;
-					}
-					else
+					if ( m_xmlParserCtxt == nullptr )
 					{
-						xmlParseChunk( m_xmlParserCtxt, m_xmlBuf, static_cast<int>( strlen( m_xmlBuf ) ), 0 );
+						globalErrorStream() << "Failed to create the XML parser (incoming stream began with: " << m_xmlBuf << ")\n";
+						EndMonitoringLoop();
 					}
+					m_bNeedCtxtInit = false;
 				}
 				else
-				{
-					// error or connection closed/reset
-					// NOTE: if we get an error down the XML stream we don't reach here
-					Net_Disconnect( m_pInSocket );
-					m_pInSocket = nullptr;
-					globalOutputStream() << "Connection closed.\n";
+					xmlParseChunk(m_xmlParserCtxt, m_xmlBuf, static_cast<int>( strlen(m_xmlBuf) ), 0);
+			}
+			else
+			{
+				// error or connection closed/reset
+				// NOTE: if we get an error down the XML stream we don't reach here
+				Net_Disconnect(m_pInSocket);
+				m_pInSocket = nullptr;
+				globalOutputStream() << "Connection closed.\n";
 #if 0
-					if ( m_bBSPPlugin ) {
-						EndMonitoringLoop();
-						// let the BSP plugin know that the job is done
-						g_BSPFrontendTable.m_pfnEndListen( 0 );
-						return;
-					}
-#endif
-					// move to next step or finish
-					m_iCurrentStep++;
-					DoEBeginStep();
+				if ( m_bBSPPlugin )
+				{
+					EndMonitoringLoop();
+					// let the BSP plugin know that the job is done
+					g_BSPFrontendTable.m_pfnEndListen(0);
+					return;
 				}
+#endif
+				// move to next step or finish
+				m_iCurrentStep++;
+				DoEBeginStep();
 			}
 		}
-		break;
+	}
+	break;
 	default:
 		break;
 	}
 }
 
-void CWatchBSP::DoMonitoringLoop( std::vector<CopiedString>& commands, const char *sBSPName ){
+void CWatchBSP::DoMonitoringLoop(std::vector<CopiedString>& commands, const char *sBSPName)
+{
 	m_sBSPName = sBSPName;
-	if ( m_eState != EIdle ) {
+	if ( m_eState != EIdle )
+	{
 		globalWarningStream() << "WatchBSP got a monitoring request while not idling...\n";
 		// prompt the user, should we cancel the current process and go ahead?
 //		if ( qt_MessageBox( MainFrame_getWindow(),  "I am already monitoring a Build process.\nDo you want me to override and start a new compilation?",
 //							 "Build process monitoring", EMessageBoxType::Question ) == eIDYES ) {
-			// disconnect and set EIdle state
-			Reset();
+		// disconnect and set EIdle state
+		Reset();
 //		}
 	}
-	m_commands.swap( commands );
+	m_commands.swap(commands);
 	m_iCurrentStep = 0;
 	DoEBeginStep();
 }
 
-void CWatchBSP::ExternalListen(){
+void CWatchBSP::ExternalListen()
+{
 	m_bBSPPlugin = true;
 	DoEBeginStep();
 }
@@ -762,7 +829,8 @@ void CWatchBSP::ExternalListen(){
 // the part of the watchbsp interface we export to plugins
 // NOTE: in the long run, the whole watchbsp.cpp interface needs to go out and be handled at the BSP plugin level
 // for now we provide something really basic and limited, the essential is to have something that works fine and fast (for 1.1 final)
-void QERApp_Listen(){
+void QERApp_Listen()
+{
 	// open the listening socket
 	GetWatchBSP()->ExternalListen();
 }

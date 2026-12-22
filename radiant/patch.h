@@ -127,58 +127,61 @@ struct BezierCurveTree
 	BezierCurveTree* right;
 };
 
-inline bool BezierCurveTree_isLeaf( const BezierCurveTree* node ){
+inline bool BezierCurveTree_isLeaf(const BezierCurveTree* node)
+{
 	return node->left == 0 && node->right == 0;
 }
 
-void BezierCurveTree_Delete( BezierCurveTree *pCurve );
+void BezierCurveTree_Delete(BezierCurveTree *pCurve);
 
 
-inline VertexPointer vertexpointer_arbitrarymeshvertex( const ArbitraryMeshVertex* array ){
-	return VertexPointer( VertexPointer::pointer( &array->vertex ), sizeof( ArbitraryMeshVertex ) );
+inline VertexPointer vertexpointer_arbitrarymeshvertex(const ArbitraryMeshVertex* array)
+{
+	return VertexPointer(VertexPointer::pointer(&array->vertex), sizeof( ArbitraryMeshVertex ) );
 }
 
 typedef PatchControl* PatchControlIter;
 typedef const PatchControl* PatchControlConstIter;
 
-inline void copy_ctrl( PatchControlIter ctrl, PatchControlConstIter begin, PatchControlConstIter end ){
-	std::copy( begin, end, ctrl );
+inline void copy_ctrl(PatchControlIter ctrl, PatchControlConstIter begin, PatchControlConstIter end)
+{
+	std::copy(begin, end, ctrl);
 }
 
-const Colour4b colour_corner( 0, 255, 0, 255 );
-const Colour4b colour_inside( 255, 0, 255, 255 );
+const Colour4b colour_corner(0, 255, 0, 255);
+const Colour4b colour_inside(255, 0, 255, 255);
 
 class Patch;
 
 class PatchFilter
 {
 public:
-	virtual bool filter( const Patch& patch ) const = 0;
+	virtual bool filter(const Patch& patch) const = 0;
 };
 
-bool patch_filtered( Patch& patch );
-void add_patch_filter( PatchFilter& filter, int mask, bool invert = false );
+bool patch_filtered(Patch& patch);
+void add_patch_filter(PatchFilter& filter, int mask, bool invert = false);
 
-void Patch_addTextureChangedCallback( const SignalHandler& handler );
+void Patch_addTextureChangedCallback(const SignalHandler& handler);
 void Patch_textureChanged();
 
-inline void BezierCurveTreeArray_deleteAll( Array<BezierCurveTree*>& curveTrees ){
+inline void BezierCurveTreeArray_deleteAll(Array<BezierCurveTree*>& curveTrees)
+{
 	for ( auto *curve : curveTrees )
-	{
-		BezierCurveTree_Delete( curve );
-	}
+		BezierCurveTree_Delete(curve);
 }
 
-inline void PatchControlArray_invert( Array<PatchControl>& ctrl, std::size_t width, std::size_t height ){
-	Array<PatchControl> tmp( width );
+inline void PatchControlArray_invert(Array<PatchControl>& ctrl, std::size_t width, std::size_t height)
+{
+	Array<PatchControl> tmp(width);
 
 	PatchControlIter from = ctrl.data() + ( width * ( height - 1 ) );
 	PatchControlIter to = ctrl.data();
 	for ( std::size_t h = 0; h != ( ( height - 1 ) >> 1 ); ++h, to += width, from -= width )
 	{
-		copy_ctrl( tmp.data(), to, to + width );
-		copy_ctrl( to, from, from + width );
-		copy_ctrl( from, tmp.data(), tmp.data() + width );
+		copy_ctrl(tmp.data(), to, to + width);
+		copy_ctrl(to, from, from + width);
+		copy_ctrl(from, tmp.data(), tmp.data() + width);
 	}
 }
 
@@ -186,7 +189,8 @@ class PatchTesselation
 {
 public:
 	PatchTesselation()
-		: m_numStrips( 0 ), m_lenStrips( 0 ), m_nArrayWidth( 0 ), m_nArrayHeight( 0 ){
+		: m_numStrips(0), m_lenStrips(0), m_nArrayWidth(0), m_nArrayHeight(0)
+	{
 	}
 	Array<ArbitraryMeshVertex> m_vertices;
 	Array<RenderIndex> m_indices;
@@ -206,28 +210,28 @@ class RenderablePatchWireframe : public OpenGLRenderable
 {
 	PatchTesselation& m_tess;
 public:
-	RenderablePatchWireframe( PatchTesselation& tess ) : m_tess( tess ){
+	RenderablePatchWireframe(PatchTesselation& tess) : m_tess(tess)
+	{
 	}
-	void render( RenderStateFlags state ) const override {
+	void render(RenderStateFlags state) const override
+	{
 		{
 #if NV_DRIVER_BUG
-			gl().glVertexPointer( 3, GL_FLOAT, 0, 0 );
-			gl().glDrawArrays( GL_TRIANGLE_FAN, 0, 0 );
+			gl().glVertexPointer(3, GL_FLOAT, 0, 0);
+			gl().glDrawArrays(GL_TRIANGLE_FAN, 0, 0);
 #endif
 
 			std::size_t n = 0;
-			gl().glVertexPointer( 3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex );
+			gl().glVertexPointer(3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex);
 			for ( std::size_t i = 0; i <= m_tess.m_curveTreeV.size(); ++i )
 			{
-				gl().glDrawArrays( GL_LINE_STRIP, GLint( n ), GLsizei( m_tess.m_nArrayWidth ) );
+				gl().glDrawArrays(GL_LINE_STRIP, GLint(n), GLsizei(m_tess.m_nArrayWidth) );
 
-				if ( i == m_tess.m_curveTreeV.size() ) {
+				if ( i == m_tess.m_curveTreeV.size() )
 					break;
-				}
 
-				if ( !BezierCurveTree_isLeaf( m_tess.m_curveTreeV[i] ) ) {
-					gl().glDrawArrays( GL_LINE_STRIP, GLint( m_tess.m_curveTreeV[i]->index ), GLsizei( m_tess.m_nArrayWidth ) );
-				}
+				if ( !BezierCurveTree_isLeaf(m_tess.m_curveTreeV[i]) )
+					gl().glDrawArrays(GL_LINE_STRIP, GLint(m_tess.m_curveTreeV[i]->index), GLsizei(m_tess.m_nArrayWidth) );
 
 				n += ( m_tess.m_arrayHeight[i] * m_tess.m_nArrayWidth );
 			}
@@ -238,16 +242,16 @@ public:
 			std::size_t n = m_tess.m_nArrayWidth * sizeof( ArbitraryMeshVertex );
 			for ( std::size_t i = 0; i <= m_tess.m_curveTreeU.size(); ++i )
 			{
-				gl().glVertexPointer( 3, GL_FLOAT, GLsizei( n ), &p->vertex );
-				gl().glDrawArrays( GL_LINE_STRIP, 0, GLsizei( m_tess.m_nArrayHeight ) );
+				gl().glVertexPointer(3, GL_FLOAT, GLsizei(n), &p->vertex);
+				gl().glDrawArrays(GL_LINE_STRIP, 0, GLsizei(m_tess.m_nArrayHeight) );
 
-				if ( i == m_tess.m_curveTreeU.size() ) {
+				if ( i == m_tess.m_curveTreeU.size() )
 					break;
-				}
 
-				if ( !BezierCurveTree_isLeaf( m_tess.m_curveTreeU[i] ) ) {
-					gl().glVertexPointer( 3, GL_FLOAT, GLsizei( n ), &( m_tess.m_vertices.data() + ( m_tess.m_curveTreeU[i]->index ) )->vertex );
-					gl().glDrawArrays( GL_LINE_STRIP, 0, GLsizei( m_tess.m_nArrayHeight ) );
+				if ( !BezierCurveTree_isLeaf(m_tess.m_curveTreeU[i]) )
+				{
+					gl().glVertexPointer(3, GL_FLOAT, GLsizei(n), &( m_tess.m_vertices.data() + ( m_tess.m_curveTreeU[i]->index ) )->vertex);
+					gl().glDrawArrays(GL_LINE_STRIP, 0, GLsizei(m_tess.m_nArrayHeight) );
 				}
 
 				p += m_tess.m_arrayWidth[i];
@@ -260,15 +264,15 @@ class RenderablePatchFixedWireframe : public OpenGLRenderable
 {
 	PatchTesselation& m_tess;
 public:
-	RenderablePatchFixedWireframe( PatchTesselation& tess ) : m_tess( tess ){
+	RenderablePatchFixedWireframe(PatchTesselation& tess) : m_tess(tess)
+	{
 	}
-	void render( RenderStateFlags state ) const override {
-		gl().glVertexPointer( 3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex );
+	void render(RenderStateFlags state) const override
+	{
+		gl().glVertexPointer(3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex);
 		const RenderIndex* strip_indices = m_tess.m_indices.data();
 		for ( std::size_t i = 0; i < m_tess.m_numStrips; ++i, strip_indices += m_tess.m_lenStrips )
-		{
-			gl().glDrawElements( GL_QUAD_STRIP, GLsizei( m_tess.m_lenStrips ), RenderIndexTypeID, strip_indices );
-		}
+			gl().glDrawElements(GL_QUAD_STRIP, GLsizei(m_tess.m_lenStrips), RenderIndexTypeID, strip_indices);
 	}
 };
 
@@ -276,34 +280,34 @@ class RenderablePatchSolid : public OpenGLRenderable
 {
 	PatchTesselation& m_tess;
 public:
-	RenderablePatchSolid( PatchTesselation& tess ) : m_tess( tess ){
+	RenderablePatchSolid(PatchTesselation& tess) : m_tess(tess)
+	{
 	}
 	void RenderNormals() const;
-	void render( RenderStateFlags state ) const override {
+	void render(RenderStateFlags state) const override
+	{
 #if 0
-		if ( ( state & RENDER_FILL ) == 0 ) {
-			RenderablePatchWireframe( m_tess ).render( state );
-		}
+		if ( ( state & RENDER_FILL ) == 0 )
+			RenderablePatchWireframe(m_tess).render(state);
 		else
 #endif
 		{
-			if ( ( state & RENDER_BUMP ) != 0 ) {
-				gl().glNormalPointer( GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->normal );
-				gl().glVertexAttribPointer( c_attr_TexCoord0, 2, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->texcoord );
-				gl().glVertexAttribPointer( c_attr_Tangent, 3, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->tangent );
-				gl().glVertexAttribPointer( c_attr_Binormal, 3, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->bitangent );
+			if ( ( state & RENDER_BUMP ) != 0 )
+			{
+				gl().glNormalPointer(GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->normal);
+				gl().glVertexAttribPointer(c_attr_TexCoord0, 2, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->texcoord);
+				gl().glVertexAttribPointer(c_attr_Tangent, 3, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->tangent);
+				gl().glVertexAttribPointer(c_attr_Binormal, 3, GL_FLOAT, 0, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->bitangent);
 			}
 			else
 			{
-				gl().glNormalPointer( GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->normal );
-				gl().glTexCoordPointer( 2, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->texcoord );
+				gl().glNormalPointer(GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->normal);
+				gl().glTexCoordPointer(2, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->texcoord);
 			}
-			gl().glVertexPointer( 3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex );
+			gl().glVertexPointer(3, GL_FLOAT, sizeof( ArbitraryMeshVertex ), &m_tess.m_vertices.data()->vertex);
 			const RenderIndex* strip_indices = m_tess.m_indices.data();
 			for ( std::size_t i = 0; i < m_tess.m_numStrips; ++i, strip_indices += m_tess.m_lenStrips )
-			{
-				gl().glDrawElements( GL_QUAD_STRIP, GLsizei( m_tess.m_lenStrips ), RenderIndexTypeID, strip_indices );
-			}
+				gl().glDrawElements(GL_QUAD_STRIP, GLsizei(m_tess.m_lenStrips), RenderIndexTypeID, strip_indices);
 		}
 
 #if defined( _DEBUG ) && !defined( _DEBUG_QUICKER )
@@ -326,7 +330,7 @@ class Patch final :
 {
 	class xml_state_t
 	{
-	public:
+public:
 		enum EState
 		{
 			eDefault,
@@ -334,19 +338,22 @@ class Patch final :
 			eMatrix,
 			eShader,
 		};
-		xml_state_t( EState state )
-			: m_state( state )
+		xml_state_t(EState state)
+			: m_state(state)
 		{}
-		EState state() const {
+		EState state() const
+		{
 			return m_state;
 		}
-		const char* content() const {
+		const char* content() const
+		{
 			return m_content.c_str();
 		}
-		std::size_t write( const char* buffer, std::size_t length ){
-			return m_content.write( buffer, length );
+		std::size_t write(const char* buffer, std::size_t length)
+		{
+			return m_content.write(buffer, length);
 		}
-	private:
+private:
 		EState m_state;
 		StringOutputStream m_content;
 	};
@@ -357,26 +364,28 @@ class Patch final :
 
 	class SavedState final : public UndoMemento
 	{
-	public:
+public:
 		SavedState(
-		    std::size_t width,
-		    std::size_t height,
-		    const PatchControlArray& ctrl,
-		    const char* shader,
-		    bool patchDef3,
-		    std::size_t subdivisions_x,
-		    std::size_t subdivisions_y
-		) :
-			m_width( width ),
-			m_height( height ),
-			m_shader( shader ),
-			m_ctrl( ctrl ),
-			m_patchDef3( patchDef3 ),
-			m_subdivisions_x( subdivisions_x ),
-			m_subdivisions_y( subdivisions_y ){
+			std::size_t width,
+			std::size_t height,
+			const PatchControlArray& ctrl,
+			const char* shader,
+			bool patchDef3,
+			std::size_t subdivisions_x,
+			std::size_t subdivisions_y
+			) :
+			m_width(width),
+			m_height(height),
+			m_shader(shader),
+			m_ctrl(ctrl),
+			m_patchDef3(patchDef3),
+			m_subdivisions_x(subdivisions_x),
+			m_subdivisions_y(subdivisions_y)
+		{
 		}
 
-		void release() override {
+		void release() override
+		{
 			delete this;
 		}
 
@@ -391,8 +400,8 @@ class Patch final :
 public:
 	class Observer
 	{
-	public:
-		virtual void allocate( std::size_t size ) = 0;
+public:
+		virtual void allocate(std::size_t size) = 0;
 	};
 
 private:
@@ -439,7 +448,8 @@ private:
 	Callback<void()> m_evaluateTransform;
 	Callback<void()> m_boundsChanged;
 
-	void construct(){
+	void construct()
+	{
 		m_bOverlay = false;
 		m_width = m_height = 0;
 
@@ -450,7 +460,7 @@ private:
 		check_shader();
 		captureShader();
 
-		m_xml_state.push_back( xml_state_t::eDefault );
+		m_xml_state.push_back(xml_state_t::eDefault);
 	}
 
 public:
@@ -458,216 +468,229 @@ public:
 
 	static EPatchType m_type;
 
-	STRING_CONSTANT( Name, "Patch" );
+	STRING_CONSTANT(Name, "Patch");
 
-	Patch( scene::Node& node, const Callback<void()>& evaluateTransform, const Callback<void()>& boundsChanged ) :
-		m_node( &node ),
-		m_shader( texdef_name_default() ),
-		m_state( 0 ),
-		m_undoable_observer( 0 ),
-		m_map( 0 ),
-		m_render_solid( m_tess ),
-		m_render_wireframe( m_tess ),
-		m_render_wireframe_fixed( m_tess ),
-		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
-		m_render_lattice( GL_LINES, m_lattice_indices, m_ctrl_vertices ),
-		m_transformChanged( false ),
-		m_evaluateTransform( evaluateTransform ),
-		m_boundsChanged( boundsChanged ){
+	Patch(scene::Node& node, const Callback<void()>& evaluateTransform, const Callback<void()>& boundsChanged) :
+		m_node(&node),
+		m_shader(texdef_name_default() ),
+		m_state(0),
+		m_undoable_observer(0),
+		m_map(0),
+		m_render_solid(m_tess),
+		m_render_wireframe(m_tess),
+		m_render_wireframe_fixed(m_tess),
+		m_render_ctrl(GL_POINTS, m_ctrl_vertices),
+		m_render_lattice(GL_LINES, m_lattice_indices, m_ctrl_vertices),
+		m_transformChanged(false),
+		m_evaluateTransform(evaluateTransform),
+		m_boundsChanged(boundsChanged)
+	{
 		construct();
 	}
-	Patch( const Patch& other, scene::Node& node, const Callback<void()>& evaluateTransform, const Callback<void()>& boundsChanged ) :
-		m_node( &node ),
-		m_shader( texdef_name_default() ),
-		m_state( 0 ),
-		m_undoable_observer( 0 ),
-		m_map( 0 ),
-		m_render_solid( m_tess ),
-		m_render_wireframe( m_tess ),
-		m_render_wireframe_fixed( m_tess ),
-		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
-		m_render_lattice( GL_LINES, m_lattice_indices, m_ctrl_vertices ),
-		m_transformChanged( false ),
-		m_evaluateTransform( evaluateTransform ),
-		m_boundsChanged( boundsChanged ){
+	Patch(const Patch& other, scene::Node& node, const Callback<void()>& evaluateTransform, const Callback<void()>& boundsChanged) :
+		m_node(&node),
+		m_shader(texdef_name_default() ),
+		m_state(0),
+		m_undoable_observer(0),
+		m_map(0),
+		m_render_solid(m_tess),
+		m_render_wireframe(m_tess),
+		m_render_wireframe_fixed(m_tess),
+		m_render_ctrl(GL_POINTS, m_ctrl_vertices),
+		m_render_lattice(GL_LINES, m_lattice_indices, m_ctrl_vertices),
+		m_transformChanged(false),
+		m_evaluateTransform(evaluateTransform),
+		m_boundsChanged(boundsChanged)
+	{
 		construct();
 
 		m_patchDef3 = other.m_patchDef3;
 		m_subdivisions_x = other.m_subdivisions_x;
 		m_subdivisions_y = other.m_subdivisions_y;
-		setDims( other.m_width, other.m_height );
-		copy_ctrl( m_ctrl.data(), other.m_ctrl.data(), other.m_ctrl.data() + ( m_width * m_height ) );
-		SetShader( other.m_shader.c_str() );
+		setDims(other.m_width, other.m_height);
+		copy_ctrl(m_ctrl.data(), other.m_ctrl.data(), other.m_ctrl.data() + ( m_width * m_height ) );
+		SetShader(other.m_shader.c_str() );
 		controlPointsChanged();
 	}
 
-	Patch( const Patch& other ) :
-		XMLImporter( other ),
-		XMLExporter( other ),
-		TransformNode( other ),
-		Bounded( other ),
-		Cullable( other ),
+	Patch(const Patch& other) :
+		XMLImporter(other),
+		XMLExporter(other),
+		TransformNode(other),
+		Bounded(other),
+		Cullable(other),
 		Snappable(),
-		Undoable( other ),
-		Filterable( other ),
-		Nameable( other ),
-		m_state( 0 ),
-		m_undoable_observer( 0 ),
-		m_map( 0 ),
-		m_render_solid( m_tess ),
-		m_render_wireframe( m_tess ),
-		m_render_wireframe_fixed( m_tess ),
-		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
-		m_render_lattice( GL_LINES, m_lattice_indices, m_ctrl_vertices ),
-		m_transformChanged( false ),
-		m_evaluateTransform( other.m_evaluateTransform ),
-		m_boundsChanged( other.m_boundsChanged ){
+		Undoable(other),
+		Filterable(other),
+		Nameable(other),
+		m_state(0),
+		m_undoable_observer(0),
+		m_map(0),
+		m_render_solid(m_tess),
+		m_render_wireframe(m_tess),
+		m_render_wireframe_fixed(m_tess),
+		m_render_ctrl(GL_POINTS, m_ctrl_vertices),
+		m_render_lattice(GL_LINES, m_lattice_indices, m_ctrl_vertices),
+		m_transformChanged(false),
+		m_evaluateTransform(other.m_evaluateTransform),
+		m_boundsChanged(other.m_boundsChanged)
+	{
 		m_bOverlay = false;
 
 		m_patchDef3 = other.m_patchDef3;
 		m_subdivisions_x = other.m_subdivisions_x;
 		m_subdivisions_y = other.m_subdivisions_y;
-		setDims( other.m_width, other.m_height );
-		copy_ctrl( m_ctrl.data(), other.m_ctrl.data(), other.m_ctrl.data() + ( m_width * m_height ) );
-		SetShader( other.m_shader.c_str() );
+		setDims(other.m_width, other.m_height);
+		copy_ctrl(m_ctrl.data(), other.m_ctrl.data(), other.m_ctrl.data() + ( m_width * m_height ) );
+		SetShader(other.m_shader.c_str() );
 		controlPointsChanged();
 	}
 
-	~Patch(){
-		BezierCurveTreeArray_deleteAll( m_tess.m_curveTreeU );
-		BezierCurveTreeArray_deleteAll( m_tess.m_curveTreeV );
+	~Patch()
+	{
+		BezierCurveTreeArray_deleteAll(m_tess.m_curveTreeU);
+		BezierCurveTreeArray_deleteAll(m_tess.m_curveTreeV);
 
 		releaseShader();
 
-		ASSERT_MESSAGE( m_observers.empty(), "Patch::~Patch: observers still attached" );
+		ASSERT_MESSAGE(m_observers.empty(), "Patch::~Patch: observers still attached");
 	}
 
 	InstanceCounter m_instanceCounter;
-	void instanceAttach( const scene::Path& path ){
-		if ( ++m_instanceCounter.m_count == 1 ) {
+	void instanceAttach(const scene::Path& path)
+	{
+		if ( ++m_instanceCounter.m_count == 1 )
+		{
 			m_state->incrementUsed();
-			m_map = path_find_mapfile( path.begin(), path.end() );
-			m_undoable_observer = GlobalUndoSystem().observer( this );
-			GlobalFilterSystem().registerFilterable( *this );
+			m_map = path_find_mapfile(path.begin(), path.end() );
+			m_undoable_observer = GlobalUndoSystem().observer(this);
+			GlobalFilterSystem().registerFilterable(*this);
 		}
 		else
-		{
-			ASSERT_MESSAGE( path_find_mapfile( path.begin(), path.end() ) == m_map, "node is instanced across more than one file" );
-		}
+			ASSERT_MESSAGE(path_find_mapfile(path.begin(), path.end() ) == m_map, "node is instanced across more than one file");
 	}
-	void instanceDetach( const scene::Path& path ){
-		if ( --m_instanceCounter.m_count == 0 ) {
+	void instanceDetach(const scene::Path& path)
+	{
+		if ( --m_instanceCounter.m_count == 0 )
+		{
 			m_map = 0;
 			m_undoable_observer = 0;
-			GlobalUndoSystem().release( this );
-			GlobalFilterSystem().unregisterFilterable( *this );
+			GlobalUndoSystem().release(this);
+			GlobalFilterSystem().unregisterFilterable(*this);
 			m_state->decrementUsed();
 		}
 	}
 
-	const char* name() const override {
+	const char* name() const override
+	{
 		return "patch";
 	}
-	void attach( const NameCallback& callback ) override {
+	void attach(const NameCallback& callback) override
+	{
 	}
-	void detach( const NameCallback& callback ) override {
-	}
-
-	void attach( Observer* observer ){
-		observer->allocate( m_width * m_height );
-
-		m_observers.insert( observer );
-	}
-	void detach( Observer* observer ){
-		m_observers.erase( observer );
+	void detach(const NameCallback& callback) override
+	{
 	}
 
-	void updateFiltered() override {
-		if ( m_node != 0 ) {
-			if ( patch_filtered( *this ) ) {
-				m_node->enable( scene::Node::eFiltered );
-			}
-			else
-			{
-				m_node->disable( scene::Node::eFiltered );
-			}
-		}
+	void attach(Observer* observer)
+	{
+		observer->allocate(m_width * m_height);
+
+		m_observers.insert(observer);
+	}
+	void detach(Observer* observer)
+	{
+		m_observers.erase(observer);
 	}
 
-	void onAllocate( std::size_t size ){
-		for ( auto *observer : m_observers )
+	void updateFiltered() override
+	{
+		if ( m_node != 0 )
 		{
-			observer->allocate( size );
+			if ( patch_filtered(*this) )
+				m_node->enable(scene::Node::eFiltered);
+			else
+				m_node->disable(scene::Node::eFiltered);
 		}
 	}
 
-	const Matrix4& localToParent() const override {
+	void onAllocate(std::size_t size)
+	{
+		for ( auto *observer : m_observers )
+			observer->allocate(size);
+	}
+
+	const Matrix4& localToParent() const override
+	{
 		return g_matrix4_identity;
 	}
-	const AABB& localAABB() const override {
+	const AABB& localAABB() const override
+	{
 		const_cast<Patch*>( this )->evaluateTransform(); //experimental! fixing extra sceneChangeNotify call during scene rendering
 		return m_aabb_local;
 	}
-	VolumeIntersectionValue intersectVolume( const VolumeTest& test, const Matrix4& localToWorld ) const override {
-		return test.TestAABB( m_aabb_local, localToWorld );
+	VolumeIntersectionValue intersectVolume(const VolumeTest& test, const Matrix4& localToWorld) const override
+	{
+		return test.TestAABB(m_aabb_local, localToWorld);
 	}
-	void render_solid( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
-		renderer.SetState( m_state, Renderer::eFullMaterials );
-		renderer.addRenderable( m_render_solid, localToWorld );
+	void render_solid(Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld) const
+	{
+		renderer.SetState(m_state, Renderer::eFullMaterials);
+		renderer.addRenderable(m_render_solid, localToWorld);
 	}
-	void render_wireframe( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
-		renderer.SetState( m_state, Renderer::eFullMaterials );
-		if ( m_patchDef3 ) {
-			renderer.addRenderable( m_render_wireframe_fixed, localToWorld );
-		}
+	void render_wireframe(Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld) const
+	{
+		renderer.SetState(m_state, Renderer::eFullMaterials);
+		if ( m_patchDef3 )
+			renderer.addRenderable(m_render_wireframe_fixed, localToWorld);
 		else
-		{
-			renderer.addRenderable( m_render_wireframe, localToWorld );
-		}
+			renderer.addRenderable(m_render_wireframe, localToWorld);
 	}
 
-	void render_component( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
-		renderer.SetState( m_state_lattice, Renderer::eWireframeOnly );
-		renderer.SetState( m_state_lattice, Renderer::eFullMaterials );
-		renderer.addRenderable( m_render_lattice, localToWorld );
+	void render_component(Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld) const
+	{
+		renderer.SetState(m_state_lattice, Renderer::eWireframeOnly);
+		renderer.SetState(m_state_lattice, Renderer::eFullMaterials);
+		renderer.addRenderable(m_render_lattice, localToWorld);
 
-		renderer.SetState( m_state_ctrl, Renderer::eWireframeOnly );
-		renderer.SetState( m_state_ctrl, Renderer::eFullMaterials );
-		renderer.addRenderable( m_render_ctrl, localToWorld );
+		renderer.SetState(m_state_ctrl, Renderer::eWireframeOnly);
+		renderer.SetState(m_state_ctrl, Renderer::eFullMaterials);
+		renderer.addRenderable(m_render_ctrl, localToWorld);
 	}
-	void testSelect( Selector& selector, SelectionTest& test ){
+	void testSelect(Selector& selector, SelectionTest& test)
+	{
 		SelectionIntersection best;
 		IndexPointer::index_type* pIndex = m_tess.m_indices.data();
 		for ( std::size_t s = 0; s < m_tess.m_numStrips; ++s )
 		{
-			test.TestQuadStrip( vertexpointer_arbitrarymeshvertex( m_tess.m_vertices.data() ), IndexPointer( pIndex, m_tess.m_lenStrips ), best );
+			test.TestQuadStrip(vertexpointer_arbitrarymeshvertex(m_tess.m_vertices.data() ), IndexPointer(pIndex, m_tess.m_lenStrips), best);
 			pIndex += m_tess.m_lenStrips;
 		}
-		if ( best.valid() ) {
-			selector.addIntersection( best );
-		}
+		if ( best.valid() )
+			selector.addIntersection(best);
 	}
-	void transform( const Matrix4& matrix ){
+	void transform(const Matrix4& matrix)
+	{
 		for ( PatchControlIter i = m_ctrlTransformed.data(); i != m_ctrlTransformed.data() + m_ctrlTransformed.size(); ++i )
-		{
-			matrix4_transform_point( matrix, ( *i ).m_vertex );
-		}
+			matrix4_transform_point(matrix, ( *i ).m_vertex);
 
-		if ( matrix4_handedness( matrix ) == MATRIX4_LEFTHANDED ) {
-			PatchControlArray_invert( m_ctrlTransformed, m_width, m_height );
-		}
+		if ( matrix4_handedness(matrix) == MATRIX4_LEFTHANDED )
+			PatchControlArray_invert(m_ctrlTransformed, m_width, m_height);
 		UpdateCachedData();
 	}
-	void transformChanged(){
+	void transformChanged()
+	{
 		m_transformChanged = true;
 		m_boundsChanged(); //experimental! fixing extra sceneChangeNotify call during scene rendering
 		m_lightsChanged();
 		SceneChangeNotify();
 	}
-	typedef MemberCaller<Patch, void(), &Patch::transformChanged> TransformChangedCaller;
+	typedef MemberCaller<Patch, void ( ), &Patch::transformChanged> TransformChangedCaller;
 
-	void evaluateTransform(){
-		if ( m_transformChanged ) {
+	void evaluateTransform()
+	{
+		if ( m_transformChanged )
+		{
 			//m_transformChanged = false;
 			revertTransform();
 			m_evaluateTransform();
@@ -675,30 +698,32 @@ public:
 		}
 	}
 
-	void revertTransform(){
+	void revertTransform()
+	{
 		m_ctrlTransformed = m_ctrl;
 	}
-	void freezeTransform(){
+	void freezeTransform()
+	{
 		undoSave();
 		evaluateTransform();
-		ASSERT_MESSAGE( m_ctrlTransformed.size() == m_ctrl.size(), "Patch::freeze: size mismatch" );
-		std::copy( m_ctrlTransformed.begin(), m_ctrlTransformed.end(), m_ctrl.begin() );
+		ASSERT_MESSAGE(m_ctrlTransformed.size() == m_ctrl.size(), "Patch::freeze: size mismatch");
+		std::copy(m_ctrlTransformed.begin(), m_ctrlTransformed.end(), m_ctrl.begin() );
 	}
 
-	void controlPointsChanged(){
+	void controlPointsChanged()
+	{
 		transformChanged();
 		evaluateTransform();
 		UpdateCachedData();
 	}
 	bool isValid() const;
 
-	void snapto( float snap ) override {
+	void snapto(float snap) override
+	{
 		undoSave();
 
 		for ( PatchControlIter i = m_ctrl.data(); i != m_ctrl.data() + m_ctrl.size(); ++i )
-		{
-			vector3_snap( ( *i ).m_vertex, snap );
-		}
+			vector3_snap( ( *i ).m_vertex, snap);
 
 		controlPointsChanged();
 	}
@@ -706,65 +731,68 @@ public:
 
 
 
-	void RenderDebug( RenderStateFlags state ) const;
-	void RenderNormals( RenderStateFlags state ) const;
+	void RenderDebug(RenderStateFlags state) const;
+	void RenderNormals(RenderStateFlags state) const;
 
-	void pushElement( const XMLElement& element ) override {
+	void pushElement(const XMLElement& element) override
+	{
 		switch ( m_xml_state.back().state() )
 		{
 		case xml_state_t::eDefault:
-			ASSERT_MESSAGE( string_equal( element.name(), "patch" ), "parse error" );
-			m_xml_state.push_back( xml_state_t::ePatch );
+			ASSERT_MESSAGE(string_equal(element.name(), "patch"), "parse error");
+			m_xml_state.push_back(xml_state_t::ePatch);
 			break;
 		case xml_state_t::ePatch:
-			if ( string_equal( element.name(), "matrix" ) ) {
-				setDims( atoi( element.attribute( "width" ) ), atoi( element.attribute( "height" ) ) );
-				m_xml_state.push_back( xml_state_t::eMatrix );
+			if ( string_equal(element.name(), "matrix") )
+			{
+				setDims(atoi(element.attribute("width") ), atoi(element.attribute("height") ) );
+				m_xml_state.push_back(xml_state_t::eMatrix);
 			}
-			else if ( string_equal( element.name(), "shader" ) ) {
-				m_xml_state.push_back( xml_state_t::eShader );
-			}
+			else if ( string_equal(element.name(), "shader") )
+				m_xml_state.push_back(xml_state_t::eShader);
 			break;
 		default:
-			ERROR_MESSAGE( "parse error" );
+			ERROR_MESSAGE("parse error");
 		}
 	}
-	void popElement( const char* name ) override {
+	void popElement(const char* name) override
+	{
 		switch ( m_xml_state.back().state() )
 		{
 		case xml_state_t::eDefault:
-			ERROR_MESSAGE( "parse error" );
+			ERROR_MESSAGE("parse error");
 			break;
 		case xml_state_t::ePatch:
 			break;
 		case xml_state_t::eMatrix:
-			{
-				StringTokeniser content( m_xml_state.back().content() );
+		{
+			StringTokeniser content(m_xml_state.back().content() );
 
-				for ( PatchControlIter i = m_ctrl.data(), end = m_ctrl.data() + m_ctrl.size(); i != end; ++i )
-				{
-					( *i ).m_vertex[0] = string_read_float( content.getToken() );
-					( *i ).m_vertex[1] = string_read_float( content.getToken() );
-					( *i ).m_vertex[2] = string_read_float( content.getToken() );
-					( *i ).m_texcoord[0] = string_read_float( content.getToken() );
-					( *i ).m_texcoord[1] = string_read_float( content.getToken() );
-				}
-				controlPointsChanged();
-			}
-			break;
-		case xml_state_t::eShader:
+			for ( PatchControlIter i = m_ctrl.data(), end = m_ctrl.data() + m_ctrl.size(); i != end; ++i )
 			{
-				SetShader( m_xml_state.back().content() );
+				( *i ).m_vertex[0] = string_read_float(content.getToken() );
+				( *i ).m_vertex[1] = string_read_float(content.getToken() );
+				( *i ).m_vertex[2] = string_read_float(content.getToken() );
+				( *i ).m_texcoord[0] = string_read_float(content.getToken() );
+				( *i ).m_texcoord[1] = string_read_float(content.getToken() );
 			}
-			break;
+			controlPointsChanged();
+		}
+		break;
+		case xml_state_t::eShader:
+		{
+			SetShader(m_xml_state.back().content() );
+		}
+		break;
 		default:
-			ERROR_MESSAGE( "parse error" );
+			ERROR_MESSAGE("parse error");
 		}
 
-		ASSERT_MESSAGE( !m_xml_state.empty(), "popping empty stack" );
+		ASSERT_MESSAGE(!m_xml_state.empty(), "popping empty stack");
 		m_xml_state.pop_back();
 	}
-	std::size_t write( const char* buffer, std::size_t length ) override {
+	std::size_t write(const char* buffer, std::size_t length) override
+	{
 		switch ( m_xml_state.back().state() )
 		{
 		case xml_state_t::eDefault:
@@ -773,168 +801,179 @@ public:
 			break;
 		case xml_state_t::eMatrix:
 		case xml_state_t::eShader:
-			return m_xml_state.back().write( buffer, length );
+			return m_xml_state.back().write(buffer, length);
 			break;
 		default:
-			ERROR_MESSAGE( "parse error" );
+			ERROR_MESSAGE("parse error");
 		}
 		return length;
 	}
 
-	void exportXML( XMLImporter& importer ) override {
-		StaticElement patchElement( "patch" );
-		importer.pushElement( patchElement );
+	void exportXML(XMLImporter& importer) override
+	{
+		StaticElement patchElement("patch");
+		importer.pushElement(patchElement);
 
 		{
-			const StaticElement element( "shader" );
-			importer.pushElement( element );
-			importer.write( m_shader.c_str(), strlen( m_shader.c_str() ) );
-			importer.popElement( element.name() );
+			const StaticElement element("shader");
+			importer.pushElement(element);
+			importer.write(m_shader.c_str(), strlen(m_shader.c_str() ) );
+			importer.popElement(element.name() );
 		}
 
 		{
 			char width[16], height[16];
-			sprintf( width, "%u", Unsigned( m_width ) );
-			sprintf( height, "%u", Unsigned( m_height ) );
-			StaticElement element( "matrix" );
-			element.insertAttribute( "width", width );
-			element.insertAttribute( "height", height );
+			sprintf(width, "%u", Unsigned(m_width) );
+			sprintf(height, "%u", Unsigned(m_height) );
+			StaticElement element("matrix");
+			element.insertAttribute("width", width);
+			element.insertAttribute("height", height);
 
-			importer.pushElement( element );
+			importer.pushElement(element);
 			{
 				for ( PatchControlIter i = m_ctrl.data(), end = m_ctrl.data() + m_ctrl.size(); i != end; ++i )
-				{
 					importer << ( *i ).m_vertex[0]
-					         << ' ' << ( *i ).m_vertex[1]
-					         << ' ' << ( *i ).m_vertex[2]
-					         << ' ' << ( *i ).m_texcoord[0]
-					         << ' ' << ( *i ).m_texcoord[1];
-				}
+							 << ' ' << ( *i ).m_vertex[1]
+							 << ' ' << ( *i ).m_vertex[2]
+							 << ' ' << ( *i ).m_texcoord[0]
+							 << ' ' << ( *i ).m_texcoord[1];
 			}
-			importer.popElement( element.name() );
+			importer.popElement(element.name() );
 		}
 
-		importer.popElement( patchElement.name() );
+		importer.popElement(patchElement.name() );
 	}
 
 	void UpdateCachedData();
 
-	const char *GetShader() const {
+	const char *GetShader() const
+	{
 		return m_shader.c_str();
 	}
-	void SetShader( const char* name ){
-		ASSERT_NOTNULL( name );
+	void SetShader(const char* name)
+	{
+		ASSERT_NOTNULL(name);
 
-		if ( shader_equal( m_shader.c_str(), name ) ) {
+		if ( shader_equal(m_shader.c_str(), name) )
 			return;
-		}
 
 		undoSave();
 
-		if ( m_instanceCounter.m_count != 0 ) {
+		if ( m_instanceCounter.m_count != 0 )
 			m_state->decrementUsed();
-		}
 		releaseShader();
 		m_shader = name;
 		captureShader();
-		if ( m_instanceCounter.m_count != 0 ) {
+		if ( m_instanceCounter.m_count != 0 )
 			m_state->incrementUsed();
-		}
 
 		check_shader();
 		Patch_textureChanged();
 	}
-	int getShaderFlags() const {
-		if ( m_state != 0 ) {
+	int getShaderFlags() const
+	{
+		if ( m_state != 0 )
 			return m_state->getFlags();
-		}
 		return 0;
 	}
-	const Shader* getShader(){
-		ASSERT_MESSAGE( m_state != 0, "patch shader is not realised" );
+	const Shader* getShader()
+	{
+		ASSERT_MESSAGE(m_state != 0, "patch shader is not realised");
 		return m_state;
 	}
 
 	typedef PatchControl* iterator;
 	typedef const PatchControl* const_iterator;
 
-	iterator begin(){
+	iterator begin()
+	{
 		return m_ctrl.data();
 	}
-	const_iterator begin() const {
+	const_iterator begin() const
+	{
 		return m_ctrl.data();
 	}
-	iterator end(){
+	iterator end()
+	{
 		return m_ctrl.data() + m_ctrl.size();
 	}
-	const_iterator end() const {
+	const_iterator end() const
+	{
 		return m_ctrl.data() + m_ctrl.size();
 	}
 
-	PatchControlArray& getControlPoints(){
+	PatchControlArray& getControlPoints()
+	{
 		return m_ctrl;
 	}
 
 // Same as above, just for const arguments
-	const PatchControlArray& getControlPoints() const {
+	const PatchControlArray& getControlPoints() const
+	{
 		return m_ctrl;
 	}
 
-	PatchControlArray& getControlPointsTransformed(){
+	PatchControlArray& getControlPointsTransformed()
+	{
 		return m_ctrlTransformed;
 	}
 
-	void setDims( std::size_t w, std::size_t h );
-	std::size_t getWidth() const {
+	void setDims(std::size_t w, std::size_t h);
+	std::size_t getWidth() const
+	{
 		return m_width;
 	}
-	std::size_t getHeight() const {
+	std::size_t getHeight() const
+	{
 		return m_height;
 	}
-	PatchControl& ctrlAt( std::size_t row, std::size_t col ){
+	PatchControl& ctrlAt(std::size_t row, std::size_t col)
+	{
 		return m_ctrl[row * m_width + col];
 	}
-	const PatchControl& ctrlAt( std::size_t row, std::size_t col ) const {
+	const PatchControl& ctrlAt(std::size_t row, std::size_t col) const
+	{
 		return m_ctrl[row * m_width + col];
 	}
 
-	void ConstructPrefab( const AABB& aabb, EPatchPrefab eType, int axis, std::size_t width = 3, std::size_t height = 3 );
-	void constructPlane( const AABB& aabb, int axis, std::size_t width, std::size_t height );
+	void ConstructPrefab(const AABB& aabb, EPatchPrefab eType, int axis, std::size_t width = 3, std::size_t height = 3);
+	void constructPlane(const AABB& aabb, int axis, std::size_t width, std::size_t height);
 	void InvertMatrix();
 	void TransposeMatrix();
-	void Redisperse( EMatrixMajor mt );
-	void Smooth( EMatrixMajor mt );
-	void InsertRemove( bool bInsert, bool bColumn, bool bFirst );
-	Patch* MakeCap( Patch* patch, EPatchCap eType, EMatrixMajor mt, bool bFirst );
-	void ConstructSeam( EPatchCap eType, Vector3* p, std::size_t width );
+	void Redisperse(EMatrixMajor mt);
+	void Smooth(EMatrixMajor mt);
+	void InsertRemove(bool bInsert, bool bColumn, bool bFirst);
+	Patch* MakeCap(Patch* patch, EPatchCap eType, EMatrixMajor mt, bool bFirst);
+	void ConstructSeam(EPatchCap eType, Vector3* p, std::size_t width);
 
-	void FlipTexture( int nAxis );
-	void TranslateTexture( float s, float t );
-	void ScaleTexture( float s, float t );
-	void RotateTexture( float angle );
-	void SetTextureRepeat( float s, float t ); // call with s=1 t=1 for FIT
+	void FlipTexture(int nAxis);
+	void TranslateTexture(float s, float t);
+	void ScaleTexture(float s, float t);
+	void RotateTexture(float angle);
+	void SetTextureRepeat(float s, float t);   // call with s=1 t=1 for FIT
 	void CapTexture();
 	void NaturalTexture();
 	Vector3 Calculate_AvgNormal() const;
-	void Calculate_AvgAxes( Vector3& wDir, Vector3& hDir ) const;
-	void ProjectTexture( TextureProjection projection, const Vector3& normal );
-	void ProjectTexture( const texdef_t& texdef, const Vector3* direction );
-	void createThickenedOpposite( const Patch& sourcePatch, const float thickness, const int axis, bool& no12, bool& no34 );
-	void createThickenedWall( const Patch& sourcePatch, const Patch& targetPatch, const int wallIndex );
+	void Calculate_AvgAxes(Vector3& wDir, Vector3& hDir) const;
+	void ProjectTexture(TextureProjection projection, const Vector3& normal);
+	void ProjectTexture(const texdef_t& texdef, const Vector3* direction);
+	void createThickenedOpposite(const Patch& sourcePatch, const float thickness, const int axis, bool& no12, bool& no34);
+	void createThickenedWall(const Patch& sourcePatch, const Patch& targetPatch, const int wallIndex);
 
-	void undoSave(){
-		if ( m_map != 0 ) {
+	void undoSave()
+	{
+		if ( m_map != 0 )
 			m_map->changed();
-		}
-		if ( m_undoable_observer != 0 ) {
-			m_undoable_observer->save( this );
-		}
+		if ( m_undoable_observer != 0 )
+			m_undoable_observer->save(this);
 	}
 
-	UndoMemento* exportState() const override {
-		return new SavedState( m_width, m_height, m_ctrl, m_shader.c_str(), m_patchDef3, m_subdivisions_x, m_subdivisions_y );
+	UndoMemento* exportState() const override
+	{
+		return new SavedState(m_width, m_height, m_ctrl, m_shader.c_str(), m_patchDef3, m_subdivisions_x, m_subdivisions_y);
 	}
-	void importState( const UndoMemento* state ) override {
+	void importState(const UndoMemento* state) override
+	{
 		undoSave();
 
 		const SavedState& other = *( static_cast<const SavedState*>( state ) );
@@ -945,9 +984,9 @@ public:
 		{
 			m_width = other.m_width;
 			m_height = other.m_height;
-			SetShader( other.m_shader.c_str() );
+			SetShader(other.m_shader.c_str() );
 			m_ctrl = other.m_ctrl;
-			onAllocate( m_ctrl.size() );
+			onAllocate(m_ctrl.size() );
 			m_patchDef3 = other.m_patchDef3;
 			m_subdivisions_x = other.m_subdivisions_x;
 			m_subdivisions_y = other.m_subdivisions_y;
@@ -960,157 +999,166 @@ public:
 		controlPointsChanged();
 	}
 
-	static void constructStatic( EPatchType type ){
+	static void constructStatic(EPatchType type)
+	{
 		Patch::m_type = type;
-		Patch::m_state_ctrl = GlobalShaderCache().capture( "$POINT" );
-		Patch::m_state_lattice = GlobalShaderCache().capture( "$LATTICE" );
+		Patch::m_state_ctrl = GlobalShaderCache().capture("$POINT");
+		Patch::m_state_lattice = GlobalShaderCache().capture("$LATTICE");
 	}
 
-	static void destroyStatic(){
-		GlobalShaderCache().release( "$LATTICE" );
-		GlobalShaderCache().release( "$POINT" );
+	static void destroyStatic()
+	{
+		GlobalShaderCache().release("$LATTICE");
+		GlobalShaderCache().release("$POINT");
 	}
 private:
-	void captureShader(){
-		m_state = GlobalShaderCache().capture( m_shader.c_str() );
+	void captureShader()
+	{
+		m_state = GlobalShaderCache().capture(m_shader.c_str() );
 	}
 
-	void releaseShader(){
-		GlobalShaderCache().release( m_shader.c_str() );
+	void releaseShader()
+	{
+		GlobalShaderCache().release(m_shader.c_str() );
 	}
 
-	void check_shader(){
-		if ( !texdef_name_valid( GetShader() ) ) {
-			globalErrorStream() << "patch has invalid texture name: " << SingleQuoted( GetShader() ) << '\n';
-		}
+	void check_shader()
+	{
+		if ( !texdef_name_valid(GetShader() ) )
+			globalErrorStream() << "patch has invalid texture name: " << SingleQuoted(GetShader() ) << '\n';
 	}
 
-	void InsertPoints( EMatrixMajor mt, bool bFirst );
-	void RemovePoints( EMatrixMajor mt, bool bFirst );
+	void InsertPoints(EMatrixMajor mt, bool bFirst);
+	void RemovePoints(EMatrixMajor mt, bool bFirst);
 
 	void AccumulateBBox();
 
-	void TesselateSubMatrixFixed( ArbitraryMeshVertex * vertices, std::size_t strideX, std::size_t strideY, unsigned int nFlagsX, unsigned int nFlagsY, PatchControl * subMatrix[3][3] );
+	void TesselateSubMatrixFixed(ArbitraryMeshVertex * vertices, std::size_t strideX, std::size_t strideY, unsigned int nFlagsX, unsigned int nFlagsY, PatchControl * subMatrix[3][3]);
 
 // uses binary trees representing bezier curves to recursively tesselate a bezier sub-patch
-	void TesselateSubMatrix( const BezierCurveTree *BX, const BezierCurveTree *BY,
-	                         std::size_t offStartX, std::size_t offStartY,
-	                         std::size_t offEndX, std::size_t offEndY,
-	                         std::size_t nFlagsX, std::size_t nFlagsY,
-	                         Vector3& left, Vector3& mid, Vector3& right,
-	                         Vector2& texLeft, Vector2& texMid, Vector2& texRight,
-	                         bool bTranspose );
+	void TesselateSubMatrix(const BezierCurveTree *BX, const BezierCurveTree *BY,
+							std::size_t offStartX, std::size_t offStartY,
+							std::size_t offEndX, std::size_t offEndY,
+							std::size_t nFlagsX, std::size_t nFlagsY,
+							Vector3& left, Vector3& mid, Vector3& right,
+							Vector2& texLeft, Vector2& texMid, Vector2& texRight,
+							bool bTranspose);
 
 // tesselates the entire surface
-	void BuildTesselationCurves( EMatrixMajor major );
-	void accumulateVertexTangentSpace( std::size_t index, Vector3 tangentX[6], Vector3 tangentY[6], Vector2 tangentS[6], Vector2 tangentT[6], std::size_t index0, std::size_t index1 );
+	void BuildTesselationCurves(EMatrixMajor major);
+	void accumulateVertexTangentSpace(std::size_t index, Vector3 tangentX[6], Vector3 tangentY[6], Vector2 tangentS[6], Vector2 tangentT[6], std::size_t index0, std::size_t index1);
 	void BuildVertexArray();
 };
 
-inline bool Patch_importHeader( Patch& patch, Tokeniser& tokeniser ){
+inline bool Patch_importHeader(Patch& patch, Tokeniser& tokeniser)
+{
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "{" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "{") );
 	return true;
 }
 
-inline bool Patch_importShader( Patch& patch, Tokeniser& tokeniser ){
+inline bool Patch_importShader(Patch& patch, Tokeniser& tokeniser)
+{
 	// parse shader name
 	tokeniser.nextLine();
 	const char* texture = tokeniser.getToken();
-	if ( texture == 0 ) {
-		Tokeniser_unexpectedError( tokeniser, texture, "#texture-name" );
+	if ( texture == 0 )
+	{
+		Tokeniser_unexpectedError(tokeniser, texture, "#texture-name");
 		return false;
 	}
-	if ( string_equal( texture, "NULL" ) ) {
-		patch.SetShader( texdef_name_default() );
-	}
+	if ( string_equal(texture, "NULL") )
+		patch.SetShader(texdef_name_default() );
 	else
-	{
-		patch.SetShader( StringStream<64>( GlobalTexturePrefix_get(), texture ) );
-	}
+		patch.SetShader(StringStream<64>(GlobalTexturePrefix_get(), texture) );
 	return true;
 }
 
-inline bool PatchDoom3_importShader( Patch& patch, Tokeniser& tokeniser ){
+inline bool PatchDoom3_importShader(Patch& patch, Tokeniser& tokeniser)
+{
 	// parse shader name
 	tokeniser.nextLine();
 	const char *shader = tokeniser.getToken();
-	if ( shader == 0 ) {
-		Tokeniser_unexpectedError( tokeniser, shader, "#shader-name" );
+	if ( shader == 0 )
+	{
+		Tokeniser_unexpectedError(tokeniser, shader, "#shader-name");
 		return false;
 	}
-	if ( string_equal( shader, "_emptyname" ) ) {
+	if ( string_equal(shader, "_emptyname") )
 		shader = texdef_name_default();
-	}
-	patch.SetShader( shader );
+	patch.SetShader(shader);
 	return true;
 }
 
-inline bool Patch_importParams( Patch& patch, Tokeniser& tokeniser ){
+inline bool Patch_importParams(Patch& patch, Tokeniser& tokeniser)
+{
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "(" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "(") );
 
 	// parse matrix dimensions
 	{
 		std::size_t c, r;
-		RETURN_FALSE_IF_FAIL( Tokeniser_getSize( tokeniser, c ) );
-		RETURN_FALSE_IF_FAIL( Tokeniser_getSize( tokeniser, r ) );
+		RETURN_FALSE_IF_FAIL(Tokeniser_getSize(tokeniser, c) );
+		RETURN_FALSE_IF_FAIL(Tokeniser_getSize(tokeniser, r) );
 
-		patch.setDims( c, r );
+		patch.setDims(c, r);
 	}
 
-	if ( patch.m_patchDef3 ) {
-		RETURN_FALSE_IF_FAIL( Tokeniser_getSize( tokeniser, patch.m_subdivisions_x ) );
-		RETURN_FALSE_IF_FAIL( Tokeniser_getSize( tokeniser, patch.m_subdivisions_y ) );
+	if ( patch.m_patchDef3 )
+	{
+		RETURN_FALSE_IF_FAIL(Tokeniser_getSize(tokeniser, patch.m_subdivisions_x) );
+		RETURN_FALSE_IF_FAIL(Tokeniser_getSize(tokeniser, patch.m_subdivisions_y) );
 	}
 
 	// ignore contents/flags/value
 	int tmp;
-	RETURN_FALSE_IF_FAIL( Tokeniser_getInteger( tokeniser, tmp ) );
-	RETURN_FALSE_IF_FAIL( Tokeniser_getInteger( tokeniser, tmp ) );
-	RETURN_FALSE_IF_FAIL( Tokeniser_getInteger( tokeniser, tmp ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_getInteger(tokeniser, tmp) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_getInteger(tokeniser, tmp) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_getInteger(tokeniser, tmp) );
 
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, ")" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, ")") );
 	return true;
 }
 
-inline bool Patch_importMatrix( Patch& patch, Tokeniser& tokeniser ){
+inline bool Patch_importMatrix(Patch& patch, Tokeniser& tokeniser)
+{
 	// parse matrix
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "(" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "(") );
 	{
 		for ( std::size_t c = 0; c < patch.getWidth(); ++c )
 		{
 			tokeniser.nextLine();
-			RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "(" ) );
+			RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "(") );
 			for ( std::size_t r = 0; r < patch.getHeight(); ++r )
 			{
-				RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "(" ) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "(") );
 
-				RETURN_FALSE_IF_FAIL( Tokeniser_getFloat( tokeniser, patch.ctrlAt( r, c ).m_vertex[0] ) );
-				RETURN_FALSE_IF_FAIL( Tokeniser_getFloat( tokeniser, patch.ctrlAt( r, c ).m_vertex[1] ) );
-				RETURN_FALSE_IF_FAIL( Tokeniser_getFloat( tokeniser, patch.ctrlAt( r, c ).m_vertex[2] ) );
-				RETURN_FALSE_IF_FAIL( Tokeniser_getFloat( tokeniser, patch.ctrlAt( r, c ).m_texcoord[0] ) );
-				RETURN_FALSE_IF_FAIL( Tokeniser_getFloat( tokeniser, patch.ctrlAt( r, c ).m_texcoord[1] ) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_getFloat(tokeniser, patch.ctrlAt(r, c).m_vertex[0]) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_getFloat(tokeniser, patch.ctrlAt(r, c).m_vertex[1]) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_getFloat(tokeniser, patch.ctrlAt(r, c).m_vertex[2]) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_getFloat(tokeniser, patch.ctrlAt(r, c).m_texcoord[0]) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_getFloat(tokeniser, patch.ctrlAt(r, c).m_texcoord[1]) );
 
-				RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, ")" ) );
+				RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, ")") );
 			}
-			RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, ")" ) );
+			RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, ")") );
 		}
 	}
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, ")" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, ")") );
 	return true;
 }
 
-inline bool Patch_importFooter( Patch& patch, Tokeniser& tokeniser ){
+inline bool Patch_importFooter(Patch& patch, Tokeniser& tokeniser)
+{
 	patch.controlPointsChanged();
 
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "}" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "}") );
 
 	tokeniser.nextLine();
-	RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "}" ) );
+	RETURN_FALSE_IF_FAIL(Tokeniser_parseToken(tokeniser, "}") );
 	return true;
 }
 
@@ -1118,14 +1166,16 @@ class PatchTokenImporter : public MapImporter
 {
 	Patch& m_patch;
 public:
-	PatchTokenImporter( Patch& patch ) : m_patch( patch ){
+	PatchTokenImporter(Patch& patch) : m_patch(patch)
+	{
 	}
-	bool importTokens( Tokeniser& tokeniser ) override {
-		RETURN_FALSE_IF_FAIL( Patch_importHeader( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importShader( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importParams( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importMatrix( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importFooter( m_patch, tokeniser ) );
+	bool importTokens(Tokeniser& tokeniser) override
+	{
+		RETURN_FALSE_IF_FAIL(Patch_importHeader(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importShader(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importParams(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importMatrix(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importFooter(m_patch, tokeniser) );
 
 		return true;
 	}
@@ -1135,98 +1185,101 @@ class PatchDoom3TokenImporter : public MapImporter
 {
 	Patch& m_patch;
 public:
-	PatchDoom3TokenImporter( Patch& patch ) : m_patch( patch ){
+	PatchDoom3TokenImporter(Patch& patch) : m_patch(patch)
+	{
 	}
-	bool importTokens( Tokeniser& tokeniser ) override {
-		RETURN_FALSE_IF_FAIL( Patch_importHeader( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( PatchDoom3_importShader( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importParams( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importMatrix( m_patch, tokeniser ) );
-		RETURN_FALSE_IF_FAIL( Patch_importFooter( m_patch, tokeniser ) );
+	bool importTokens(Tokeniser& tokeniser) override
+	{
+		RETURN_FALSE_IF_FAIL(Patch_importHeader(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(PatchDoom3_importShader(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importParams(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importMatrix(m_patch, tokeniser) );
+		RETURN_FALSE_IF_FAIL(Patch_importFooter(m_patch, tokeniser) );
 
 		return true;
 	}
 };
 
-inline void Patch_exportHeader( const Patch& patch, TokenWriter& writer ){
-	writer.writeToken( "{" );
+inline void Patch_exportHeader(const Patch& patch, TokenWriter& writer)
+{
+	writer.writeToken("{");
 	writer.nextLine();
-	writer.writeToken( patch.m_patchDef3 ? "patchDef3" : "patchDef2" );
+	writer.writeToken(patch.m_patchDef3 ? "patchDef3" : "patchDef2");
 	writer.nextLine();
-	writer.writeToken( "{" );
+	writer.writeToken("{");
 	writer.nextLine();
 }
 
-inline void Patch_exportShader( const Patch& patch, TokenWriter& writer ){
+inline void Patch_exportShader(const Patch& patch, TokenWriter& writer)
+{
 	// write shader name
-	if ( *( shader_get_textureName( patch.GetShader() ) ) == '\0' ) {
-		writer.writeToken( "NULL" );
-	}
+	if ( *( shader_get_textureName(patch.GetShader() ) ) == '\0' )
+		writer.writeToken("NULL");
 	else
-	{
-		writer.writeToken( shader_get_textureName( patch.GetShader() ) );
-	}
+		writer.writeToken(shader_get_textureName(patch.GetShader() ) );
 	writer.nextLine();
 }
 
-inline void PatchDoom3_exportShader( const Patch& patch, TokenWriter& writer ){
+inline void PatchDoom3_exportShader(const Patch& patch, TokenWriter& writer)
+{
 	// write shader name
-	if ( *( shader_get_textureName( patch.GetShader() ) ) == '\0' ) {
-		writer.writeString( "_emptyname" );
-	}
+	if ( *( shader_get_textureName(patch.GetShader() ) ) == '\0' )
+		writer.writeString("_emptyname");
 	else
-	{
-		writer.writeString( patch.GetShader() );
-	}
+		writer.writeString(patch.GetShader() );
 	writer.nextLine();
 }
 
-inline void Patch_exportParams( const Patch& patch, TokenWriter& writer ){
+inline void Patch_exportParams(const Patch& patch, TokenWriter& writer)
+{
 	// write matrix dimensions
-	writer.writeToken( "(" );
-	writer.writeUnsigned( patch.getWidth() );
-	writer.writeUnsigned( patch.getHeight() );
-	if ( patch.m_patchDef3 ) {
-		writer.writeUnsigned( patch.m_subdivisions_x );
-		writer.writeUnsigned( patch.m_subdivisions_y );
+	writer.writeToken("(");
+	writer.writeUnsigned(patch.getWidth() );
+	writer.writeUnsigned(patch.getHeight() );
+	if ( patch.m_patchDef3 )
+	{
+		writer.writeUnsigned(patch.m_subdivisions_x);
+		writer.writeUnsigned(patch.m_subdivisions_y);
 	}
-	writer.writeInteger( 0 );
-	writer.writeInteger( 0 );
-	writer.writeInteger( 0 );
-	writer.writeToken( ")" );
+	writer.writeInteger(0);
+	writer.writeInteger(0);
+	writer.writeInteger(0);
+	writer.writeToken(")");
 	writer.nextLine();
 }
 
-inline void Patch_exportMatrix( const Patch& patch, TokenWriter& writer ){
+inline void Patch_exportMatrix(const Patch& patch, TokenWriter& writer)
+{
 	// write matrix
-	writer.writeToken( "(" );
+	writer.writeToken("(");
 	writer.nextLine();
 	for ( std::size_t c = 0; c < patch.getWidth(); ++c )
 	{
-		writer.writeToken( "(" );
+		writer.writeToken("(");
 		for ( std::size_t r = 0; r < patch.getHeight(); ++r )
 		{
-			writer.writeToken( "(" );
+			writer.writeToken("(");
 
-			writer.writeFloat( patch.ctrlAt( r, c ).m_vertex[0] );
-			writer.writeFloat( patch.ctrlAt( r, c ).m_vertex[1] );
-			writer.writeFloat( patch.ctrlAt( r, c ).m_vertex[2] );
-			writer.writeFloat( patch.ctrlAt( r, c ).m_texcoord[0] );
-			writer.writeFloat( patch.ctrlAt( r, c ).m_texcoord[1] );
+			writer.writeFloat(patch.ctrlAt(r, c).m_vertex[0]);
+			writer.writeFloat(patch.ctrlAt(r, c).m_vertex[1]);
+			writer.writeFloat(patch.ctrlAt(r, c).m_vertex[2]);
+			writer.writeFloat(patch.ctrlAt(r, c).m_texcoord[0]);
+			writer.writeFloat(patch.ctrlAt(r, c).m_texcoord[1]);
 
-			writer.writeToken( ")" );
+			writer.writeToken(")");
 		}
-		writer.writeToken( ")" );
+		writer.writeToken(")");
 		writer.nextLine();
 	}
-	writer.writeToken( ")" );
+	writer.writeToken(")");
 	writer.nextLine();
 }
 
-inline void Patch_exportFooter( const Patch& patch, TokenWriter& writer ){
-	writer.writeToken( "}" );
+inline void Patch_exportFooter(const Patch& patch, TokenWriter& writer)
+{
+	writer.writeToken("}");
 	writer.nextLine();
-	writer.writeToken( "}" );
+	writer.writeToken("}");
 	writer.nextLine();
 }
 
@@ -1234,14 +1287,16 @@ class PatchTokenExporter : public MapExporter
 {
 	const Patch& m_patch;
 public:
-	PatchTokenExporter( Patch& patch ) : m_patch( patch ){
+	PatchTokenExporter(Patch& patch) : m_patch(patch)
+	{
 	}
-	void exportTokens( TokenWriter& writer ) const override {
-		Patch_exportHeader( m_patch, writer );
-		Patch_exportShader( m_patch, writer );
-		Patch_exportParams( m_patch, writer );
-		Patch_exportMatrix( m_patch, writer );
-		Patch_exportFooter( m_patch, writer );
+	void exportTokens(TokenWriter& writer) const override
+	{
+		Patch_exportHeader(m_patch, writer);
+		Patch_exportShader(m_patch, writer);
+		Patch_exportParams(m_patch, writer);
+		Patch_exportMatrix(m_patch, writer);
+		Patch_exportFooter(m_patch, writer);
 	}
 };
 
@@ -1249,14 +1304,16 @@ class PatchDoom3TokenExporter : public MapExporter
 {
 	const Patch& m_patch;
 public:
-	PatchDoom3TokenExporter( Patch& patch ) : m_patch( patch ){
+	PatchDoom3TokenExporter(Patch& patch) : m_patch(patch)
+	{
 	}
-	void exportTokens( TokenWriter& writer ) const override {
-		Patch_exportHeader( m_patch, writer );
-		PatchDoom3_exportShader( m_patch, writer );
-		Patch_exportParams( m_patch, writer );
-		Patch_exportMatrix( m_patch, writer );
-		Patch_exportFooter( m_patch, writer );
+	void exportTokens(TokenWriter& writer) const override
+	{
+		Patch_exportHeader(m_patch, writer);
+		PatchDoom3_exportShader(m_patch, writer);
+		Patch_exportParams(m_patch, writer);
+		Patch_exportMatrix(m_patch, writer);
+		Patch_exportFooter(m_patch, writer);
 	}
 };
 
@@ -1266,19 +1323,21 @@ public:
 	PatchControl* m_ctrl;
 	ObservedSelectable m_selectable;
 
-	PatchControlInstance( PatchControl* ctrl, const SelectionChangeCallback& observer )
-		: m_ctrl( ctrl ), m_selectable( observer ){
+	PatchControlInstance(PatchControl* ctrl, const SelectionChangeCallback& observer)
+		: m_ctrl(ctrl), m_selectable(observer)
+	{
 	}
 
-	void testSelect( Selector& selector, SelectionTest& test ){
+	void testSelect(Selector& selector, SelectionTest& test)
+	{
 		SelectionIntersection best;
-		test.TestPoint( m_ctrl->m_vertex, best );
-		if ( best.valid() ) {
-			Selector_add( selector, m_selectable, best );
-		}
+		test.TestPoint(m_ctrl->m_vertex, best);
+		if ( best.valid() )
+			Selector_add(selector, m_selectable, best);
 	}
-	void snapto( float snap ){
-		vector3_snap( m_ctrl->m_vertex, snap );
+	void snapto(float snap)
+	{
+		vector3_snap(m_ctrl->m_vertex, snap);
 	}
 };
 
@@ -1298,21 +1357,23 @@ class PatchInstance :
 	class TypeCasts
 	{
 		InstanceTypeCastTable m_casts;
-	public:
-		TypeCasts(){
-			InstanceStaticCast<PatchInstance, Selectable>::install( m_casts );
-			InstanceContainedCast<PatchInstance, Bounded>::install( m_casts );
-			InstanceContainedCast<PatchInstance, Cullable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, Renderable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, SelectionTestable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, ComponentSelectionTestable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, ComponentEditable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, ComponentSnappable>::install( m_casts );
-			InstanceStaticCast<PatchInstance, PlaneSelectable>::install( m_casts );
-			InstanceIdentityCast<PatchInstance>::install( m_casts );
-			InstanceContainedCast<PatchInstance, Transformable>::install( m_casts );
+public:
+		TypeCasts()
+		{
+			InstanceStaticCast<PatchInstance, Selectable>::install(m_casts);
+			InstanceContainedCast<PatchInstance, Bounded>::install(m_casts);
+			InstanceContainedCast<PatchInstance, Cullable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, Renderable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, SelectionTestable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, ComponentSelectionTestable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, ComponentEditable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, ComponentSnappable>::install(m_casts);
+			InstanceStaticCast<PatchInstance, PlaneSelectable>::install(m_casts);
+			InstanceIdentityCast<PatchInstance>::install(m_casts);
+			InstanceContainedCast<PatchInstance, Transformable>::install(m_casts);
 		}
-		InstanceTypeCastTable& get(){
+		InstanceTypeCastTable& get()
+		{
 			return m_casts;
 		}
 	};
@@ -1339,339 +1400,368 @@ public:
 
 	typedef LazyStatic<TypeCasts> StaticTypeCasts;
 
-	void lightsChanged(){
+	void lightsChanged()
+	{
 		m_lightList->lightsChanged();
 	}
-	typedef MemberCaller<PatchInstance, void(), &PatchInstance::lightsChanged> LightsChangedCaller;
+	typedef MemberCaller<PatchInstance, void ( ), &PatchInstance::lightsChanged> LightsChangedCaller;
 
-	STRING_CONSTANT( Name, "PatchInstance" );
+	STRING_CONSTANT(Name, "PatchInstance");
 
-	PatchInstance( const scene::Path& path, scene::Instance* parent, Patch& patch ) :
-		Instance( path, parent, this, StaticTypeCasts::instance().get() ),
-		m_patch( patch ),
-		m_selectable( SelectedChangedCaller( *this ) ),
-		m_dragPlanes( SelectedChangedComponentCaller( *this ) ),
-		m_render_selected( GL_POINTS ),
-		m_transform( Patch::TransformChangedCaller( m_patch ), ApplyTransformCaller( *this ) ){
-		m_patch.instanceAttach( Instance::path() );
-		m_patch.attach( this );
+	PatchInstance(const scene::Path& path, scene::Instance* parent, Patch& patch) :
+		Instance(path, parent, this, StaticTypeCasts::instance().get() ),
+		m_patch(patch),
+		m_selectable(SelectedChangedCaller(*this) ),
+		m_dragPlanes(SelectedChangedComponentCaller(*this) ),
+		m_render_selected(GL_POINTS),
+		m_transform(Patch::TransformChangedCaller(m_patch), ApplyTransformCaller(*this) )
+	{
+		m_patch.instanceAttach(Instance::path() );
+		m_patch.attach(this);
 		m_counter->increment();
 
-		m_lightList = &GlobalShaderCache().attach( *this );
-		m_patch.m_lightsChanged = LightsChangedCaller( *this );
+		m_lightList = &GlobalShaderCache().attach(*this);
+		m_patch.m_lightsChanged = LightsChangedCaller(*this);
 
-		Instance::setTransformChangedCallback( LightsChangedCaller( *this ) );
+		Instance::setTransformChangedCallback(LightsChangedCaller(*this) );
 	}
-	~PatchInstance(){
-		Instance::setTransformChangedCallback( Callback<void()>() );
+	~PatchInstance()
+	{
+		Instance::setTransformChangedCallback(Callback<void()>() );
 
 		m_patch.m_lightsChanged = Callback<void()>();
-		GlobalShaderCache().detach( *this );
+		GlobalShaderCache().detach(*this);
 
 		m_counter->decrement();
-		m_patch.detach( this );
-		m_patch.instanceDetach( Instance::path() );
+		m_patch.detach(this);
+		m_patch.instanceDetach(Instance::path() );
 	}
 
-	void selectedChanged( const Selectable& selectable ){
-		GlobalSelectionSystem().getObserver ( SelectionSystem::ePrimitive )( selectable );
-		GlobalSelectionSystem().onSelectedChanged( *this, selectable );
+	void selectedChanged(const Selectable& selectable)
+	{
+		GlobalSelectionSystem().getObserver( SelectionSystem::ePrimitive )( selectable );
+		GlobalSelectionSystem().onSelectedChanged(*this, selectable);
 
 		Instance::selectedChanged();
 	}
-	typedef MemberCaller<PatchInstance, void(const Selectable&), &PatchInstance::selectedChanged> SelectedChangedCaller;
+	typedef MemberCaller<PatchInstance, void ( const Selectable& ), &PatchInstance::selectedChanged> SelectedChangedCaller;
 
-	void selectedChangedComponent( const Selectable& selectable ){
-		GlobalSelectionSystem().getObserver ( SelectionSystem::eComponent )( selectable );
-		GlobalSelectionSystem().onComponentSelection( *this, selectable );
+	void selectedChangedComponent(const Selectable& selectable)
+	{
+		GlobalSelectionSystem().getObserver( SelectionSystem::eComponent )( selectable );
+		GlobalSelectionSystem().onComponentSelection(*this, selectable);
 	}
-	typedef MemberCaller<PatchInstance, void(const Selectable&), &PatchInstance::selectedChangedComponent> SelectedChangedComponentCaller;
+	typedef MemberCaller<PatchInstance, void ( const Selectable& ), &PatchInstance::selectedChangedComponent> SelectedChangedComponentCaller;
 
-	Patch& getPatch(){
+	Patch& getPatch()
+	{
 		return m_patch;
 	}
-	Bounded& get( NullType<Bounded> ){
+	Bounded& get(NullType<Bounded>)
+	{
 		return m_patch;
 	}
-	Cullable& get( NullType<Cullable> ){
+	Cullable& get(NullType<Cullable>)
+	{
 		return m_patch;
 	}
-	Transformable& get( NullType<Transformable> ){
+	Transformable& get(NullType<Transformable>)
+	{
 		return m_transform;
 	}
 
-	static void constructStatic(){
-		m_state_selpoint = GlobalShaderCache().capture( "$SELPOINT" );
+	static void constructStatic()
+	{
+		m_state_selpoint = GlobalShaderCache().capture("$SELPOINT");
 	}
 
-	static void destroyStatic(){
-		GlobalShaderCache().release( "$SELPOINT" );
+	static void destroyStatic()
+	{
+		GlobalShaderCache().release("$SELPOINT");
 	}
 
 
-	void allocate( std::size_t size ) override {
+	void allocate(std::size_t size) override
+	{
 		m_ctrl_instances.clear();
-		m_ctrl_instances.reserve( size );
+		m_ctrl_instances.reserve(size);
 		for ( auto& control : m_patch )
-		{
-			m_ctrl_instances.push_back( PatchControlInstance( &control, SelectedChangedComponentCaller( *this ) ) );
-		}
+			m_ctrl_instances.push_back(PatchControlInstance(&control, SelectedChangedComponentCaller(*this) ) );
 	}
 
-	void setSelected( bool select ) override {
-		m_selectable.setSelected( select );
-		if ( !select && parent() ){
-			Selectable* sel_parent = Instance_getSelectable( *parent() );
+	void setSelected(bool select) override
+	{
+		m_selectable.setSelected(select);
+		if ( !select && parent() )
+		{
+			Selectable* sel_parent = Instance_getSelectable(*parent() );
 			if ( sel_parent && sel_parent->isSelected() )
-				sel_parent->setSelected( false );
+				sel_parent->setSelected(false);
 		}
 	}
-	bool isSelected() const override {
+	bool isSelected() const override
+	{
 		return m_selectable.isSelected();
 	}
 
 
-	void update_selected() const {
+	void update_selected() const
+	{
 		m_render_selected.clear();
 		Patch::iterator ctrl = m_patch.getControlPointsTransformed().begin();
 		for ( const auto& instance : m_ctrl_instances )
 		{
-			if ( instance.m_selectable.isSelected() ) {
-				const Colour4b colour_selected( 0, 0, 255, 255 );
-				m_render_selected.push_back( PointVertex( reinterpret_cast<Vertex3f&>( ctrl->m_vertex ), colour_selected ) );
+			if ( instance.m_selectable.isSelected() )
+			{
+				const Colour4b colour_selected(0, 0, 255, 255);
+				m_render_selected.push_back(PointVertex(reinterpret_cast<Vertex3f&>( ctrl->m_vertex ), colour_selected) );
 			}
 			++ctrl;
 		}
 	}
 
 #if 0
-	void render( Renderer& renderer, const VolumeTest& volume ) const {
+	void render(Renderer& renderer, const VolumeTest& volume) const
+	{
 		if ( GlobalSelectionSystem().Mode() == SelectionSystem::eComponent
-		  && m_selectable.isSelected() ) {
-			renderer.Highlight( Renderer::eFace, false );
+			 && m_selectable.isSelected() )
+		{
+			renderer.Highlight(Renderer::eFace, false);
 
-			m_patch.render( renderer, volume, localToWorld() );
+			m_patch.render(renderer, volume, localToWorld() );
 
-			if ( GlobalSelectionSystem().ComponentMode() == SelectionSystem::eVertex ) {
-				renderer.Highlight( Renderer::ePrimitive, false );
+			if ( GlobalSelectionSystem().ComponentMode() == SelectionSystem::eVertex )
+			{
+				renderer.Highlight(Renderer::ePrimitive, false);
 
-				m_patch.render_component( renderer, volume, localToWorld() );
+				m_patch.render_component(renderer, volume, localToWorld() );
 
-				renderComponentsSelected( renderer, volume );
+				renderComponentsSelected(renderer, volume);
 			}
 		}
-		else{
-			m_patch.render( renderer, volume, localToWorld() );
-		}
+		else
+			m_patch.render(renderer, volume, localToWorld() );
 	}
 #endif
 
-	void renderSolid( Renderer& renderer, const VolumeTest& volume ) const override {
+	void renderSolid(Renderer& renderer, const VolumeTest& volume) const override
+	{
 		m_patch.evaluateTransform();
-		renderer.setLights( *m_lightList );
-		renderer.Highlight( Renderer::ePrimitiveWire );
-		m_patch.render_solid( renderer, volume, localToWorld() );
+		renderer.setLights(*m_lightList);
+		renderer.Highlight(Renderer::ePrimitiveWire);
+		m_patch.render_solid(renderer, volume, localToWorld() );
 
-		renderComponentsSelected( renderer, volume );
+		renderComponentsSelected(renderer, volume);
 	}
 
-	void renderWireframe( Renderer& renderer, const VolumeTest& volume ) const override {
+	void renderWireframe(Renderer& renderer, const VolumeTest& volume) const override
+	{
 		m_patch.evaluateTransform();
-		m_patch.render_wireframe( renderer, volume, localToWorld() );
+		m_patch.render_wireframe(renderer, volume, localToWorld() );
 
-		renderComponentsSelected( renderer, volume );
+		renderComponentsSelected(renderer, volume);
 	}
 
-	void renderComponentsSelected( Renderer& renderer, const VolumeTest& volume ) const {
+	void renderComponentsSelected(Renderer& renderer, const VolumeTest& volume) const
+	{
 		m_patch.evaluateTransform();
 		update_selected();
-		if ( !m_render_selected.empty() ) {
-			renderer.Highlight( Renderer::ePrimitive, false );
-			renderer.SetState( m_state_selpoint, Renderer::eWireframeOnly );
-			renderer.SetState( m_state_selpoint, Renderer::eFullMaterials );
-			renderer.addRenderable( m_render_selected, localToWorld() );
+		if ( !m_render_selected.empty() )
+		{
+			renderer.Highlight(Renderer::ePrimitive, false);
+			renderer.SetState(m_state_selpoint, Renderer::eWireframeOnly);
+			renderer.SetState(m_state_selpoint, Renderer::eFullMaterials);
+			renderer.addRenderable(m_render_selected, localToWorld() );
 		}
 	}
-	void renderComponents( Renderer& renderer, const VolumeTest& volume ) const override {
+	void renderComponents(Renderer& renderer, const VolumeTest& volume) const override
+	{
 		m_patch.evaluateTransform();
-		if ( GlobalSelectionSystem().ComponentMode() == SelectionSystem::eVertex ) {
-			m_patch.render_component( renderer, volume, localToWorld() );
-		}
+		if ( GlobalSelectionSystem().ComponentMode() == SelectionSystem::eVertex )
+			m_patch.render_component(renderer, volume, localToWorld() );
 	}
 
-	void testSelect( Selector& selector, SelectionTest& test ) override {
-		test.BeginMesh( localToWorld(), true );
-		m_patch.testSelect( selector, test );
+	void testSelect(Selector& selector, SelectionTest& test) override
+	{
+		test.BeginMesh(localToWorld(), true);
+		m_patch.testSelect(selector, test);
 	}
 
-	void selectCtrl( bool select ){
+	void selectCtrl(bool select)
+	{
 		for ( auto& instance : m_ctrl_instances )
-		{
-			instance.m_selectable.setSelected( select );
-		}
+			instance.m_selectable.setSelected(select);
 	}
-	bool isSelectedComponents() const override {
-		return std::ranges::any_of( m_ctrl_instances, []( const PatchControlInstance& instance ){ return instance.m_selectable.isSelected(); } );
+	bool isSelectedComponents() const override
+	{
+		return std::ranges::any_of(m_ctrl_instances, []( const PatchControlInstance& instance ){
+			return instance.m_selectable.isSelected();
+		});
 	}
-	void setSelectedComponents( bool select, SelectionSystem::EComponentMode mode ) override {
-		if ( mode == SelectionSystem::eVertex ) {
-			selectCtrl( select );
-		}
-		else if ( mode == SelectionSystem::eFace ) {
-			m_dragPlanes.setSelected( select );
-		}
+	void setSelectedComponents(bool select, SelectionSystem::EComponentMode mode) override
+	{
+		if ( mode == SelectionSystem::eVertex )
+			selectCtrl(select);
+		else if ( mode == SelectionSystem::eFace )
+			m_dragPlanes.setSelected(select);
 	}
-	void testSelectComponents( Selector& selector, SelectionTest& test, SelectionSystem::EComponentMode mode ) override {
-		test.BeginMesh( localToWorld() );
+	void testSelectComponents(Selector& selector, SelectionTest& test, SelectionSystem::EComponentMode mode) override
+	{
+		test.BeginMesh(localToWorld() );
 
 		switch ( mode )
 		{
 		case SelectionSystem::eVertex:
-			{
-				for ( auto& instance : m_ctrl_instances )
-				{
-					instance.testSelect( selector, test );
-				}
-			}
-			break;
+		{
+			for ( auto& instance : m_ctrl_instances )
+				instance.testSelect(selector, test);
+		}
+				break;
 		default:
 			break;
 		}
 	}
-	void gatherComponentsHighlight( std::vector<std::vector<Vector3>>& polygons, SelectionIntersection& intersection, SelectionTest& test, SelectionSystem::EComponentMode mode ) const override {
-		test.BeginMesh( localToWorld() );
+	void gatherComponentsHighlight(std::vector<std::vector<Vector3> >& polygons, SelectionIntersection& intersection, SelectionTest& test, SelectionSystem::EComponentMode mode) const override
+	{
+		test.BeginMesh(localToWorld() );
 
 		switch ( mode )
 		{
 		case SelectionSystem::eVertex:
+		{
+			for ( const PatchControlInstance& pci : m_ctrl_instances )
 			{
-				for ( const PatchControlInstance& pci : m_ctrl_instances )
+				SelectionIntersection best;
+				test.TestPoint(pci.m_ctrl->m_vertex, best);
+				if ( SelectionIntersection_closer(best, intersection) )
 				{
-					SelectionIntersection best;
-					test.TestPoint( pci.m_ctrl->m_vertex, best );
-					if ( SelectionIntersection_closer( best, intersection ) ) {
-						intersection = best;
-						polygons.clear();
-						polygons.emplace_back( std::initializer_list<Vector3>( { pci.m_ctrl->m_vertex } ) );
-					}
+					intersection = best;
+					polygons.clear();
+					polygons.emplace_back(std::initializer_list<Vector3>({ pci.m_ctrl->m_vertex }) );
 				}
 			}
-			break;
+		}
+		break;
 		default:
 			break;
 		}
 	}
 
-	const AABB& getSelectedComponentsBounds() const override {
+	const AABB& getSelectedComponentsBounds() const override
+	{
 		m_aabb_component = AABB();
 
 		for ( const auto& instance : m_ctrl_instances )
-		{
-			if ( instance.m_selectable.isSelected() ) {
-				aabb_extend_by_point_safe( m_aabb_component, instance.m_ctrl->m_vertex );
-			}
-		}
+			if ( instance.m_selectable.isSelected() )
+				aabb_extend_by_point_safe(m_aabb_component, instance.m_ctrl->m_vertex);
 
 		return m_aabb_component;
 	}
-	void gatherSelectedComponents( const Vector3Callback& callback ) const override {
+	void gatherSelectedComponents(const Vector3Callback& callback) const override
+	{
 		for ( const auto& instance : m_ctrl_instances )
+			if ( instance.m_selectable.isSelected() )
+				callback(instance.m_ctrl->m_vertex);
+
+	}
+
+	bool selectedVertices() const
+	{
+		return std::ranges::any_of(m_ctrl_instances, []( const PatchControlInstance& instance ){
+			return instance.m_selectable.isSelected();
+		});
+	}
+
+	void transformComponents(const Matrix4& matrix)
+	{
+		if ( selectedVertices() )
 		{
-			if ( instance.m_selectable.isSelected() ) {
-				callback( instance.m_ctrl->m_vertex );
-			}
-		}
-	}
-
-	bool selectedVertices() const {
-		return std::ranges::any_of( m_ctrl_instances, []( const PatchControlInstance& instance ){ return instance.m_selectable.isSelected(); } );
-	}
-
-	void transformComponents( const Matrix4& matrix ){
-		if ( selectedVertices() ) {
 			PatchControlIter ctrl = m_patch.getControlPointsTransformed().begin();
 			for ( const auto& instance : m_ctrl_instances )
 			{
-				if ( instance.m_selectable.isSelected() ) {
-					matrix4_transform_point( matrix, ctrl->m_vertex );
-				}
+				if ( instance.m_selectable.isSelected() )
+					matrix4_transform_point(matrix, ctrl->m_vertex);
 				++ctrl;
 			}
 			m_patch.UpdateCachedData();
 		}
 
-		if ( m_dragPlanes.isSelected() ) { // this should only be true when the transform is a pure translation.
-			m_patch.transform( m_dragPlanes.evaluateTransform( matrix.t().vec3() ) );
-		}
+		if ( m_dragPlanes.isSelected() )   // this should only be true when the transform is a pure translation.
+			m_patch.transform(m_dragPlanes.evaluateTransform(matrix.t().vec3() ) );
 	}
 
-	void invertComponentSelection(){
+	void invertComponentSelection()
+	{
 		for ( auto& instance : m_ctrl_instances )
+			instance.m_selectable.setSelected(!instance.m_selectable.isSelected() );
+	}
+
+
+	void selectPlanes(Selector& selector, SelectionTest& test, const PlaneCallback& selectedPlaneCallback) override
+	{
+		test.BeginMesh(localToWorld() );
+
+		m_dragPlanes.selectPlanes(m_patch.localAABB(), selector, test, selectedPlaneCallback);
+	}
+	void selectReversedPlanes(Selector& selector, const SelectedPlanes& selectedPlanes) override
+	{
+		m_dragPlanes.selectReversedPlanes(m_patch.localAABB(), selector, selectedPlanes);
+	}
+
+	void bestPlaneDirect(SelectionTest& test, BestPlaneData& planeData) const override
+	{
+		test.BeginMesh(localToWorld() );
+		m_dragPlanes.bestPlaneDirect(m_patch.localAABB(), test, planeData);
+	}
+	void bestPlaneIndirect(SelectionTest& test, BestPlaneData& planeData) const override
+	{
+		test.BeginMesh(localToWorld() );
+		m_dragPlanes.bestPlaneIndirect(m_patch.localAABB(), test, planeData);
+	}
+	void selectByPlane(const Plane3& plane) override
+	{
+		m_dragPlanes.selectByPlane(m_patch.localAABB(), plane);
+	}
+	void gatherPolygonsByPlane(const Plane3& plane, std::vector<std::vector<Vector3> >& polygons) const override
+	{
+		m_dragPlanes.gatherPolygonsByPlane(m_patch.localAABB(), plane, polygons);
+	}
+
+
+	void snapComponents(float snap) override
+	{
+		if ( selectedVertices() )
 		{
-			instance.m_selectable.setSelected( !instance.m_selectable.isSelected() );
-		}
-	}
-
-
-	void selectPlanes( Selector& selector, SelectionTest& test, const PlaneCallback& selectedPlaneCallback ) override {
-		test.BeginMesh( localToWorld() );
-
-		m_dragPlanes.selectPlanes( m_patch.localAABB(), selector, test, selectedPlaneCallback );
-	}
-	void selectReversedPlanes( Selector& selector, const SelectedPlanes& selectedPlanes ) override {
-		m_dragPlanes.selectReversedPlanes( m_patch.localAABB(), selector, selectedPlanes );
-	}
-
-	void bestPlaneDirect( SelectionTest& test, BestPlaneData& planeData ) const override {
-		test.BeginMesh( localToWorld() );
-		m_dragPlanes.bestPlaneDirect( m_patch.localAABB(), test, planeData );
-	}
-	void bestPlaneIndirect( SelectionTest& test, BestPlaneData& planeData ) const override {
-		test.BeginMesh( localToWorld() );
-		m_dragPlanes.bestPlaneIndirect( m_patch.localAABB(), test, planeData );
-	}
-	void selectByPlane( const Plane3& plane ) override {
-		m_dragPlanes.selectByPlane( m_patch.localAABB(), plane );
-	}
-	void gatherPolygonsByPlane( const Plane3& plane, std::vector<std::vector<Vector3>>& polygons ) const override {
-		m_dragPlanes.gatherPolygonsByPlane( m_patch.localAABB(), plane, polygons );
-	}
-
-
-	void snapComponents( float snap ) override {
-		if ( selectedVertices() ) {
 			m_patch.undoSave();
 			for ( auto& instance : m_ctrl_instances )
-			{
-				if ( instance.m_selectable.isSelected() ) {
-					instance.snapto( snap );
-				}
-			}
+				if ( instance.m_selectable.isSelected() )
+					instance.snapto(snap);
+
 			m_patch.controlPointsChanged();
 		}
 	}
 
-	void evaluateTransform(){
-		Matrix4 matrix( m_transform.calculateTransform() );
+	void evaluateTransform()
+	{
+		Matrix4 matrix(m_transform.calculateTransform() );
 
-		if ( m_transform.getType() == TRANSFORM_PRIMITIVE ) {
-			m_patch.transform( matrix );
-		}
+		if ( m_transform.getType() == TRANSFORM_PRIMITIVE )
+			m_patch.transform(matrix);
 		else
-		{
-			transformComponents( matrix );
-		}
+			transformComponents(matrix);
 	}
-	void applyTransform(){
+	void applyTransform()
+	{
 		m_patch.revertTransform();
 		evaluateTransform();
 		m_patch.freezeTransform();
 	}
-	typedef MemberCaller<PatchInstance, void(), &PatchInstance::applyTransform> ApplyTransformCaller;
+	typedef MemberCaller<PatchInstance, void ( ), &PatchInstance::applyTransform> ApplyTransformCaller;
 
 
-	bool testLight( const RendererLight& light ) const override {
-		return light.testAABB( worldAABB() );
+	bool testLight(const RendererLight& light) const override
+	{
+		return light.testAABB(worldAABB() );
 	}
 };
 
@@ -1687,20 +1777,22 @@ class PatchNode final :
 	class TypeCasts
 	{
 		InstanceTypeCastTable m_casts;
-	public:
-		TypeCasts(){
-			NodeStaticCast<PatchNode, scene::Instantiable>::install( m_casts );
-			NodeStaticCast<PatchNode, scene::Cloneable>::install( m_casts );
-			NodeContainedCast<PatchNode, Snappable>::install( m_casts );
-			NodeContainedCast<PatchNode, TransformNode>::install( m_casts );
-			NodeContainedCast<PatchNode, Patch>::install( m_casts );
-			NodeContainedCast<PatchNode, XMLImporter>::install( m_casts );
-			NodeContainedCast<PatchNode, XMLExporter>::install( m_casts );
-			NodeContainedCast<PatchNode, MapImporter>::install( m_casts );
-			NodeContainedCast<PatchNode, MapExporter>::install( m_casts );
-			NodeContainedCast<PatchNode, Nameable>::install( m_casts );
+public:
+		TypeCasts()
+		{
+			NodeStaticCast<PatchNode, scene::Instantiable>::install(m_casts);
+			NodeStaticCast<PatchNode, scene::Cloneable>::install(m_casts);
+			NodeContainedCast<PatchNode, Snappable>::install(m_casts);
+			NodeContainedCast<PatchNode, TransformNode>::install(m_casts);
+			NodeContainedCast<PatchNode, Patch>::install(m_casts);
+			NodeContainedCast<PatchNode, XMLImporter>::install(m_casts);
+			NodeContainedCast<PatchNode, XMLExporter>::install(m_casts);
+			NodeContainedCast<PatchNode, MapImporter>::install(m_casts);
+			NodeContainedCast<PatchNode, MapExporter>::install(m_casts);
+			NodeContainedCast<PatchNode, Nameable>::install(m_casts);
 		}
-		InstanceTypeCastTable& get(){
+		InstanceTypeCastTable& get()
+		{
 			return m_casts;
 		}
 	};
@@ -1716,75 +1808,94 @@ public:
 
 	typedef LazyStatic<TypeCasts> StaticTypeCasts;
 
-	Snappable& get( NullType<Snappable> ){
+	Snappable& get(NullType<Snappable>)
+	{
 		return m_patch;
 	}
-	TransformNode& get( NullType<TransformNode> ){
+	TransformNode& get(NullType<TransformNode>)
+	{
 		return m_patch;
 	}
-	Patch& get( NullType<Patch> ){
+	Patch& get(NullType<Patch>)
+	{
 		return m_patch;
 	}
-	XMLImporter& get( NullType<XMLImporter> ){
+	XMLImporter& get(NullType<XMLImporter>)
+	{
 		return m_patch;
 	}
-	XMLExporter& get( NullType<XMLExporter> ){
+	XMLExporter& get(NullType<XMLExporter>)
+	{
 		return m_patch;
 	}
-	MapImporter& get( NullType<MapImporter> ){
+	MapImporter& get(NullType<MapImporter>)
+	{
 		return m_importMap;
 	}
-	MapExporter& get( NullType<MapExporter> ){
+	MapExporter& get(NullType<MapExporter>)
+	{
 		return m_exportMap;
 	}
-	Nameable& get( NullType<Nameable> ){
+	Nameable& get(NullType<Nameable>)
+	{
 		return m_patch;
 	}
 
-	PatchNode( bool patchDef3 = false ) :
-		m_node( this, this, StaticTypeCasts::instance().get(), GlobalSceneGraph().currentLayer() ),
-		m_patch( m_node, InstanceSetEvaluateTransform<PatchInstance>::Caller( m_instances ), InstanceSet::BoundsChangedCaller( m_instances ) ),
-		m_importMap( m_patch ),
-		m_exportMap( m_patch ){
+	PatchNode(bool patchDef3 = false) :
+		m_node(this, this, StaticTypeCasts::instance().get(), GlobalSceneGraph().currentLayer() ),
+		m_patch(m_node, InstanceSetEvaluateTransform<PatchInstance>::Caller(m_instances), InstanceSet::BoundsChangedCaller(m_instances) ),
+		m_importMap(m_patch),
+		m_exportMap(m_patch)
+	{
 		m_patch.m_patchDef3 = patchDef3;
 	}
-	PatchNode( const PatchNode& other ) :
-		scene::Node::Symbiot( other ),
-		scene::Instantiable( other ),
-		scene::Cloneable( other ),
-		m_node( this, this, StaticTypeCasts::instance().get(), other.m_node.m_layer ),
-		m_patch( other.m_patch, m_node, InstanceSetEvaluateTransform<PatchInstance>::Caller( m_instances ), InstanceSet::BoundsChangedCaller( m_instances ) ),
-		m_importMap( m_patch ),
-		m_exportMap( m_patch ){
+	PatchNode(const PatchNode& other) :
+		scene::Node::Symbiot(other),
+		scene::Instantiable(other),
+		scene::Cloneable(other),
+		m_node(this, this, StaticTypeCasts::instance().get(), other.m_node.m_layer),
+		m_patch(other.m_patch, m_node, InstanceSetEvaluateTransform<PatchInstance>::Caller(m_instances), InstanceSet::BoundsChangedCaller(m_instances) ),
+		m_importMap(m_patch),
+		m_exportMap(m_patch)
+	{
 	}
-	void release() override {
+	void release() override
+	{
 		delete this;
 	}
-	scene::Node& node(){
+	scene::Node& node()
+	{
 		return m_node;
 	}
-	Patch& get(){
+	Patch& get()
+	{
 		return m_patch;
 	}
-	const Patch& get() const {
+	const Patch& get() const
+	{
 		return m_patch;
 	}
 
-	scene::Node& clone() const override {
-		return ( new PatchNode( *this ) )->node();
+	scene::Node& clone() const override
+	{
+		return ( new PatchNode(*this) )->node();
 	}
 
-	scene::Instance* create( const scene::Path& path, scene::Instance* parent ) override {
-		return new PatchInstance( path, parent, m_patch );
+	scene::Instance* create(const scene::Path& path, scene::Instance* parent) override
+	{
+		return new PatchInstance(path, parent, m_patch);
 	}
-	void forEachInstance( const scene::Instantiable::Visitor& visitor ) override {
-		m_instances.forEachInstance( visitor );
+	void forEachInstance(const scene::Instantiable::Visitor& visitor) override
+	{
+		m_instances.forEachInstance(visitor);
 	}
-	void insert( scene::Instantiable::Observer* observer, const scene::Path& path, scene::Instance* instance ) override {
-		m_instances.insert( observer, path, instance );
+	void insert(scene::Instantiable::Observer* observer, const scene::Path& path, scene::Instance* instance) override
+	{
+		m_instances.insert(observer, path, instance);
 	}
-	scene::Instance* erase( scene::Instantiable::Observer* observer, const scene::Path& path ) override {
-		return m_instances.erase( observer, path );
+	scene::Instance* erase(scene::Instantiable::Observer* observer, const scene::Path& path) override
+	{
+		return m_instances.erase(observer, path);
 	}
 };
 
@@ -1793,12 +1904,14 @@ public:
 typedef PatchNode<PatchTokenImporter, PatchTokenExporter> PatchNodeQuake3;
 typedef PatchNode<PatchDoom3TokenImporter, PatchDoom3TokenExporter> PatchNodeDoom3;
 
-inline Patch* Node_getPatch( scene::Node& node ){
-	return NodeTypeCast<Patch>::cast( node );
+inline Patch* Node_getPatch(scene::Node& node)
+{
+	return NodeTypeCast<Patch>::cast(node);
 }
 
-inline PatchInstance* Instance_getPatch( scene::Instance& instance ){
-	return InstanceTypeCast<PatchInstance>::cast( instance );
+inline PatchInstance* Instance_getPatch(scene::Instance& instance)
+{
+	return InstanceTypeCast<PatchInstance>::cast(instance);
 }
 
 template<typename Functor>
@@ -1806,19 +1919,21 @@ class PatchSelectedVisitor : public SelectionSystem::Visitor
 {
 	const Functor& m_functor;
 public:
-	PatchSelectedVisitor( const Functor& functor ) : m_functor( functor ){
+	PatchSelectedVisitor(const Functor& functor) : m_functor(functor)
+	{
 	}
-	void visit( scene::Instance& instance ) const override {
-		PatchInstance* patch = Instance_getPatch( instance );
-		if ( patch != 0 ) {
-			m_functor( *patch );
-		}
+	void visit(scene::Instance& instance) const override
+	{
+		PatchInstance* patch = Instance_getPatch(instance);
+		if ( patch != 0 )
+			m_functor(*patch);
 	}
 };
 
 template<typename Functor>
-inline void Scene_forEachSelectedPatch( const Functor& functor ){
-	GlobalSelectionSystem().foreachSelected( PatchSelectedVisitor<Functor>( functor ) );
+inline void Scene_forEachSelectedPatch(const Functor& functor)
+{
+	GlobalSelectionSystem().foreachSelected(PatchSelectedVisitor<Functor>(functor) );
 }
 
 
@@ -1827,20 +1942,22 @@ class PatchVisibleSelectedVisitor : public SelectionSystem::Visitor
 {
 	const Functor& m_functor;
 public:
-	PatchVisibleSelectedVisitor( const Functor& functor ) : m_functor( functor ){
+	PatchVisibleSelectedVisitor(const Functor& functor) : m_functor(functor)
+	{
 	}
-	void visit( scene::Instance& instance ) const override {
-		PatchInstance* patch = Instance_getPatch( instance );
+	void visit(scene::Instance& instance) const override
+	{
+		PatchInstance* patch = Instance_getPatch(instance);
 		if ( patch != 0
-		  && instance.path().top().get().visible() ) {
-			m_functor( *patch );
-		}
+			 && instance.path().top().get().visible() )
+			m_functor(*patch);
 	}
 };
 
 template<typename Functor>
-inline void Scene_forEachVisibleSelectedPatchInstance( const Functor& functor ){
-	GlobalSelectionSystem().foreachSelected( PatchVisibleSelectedVisitor<Functor>( functor ) );
+inline void Scene_forEachVisibleSelectedPatchInstance(const Functor& functor)
+{
+	GlobalSelectionSystem().foreachSelected(PatchVisibleSelectedVisitor<Functor>(functor) );
 }
 
 template<typename Functor>
@@ -1848,25 +1965,27 @@ class PatchForEachWalker : public scene::Graph::Walker
 {
 	const Functor& m_functor;
 public:
-	PatchForEachWalker( const Functor& functor ) : m_functor( functor ){
+	PatchForEachWalker(const Functor& functor) : m_functor(functor)
+	{
 	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		if ( path.top().get().visible() ) {
-			Patch* patch = Node_getPatch( path.top() );
-			if ( patch != 0 ) {
-				m_functor( *patch );
-			}
+	bool pre(const scene::Path& path, scene::Instance& instance) const override
+	{
+		if ( path.top().get().visible() )
+		{
+			Patch* patch = Node_getPatch(path.top() );
+			if ( patch != 0 )
+				m_functor(*patch);
 		}
-		else{
+		else
 			return false;
-		}
 		return true;
 	}
 };
 
 template<typename Functor>
-inline void Scene_forEachVisiblePatch( const Functor& functor ){
-	GlobalSceneGraph().traverse( PatchForEachWalker<Functor>( functor ) );
+inline void Scene_forEachVisiblePatch(const Functor& functor)
+{
+	GlobalSceneGraph().traverse(PatchForEachWalker<Functor>(functor) );
 }
 
 template<typename Functor>
@@ -1874,26 +1993,28 @@ class PatchForEachSelectedWalker : public scene::Graph::Walker
 {
 	const Functor& m_functor;
 public:
-	PatchForEachSelectedWalker( const Functor& functor ) : m_functor( functor ){
+	PatchForEachSelectedWalker(const Functor& functor) : m_functor(functor)
+	{
 	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		if ( path.top().get().visible() ) {
-			Patch* patch = Node_getPatch( path.top() );
+	bool pre(const scene::Path& path, scene::Instance& instance) const override
+	{
+		if ( path.top().get().visible() )
+		{
+			Patch* patch = Node_getPatch(path.top() );
 			if ( patch != 0
-			  && Instance_isSelected( instance ) ) {
-				m_functor( *patch );
-			}
+				 && Instance_isSelected(instance) )
+				m_functor(*patch);
 		}
-		else{
+		else
 			return false;
-		}
 		return true;
 	}
 };
 
 template<typename Functor>
-inline void Scene_forEachVisibleSelectedPatch( const Functor& functor ){
-	GlobalSceneGraph().traverse( PatchForEachSelectedWalker<Functor>( functor ) );
+inline void Scene_forEachVisibleSelectedPatch(const Functor& functor)
+{
+	GlobalSceneGraph().traverse(PatchForEachSelectedWalker<Functor>(functor) );
 }
 
 template<typename Functor>
@@ -1901,23 +2022,25 @@ class PatchForEachInstanceWalker : public scene::Graph::Walker
 {
 	const Functor& m_functor;
 public:
-	PatchForEachInstanceWalker( const Functor& functor ) : m_functor( functor ){
+	PatchForEachInstanceWalker(const Functor& functor) : m_functor(functor)
+	{
 	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		if ( path.top().get().visible() ) {
-			PatchInstance* patch = Instance_getPatch( instance );
-			if ( patch != 0 ) {
-				m_functor( *patch );
-			}
+	bool pre(const scene::Path& path, scene::Instance& instance) const override
+	{
+		if ( path.top().get().visible() )
+		{
+			PatchInstance* patch = Instance_getPatch(instance);
+			if ( patch != 0 )
+				m_functor(*patch);
 		}
-		else{
+		else
 			return false;
-		}
 		return true;
 	}
 };
 
 template<typename Functor>
-inline void Scene_forEachVisiblePatchInstance( const Functor& functor ){
-	GlobalSceneGraph().traverse( PatchForEachInstanceWalker<Functor>( functor ) );
+inline void Scene_forEachVisiblePatchInstance(const Functor& functor)
+{
+	GlobalSceneGraph().traverse(PatchForEachInstanceWalker<Functor>(functor) );
 }

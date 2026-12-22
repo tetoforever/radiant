@@ -23,7 +23,7 @@
 
 namespace scene
 {
-class Node;
+	class Node;
 }
 
 #include "generic/referencecounted.h"

@@ -41,39 +41,43 @@ class DebugScopeTimer
 	Timer m_timer;
 	const char* m_operation;
 public:
-	DebugScopeTimer( const char* operation )
-		: m_operation( operation ){
+	DebugScopeTimer(const char* operation)
+		: m_operation(operation)
+	{
 	}
-	~DebugScopeTimer(){
+	~DebugScopeTimer()
+	{
 		const int elapsed = m_timer.elapsed_msec();
-		if ( elapsed > 0 ) {
+		if ( elapsed > 0 )
 			globalOutputStream() << m_operation << ": " << elapsed << " msec\n";
-		}
 	}
 };
 
 
 class RadiantUndoSystem final : public UndoSystem
 {
-	INTEGER_CONSTANT( MAX_UNDO_LEVELS, 4096 );
+	INTEGER_CONSTANT(MAX_UNDO_LEVELS, 4096);
 
 	class Snapshot
 	{
 		class StateApplicator
 		{
-		public:
+public:
 			Undoable* m_undoable;
-		private:
+private:
 			UndoMemento* m_data;
-		public:
+public:
 
-			StateApplicator( Undoable* undoable, UndoMemento* data )
-				: m_undoable( undoable ), m_data( data ){
+			StateApplicator(Undoable* undoable, UndoMemento* data)
+				: m_undoable(undoable), m_data(data)
+			{
 			}
-			void restore(){
-				m_undoable->importState( m_data );
+			void restore()
+			{
+				m_undoable->importState(m_data);
 			}
-			void release(){
+			void release()
+			{
 				m_data->release();
 			}
 		};
@@ -81,27 +85,28 @@ class RadiantUndoSystem final : public UndoSystem
 		typedef std::list<StateApplicator> states_t;
 		states_t m_states;
 
-	public:
-		bool empty() const {
+public:
+		bool empty() const
+		{
 			return m_states.empty();
 		}
-		std::size_t size() const {
+		std::size_t size() const
+		{
 			return m_states.size();
 		}
-		void save( Undoable* undoable ){
-			m_states.push_front( StateApplicator( undoable, undoable->exportState() ) );
+		void save(Undoable* undoable)
+		{
+			m_states.push_front(StateApplicator(undoable, undoable->exportState() ) );
 		}
-		void restore(){
+		void restore()
+		{
 			for ( auto& stateApplicator : m_states )
-			{
 				stateApplicator.restore();
-			}
 		}
-		void release(){
+		void release()
+		{
 			for ( auto& stateApplicator : m_states )
-			{
 				stateApplicator.release();
-			}
 		}
 	};
 
@@ -110,10 +115,12 @@ class RadiantUndoSystem final : public UndoSystem
 		Snapshot m_snapshot;
 		CopiedString m_command;
 
-		Operation( const char* command )
-			: m_command( command ){
+		Operation(const char* command)
+			: m_command(command)
+		{
 		}
-		~Operation(){
+		~Operation()
+		{
 			m_snapshot.release();
 		}
 	};
@@ -127,72 +134,86 @@ class RadiantUndoSystem final : public UndoSystem
 		Operations m_stack;
 		Operation* m_pending;
 
-	public:
-		UndoStack() : m_pending( 0 ){
+public:
+		UndoStack() : m_pending(0)
+		{
 		}
-		~UndoStack(){
+		~UndoStack()
+		{
 			clear();
 		}
-		bool empty() const {
+		bool empty() const
+		{
 			return m_stack.empty();
 		}
-		std::size_t size() const {
+		std::size_t size() const
+		{
 			return m_stack.size();
 		}
-		Operation* back(){
+		Operation* back()
+		{
 			return m_stack.back();
 		}
-		const Operation* back() const {
+		const Operation* back() const
+		{
 			return m_stack.back();
 		}
-		Operation* front(){
+		Operation* front()
+		{
 			return m_stack.front();
 		}
-		const Operation* front() const {
+		const Operation* front() const
+		{
 			return m_stack.front();
 		}
-		void pop_front(){
+		void pop_front()
+		{
 			delete m_stack.front();
 			m_stack.pop_front();
 		}
-		void pop_back(){
+		void pop_back()
+		{
 			delete m_stack.back();
 			m_stack.pop_back();
 		}
-		void clear(){
-			if ( !m_stack.empty() ) {
+		void clear()
+		{
+			if ( !m_stack.empty() )
+			{
 				for ( auto *operation : m_stack )
-				{
 					delete operation;
-				}
 				m_stack.clear();
 			}
 		}
-		void start( const char* command ){
-			if ( m_pending != 0 ) {
+		void start(const char* command)
+		{
+			if ( m_pending != 0 )
 				delete m_pending;
-			}
-			m_pending = new Operation( command );
+			m_pending = new Operation(command);
 		}
-		bool finish( const char* command ){
-			if ( m_pending != 0 ) {
+		bool finish(const char* command)
+		{
+			if ( m_pending != 0 )
+			{
 				delete m_pending;
 				m_pending = 0;
 				return false;
 			}
 			else
 			{
-				ASSERT_MESSAGE( !m_stack.empty(), "undo stack empty" );
+				ASSERT_MESSAGE(!m_stack.empty(), "undo stack empty");
 				m_stack.back()->m_command = command;
 				return true;
 			}
 		}
-		void save( Undoable* undoable ){
-			if ( m_pending != 0 ) {
-				m_stack.push_back( m_pending );
+		void save(Undoable* undoable)
+		{
+			if ( m_pending != 0 )
+			{
+				m_stack.push_back(m_pending);
 				m_pending = 0;
 			}
-			back()->m_snapshot.save( undoable );
+			back()->m_snapshot.save(undoable);
 		}
 	};
 
@@ -202,20 +223,24 @@ class RadiantUndoSystem final : public UndoSystem
 	class UndoStackFiller final : public UndoObserver
 	{
 		UndoStack* m_stack;
-	public:
+public:
 
 		UndoStackFiller()
-			: m_stack( 0 ){
+			: m_stack(0)
+		{
 		}
-		void save( Undoable* undoable ) override {
-			ASSERT_NOTNULL( undoable );
+		void save(Undoable* undoable) override
+		{
+			ASSERT_NOTNULL(undoable);
 
-			if ( m_stack != 0 ) {
-				m_stack->save( undoable );
+			if ( m_stack != 0 )
+			{
+				m_stack->save(undoable);
 				m_stack = 0;
 			}
 		}
-		void setStack( UndoStack* stack ){
+		void setStack(UndoStack* stack)
+		{
 			m_stack = stack;
 		}
 	};
@@ -223,11 +248,10 @@ class RadiantUndoSystem final : public UndoSystem
 	typedef std::map<Undoable*, UndoStackFiller> undoables_t;
 	undoables_t m_undoables;
 
-	void mark_undoables( UndoStack* stack ){
+	void mark_undoables(UndoStack* stack)
+	{
 		for ( auto& u : m_undoables )
-		{
-			u.second.setStack( stack );
-		}
+			u.second.setStack(stack);
 	}
 
 	std::size_t m_undo_levels;
@@ -236,25 +260,29 @@ class RadiantUndoSystem final : public UndoSystem
 	Trackers m_trackers;
 public:
 	RadiantUndoSystem()
-		: m_undo_levels( 512 ){
+		: m_undo_levels(512)
+	{
 	}
-	~RadiantUndoSystem(){
+	~RadiantUndoSystem()
+	{
 		clear();
 	}
-	UndoObserver* observer( Undoable* undoable ) override {
-		ASSERT_NOTNULL( undoable );
+	UndoObserver* observer(Undoable* undoable) override
+	{
+		ASSERT_NOTNULL(undoable);
 
 		return &m_undoables[undoable];
 	}
-	void release( Undoable* undoable ) override {
-		ASSERT_NOTNULL( undoable );
+	void release(Undoable* undoable) override
+	{
+		ASSERT_NOTNULL(undoable);
 
-		m_undoables.erase( undoable );
+		m_undoables.erase(undoable);
 	}
-	void setLevels( std::size_t levels ){
-		if ( levels > static_cast<unsigned>( MAX_UNDO_LEVELS ) ) {
+	void setLevels(std::size_t levels)
+	{
+		if ( levels > static_cast<unsigned>( MAX_UNDO_LEVELS ) )
 			levels = MAX_UNDO_LEVELS;
-		}
 
 		while ( m_undo_stack.size() > levels )
 		{
@@ -262,47 +290,53 @@ public:
 		}
 		m_undo_levels = levels;
 	}
-	std::size_t getLevels() const {
+	std::size_t getLevels() const
+	{
 		return m_undo_levels;
 	}
-	std::size_t size() const override {
+	std::size_t size() const override
+	{
 		return m_undo_stack.size();
 	}
-	void startUndo(){
-		m_undo_stack.start( "unnamedCommand" );
-		mark_undoables( &m_undo_stack );
+	void startUndo()
+	{
+		m_undo_stack.start("unnamedCommand");
+		mark_undoables(&m_undo_stack);
 	}
-	bool finishUndo( const char* command ){
-		bool changed = m_undo_stack.finish( command );
-		mark_undoables( 0 );
+	bool finishUndo(const char* command)
+	{
+		bool changed = m_undo_stack.finish(command);
+		mark_undoables(0);
 		return changed;
 	}
-	void startRedo(){
-		m_redo_stack.start( "unnamedCommand" );
-		mark_undoables( &m_redo_stack );
+	void startRedo()
+	{
+		m_redo_stack.start("unnamedCommand");
+		mark_undoables(&m_redo_stack);
 	}
-	bool finishRedo( const char* command ){
-		bool changed = m_redo_stack.finish( command );
-		mark_undoables( 0 );
+	bool finishRedo(const char* command)
+	{
+		bool changed = m_redo_stack.finish(command);
+		mark_undoables(0);
 		return changed;
 	}
-	void start() override {
+	void start() override
+	{
 		m_redo_stack.clear();
-		if ( m_undo_stack.size() == m_undo_levels ) {
+		if ( m_undo_stack.size() == m_undo_levels )
 			m_undo_stack.pop_front();
-		}
 		startUndo();
 		trackersBegin();
 	}
-	void finish( const char* command ) override {
-		if ( finishUndo( command ) ) {
+	void finish(const char* command) override
+	{
+		if ( finishUndo(command) )
 			globalOutputStream() << command << '\n';
-		}
 	}
-	void undo() override {
-		if ( m_undo_stack.empty() ) {
+	void undo() override
+	{
+		if ( m_undo_stack.empty() )
 			globalOutputStream() << "Undo: no undo available\n";
-		}
 		else
 		{
 			Operation* operation = m_undo_stack.back();
@@ -311,14 +345,14 @@ public:
 			startRedo();
 			trackersUndo();
 			operation->m_snapshot.restore();
-			finishRedo( operation->m_command.c_str() );
+			finishRedo(operation->m_command.c_str() );
 			m_undo_stack.pop_back();
 		}
 	}
-	void redo() override {
-		if ( m_redo_stack.empty() ) {
+	void redo() override
+	{
+		if ( m_redo_stack.empty() )
 			globalOutputStream() << "Redo: no redo available\n";
-		}
 		else
 		{
 			Operation* operation = m_redo_stack.back();
@@ -327,84 +361,90 @@ public:
 			startUndo();
 			trackersRedo();
 			operation->m_snapshot.restore();
-			finishUndo( operation->m_command.c_str() );
+			finishUndo(operation->m_command.c_str() );
 			m_redo_stack.pop_back();
 		}
 	}
-	void clear() override {
-		mark_undoables( 0 );
+	void clear() override
+	{
+		mark_undoables(0);
 		m_undo_stack.clear();
 		m_redo_stack.clear();
 		trackersClear();
 	}
-	void trackerAttach( UndoTracker& tracker ) override {
-		const bool inserted = m_trackers.insert( &tracker ).second;
-		ASSERT_MESSAGE( inserted, "undo tracker already attached" );
+	void trackerAttach(UndoTracker& tracker) override
+	{
+		const bool inserted = m_trackers.insert(&tracker).second;
+		ASSERT_MESSAGE(inserted, "undo tracker already attached");
 	}
-	void trackerDetach( UndoTracker& tracker ) override {
-		const bool erased = m_trackers.erase( &tracker );
-		ASSERT_MESSAGE( erased, "undo tracker cannot be detached" );
+	void trackerDetach(UndoTracker& tracker) override
+	{
+		const bool erased = m_trackers.erase(&tracker);
+		ASSERT_MESSAGE(erased, "undo tracker cannot be detached");
 	}
-	void trackersClear() const {
+	void trackersClear() const
+	{
 		for ( auto *tr : m_trackers )
-		{
 			tr->clear();
-		}
 	}
-	void trackersBegin() const {
+	void trackersBegin() const
+	{
 		for ( auto *tr : m_trackers )
-		{
 			tr->begin();
-		}
 	}
-	void trackersUndo() const {
+	void trackersUndo() const
+	{
 		for ( auto *tr : m_trackers )
-		{
 			tr->undo();
-		}
 	}
-	void trackersRedo() const {
+	void trackersRedo() const
+	{
 		for ( auto *tr : m_trackers )
-		{
 			tr->redo();
-		}
 	}
 };
 
 
 
-void UndoLevels_importString( RadiantUndoSystem& undo, const char* value ){
+void UndoLevels_importString(RadiantUndoSystem& undo, const char* value)
+{
 	int levels;
-	Int_importString( levels, value );
-	undo.setLevels( levels );
+	Int_importString(levels, value);
+	undo.setLevels(levels);
 }
-typedef ReferenceCaller<RadiantUndoSystem, void(const char*), UndoLevels_importString> UndoLevelsImportStringCaller;
-void UndoLevels_exportString( const RadiantUndoSystem& undo, const StringImportCallback& importer ){
-	Int_exportString( static_cast<int>( undo.getLevels() ), importer );
+typedef ReferenceCaller<RadiantUndoSystem, void ( const char* ), UndoLevels_importString> UndoLevelsImportStringCaller;
+void UndoLevels_exportString(const RadiantUndoSystem& undo, const StringImportCallback& importer)
+{
+	Int_exportString(static_cast<int>( undo.getLevels() ), importer);
 }
-typedef ConstReferenceCaller<RadiantUndoSystem, void(const StringImportCallback&), UndoLevels_exportString> UndoLevelsExportStringCaller;
+typedef ConstReferenceCaller<RadiantUndoSystem, void ( const StringImportCallback& ), UndoLevels_exportString> UndoLevelsExportStringCaller;
 
 #include "generic/callback.h"
 
-void UndoLevelsImport( RadiantUndoSystem& self, int value ){
-	self.setLevels( value );
+void UndoLevelsImport(RadiantUndoSystem& self, int value)
+{
+	self.setLevels(value);
 }
-typedef ReferenceCaller<RadiantUndoSystem, void(int), UndoLevelsImport> UndoLevelsImportCaller;
-void UndoLevelsExport( const RadiantUndoSystem& self, const IntImportCallback& importCallback ){
-	importCallback( static_cast<int>( self.getLevels() ) );
+typedef ReferenceCaller<RadiantUndoSystem, void ( int ), UndoLevelsImport> UndoLevelsImportCaller;
+void UndoLevelsExport(const RadiantUndoSystem& self, const IntImportCallback& importCallback)
+{
+	importCallback(static_cast<int>( self.getLevels() ) );
 }
-typedef ConstReferenceCaller<RadiantUndoSystem, void(const IntImportCallback&), UndoLevelsExport> UndoLevelsExportCaller;
+typedef ConstReferenceCaller<RadiantUndoSystem, void ( const IntImportCallback& ), UndoLevelsExport> UndoLevelsExportCaller;
 
 
-void Undo_constructPreferences( RadiantUndoSystem& undo, PreferencesPage& page ){
-	page.appendSpinner( "Undo Queue Size", 0, 4096, IntImportCallback( UndoLevelsImportCaller( undo ) ), IntExportCallback( UndoLevelsExportCaller( undo ) ) );
+void Undo_constructPreferences(RadiantUndoSystem& undo, PreferencesPage& page)
+{
+	page.appendSpinner("Undo Queue Size", 0, 4096, IntImportCallback(UndoLevelsImportCaller(undo) ), IntExportCallback(UndoLevelsExportCaller(undo) ) );
 }
-void Undo_constructPage( RadiantUndoSystem& undo, PreferenceGroup& group ){
-	PreferencesPage page( group.createPage( "Undo", "Undo Queue Settings" ) );
-	Undo_constructPreferences( undo, page );
+void Undo_constructPage(RadiantUndoSystem& undo, PreferenceGroup& group)
+{
+	PreferencesPage page(group.createPage("Undo", "Undo Queue Settings") );
+	Undo_constructPreferences(undo, page);
 }
-void Undo_registerPreferencesPage( RadiantUndoSystem& undo ){
-	PreferencesDialog_addSettingsPage( ReferenceCaller<RadiantUndoSystem, void(PreferenceGroup&), Undo_constructPage>( undo ) );
+void Undo_registerPreferencesPage(RadiantUndoSystem& undo)
+{
+	PreferencesDialog_addSettingsPage(ReferenceCaller<RadiantUndoSystem, void(PreferenceGroup&), Undo_constructPage>(undo) );
 }
 
 class UndoSystemDependencies : public GlobalPreferenceSystemModuleRef
@@ -416,14 +456,16 @@ class UndoSystemAPI
 	RadiantUndoSystem m_undosystem;
 public:
 	typedef UndoSystem Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	UndoSystemAPI(){
-		GlobalPreferenceSystem().registerPreference( "UndoLevels", makeIntStringImportCallback( UndoLevelsImportCaller( m_undosystem ) ), makeIntStringExportCallback( UndoLevelsExportCaller( m_undosystem ) ) );
+	UndoSystemAPI()
+	{
+		GlobalPreferenceSystem().registerPreference("UndoLevels", makeIntStringImportCallback(UndoLevelsImportCaller(m_undosystem) ), makeIntStringExportCallback(UndoLevelsExportCaller(m_undosystem) ) );
 
-		Undo_registerPreferencesPage( m_undosystem );
+		Undo_registerPreferencesPage(m_undosystem);
 	}
-	UndoSystem* getTable(){
+	UndoSystem* getTable()
+	{
 		return &m_undosystem;
 	}
 };
@@ -433,7 +475,7 @@ public:
 
 typedef SingletonModule<UndoSystemAPI, UndoSystemDependencies> UndoSystemModule;
 typedef Static<UndoSystemModule> StaticUndoSystemModule;
-StaticRegisterModule staticRegisterUndoSystem( StaticUndoSystemModule::instance() );
+StaticRegisterModule staticRegisterUndoSystem(StaticUndoSystemModule::instance() );
 
 
 
@@ -449,11 +491,14 @@ class undoable_test : public Undoable
 {
 	struct state_type : public UndoMemento
 	{
-		state_type() : test_data( 0 ){
+		state_type() : test_data(0)
+		{
 		}
-		state_type( const state_type& other ) : UndoMemento( other ), test_data( other.test_data ){
+		state_type(const state_type& other) : UndoMemento(other), test_data(other.test_data)
+		{
 		}
-		void release(){
+		void release()
+		{
 			delete this;
 		}
 
@@ -463,23 +508,28 @@ class undoable_test : public Undoable
 	UndoObserver* m_observer;
 public:
 	undoable_test()
-		: m_observer( GlobalUndoSystem().observer( this ) ){
+		: m_observer(GlobalUndoSystem().observer(this) )
+	{
 	}
-	~undoable_test(){
-		GlobalUndoSystem().release( this );
+	~undoable_test()
+	{
+		GlobalUndoSystem().release(this);
 	}
-	UndoMemento* exportState() const {
-		return new state_type( m_state );
+	UndoMemento* exportState() const
+	{
+		return new state_type(m_state);
 	}
-	void importState( const UndoMemento* state ){
-		ASSERT_NOTNULL( state );
+	void importState(const UndoMemento* state)
+	{
+		ASSERT_NOTNULL(state);
 
-		m_observer->save( this );
+		m_observer->save(this);
 		m_state = *( static_cast<const state_type*>( state ) );
 	}
 
-	void mutate( unsigned int data ){
-		m_observer->save( this );
+	void mutate(unsigned int data)
+	{
+		m_observer->save(this);
 		m_state.test_data = data;
 	}
 };
@@ -488,12 +538,13 @@ public:
 class TestUndo
 {
 public:
-	TestUndo(){
+	TestUndo()
+	{
 		undoable_test test;
-		GlobalUndoSystem().begin( "bleh" );
-		test.mutate( 3 );
-		GlobalUndoSystem().begin( "blah" );
-		test.mutate( 4 );
+		GlobalUndoSystem().begin("bleh");
+		test.mutate(3);
+		GlobalUndoSystem().begin("blah");
+		test.mutate(4);
 		GlobalUndoSystem().undo();
 		GlobalUndoSystem().undo();
 		GlobalUndoSystem().redo();

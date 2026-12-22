@@ -32,33 +32,39 @@ class SelectionPool : public Selector
 	Selectable* m_selectable;
 
 public:
-	void pushSelectable( Selectable& selectable ) override {
+	void pushSelectable(Selectable& selectable) override
+	{
 		m_intersection = SelectionIntersection();
 		m_selectable = &selectable;
 	}
-	void popSelectable() override {
-		addSelectable( m_intersection, m_selectable );
+	void popSelectable() override
+	{
+		addSelectable(m_intersection, m_selectable);
 		m_intersection = SelectionIntersection();
 	}
-	void addIntersection( const SelectionIntersection& intersection ) override {
-		assign_if_closer( m_intersection, intersection );
+	void addIntersection(const SelectionIntersection& intersection) override
+	{
+		assign_if_closer(m_intersection, intersection);
 	}
-	void addSelectable( const SelectionIntersection& intersection, Selectable* selectable ){
-		if ( intersection.valid() ) {
-			m_pool.insert( SelectableSortedSet::value_type( intersection, selectable ) );
-		}
+	void addSelectable(const SelectionIntersection& intersection, Selectable* selectable)
+	{
+		if ( intersection.valid() )
+			m_pool.insert(SelectableSortedSet::value_type(intersection, selectable) );
 	}
 
 	typedef SelectableSortedSet::iterator iterator;
 
-	iterator begin(){
+	iterator begin()
+	{
 		return m_pool.begin();
 	}
-	iterator end(){
+	iterator end()
+	{
 		return m_pool.end();
 	}
 
-	bool failed(){
+	bool failed()
+	{
 		return m_pool.empty();
 	}
 };
@@ -68,19 +74,23 @@ class ManipulatorSelectionChangeable
 {
 	const Selectable* m_selectable_prev_ptr = nullptr;
 public:
-	void selectionChange( const Selectable *se ){
-		if( m_selectable_prev_ptr != se ){
+	void selectionChange(const Selectable *se)
+	{
+		if ( m_selectable_prev_ptr != se )
+		{
 			m_selectable_prev_ptr = se;
 			SceneChangeNotify();
 		}
 	}
-	void selectionChange( SelectionPool& selector ){
+	void selectionChange(SelectionPool& selector)
+	{
 		Selectable *se = nullptr;
-		if ( !selector.failed() ) {
+		if ( !selector.failed() )
+		{
 			se = selector.begin()->second;
-			se->setSelected( true );
+			se->setSelected(true);
 		}
-		selectionChange( se );
+		selectionChange(se);
 	}
 };
 
@@ -90,24 +100,29 @@ class BooleanSelector : public Selector
 	SelectionIntersection m_bestIntersection;
 	Selectable* m_selectable;
 public:
-	BooleanSelector() : m_bestIntersection( SelectionIntersection() ){
+	BooleanSelector() : m_bestIntersection(SelectionIntersection() )
+	{
 	}
 
-	void pushSelectable( Selectable& selectable ) override {
+	void pushSelectable(Selectable& selectable) override
+	{
 		m_selectable = &selectable;
 	}
-	void popSelectable() override {
+	void popSelectable() override
+	{
 	}
-	void addIntersection( const SelectionIntersection& intersection ) override {
-		if ( m_selectable->isSelected() ) {
-			assign_if_closer( m_bestIntersection, intersection );
-		}
+	void addIntersection(const SelectionIntersection& intersection) override
+	{
+		if ( m_selectable->isSelected() )
+			assign_if_closer(m_bestIntersection, intersection);
 	}
 
-	bool isSelected(){
+	bool isSelected()
+	{
 		return m_bestIntersection.valid();
 	}
-	const SelectionIntersection& bestIntersection() const {
+	const SelectionIntersection& bestIntersection() const
+	{
 		return m_bestIntersection;
 	}
 };
@@ -122,33 +137,41 @@ protected:
 	SelectionIntersection m_bestIntersection;
 	std::list<Selectable*> m_bestSelectable;
 public:
-	BestSelector___() : m_bestIntersection( SelectionIntersection() ), m_bestSelectable( 0 ){
+	BestSelector___() : m_bestIntersection(SelectionIntersection() ), m_bestSelectable(0)
+	{
 	}
 
-	void pushSelectable( Selectable& selectable ) override {
+	void pushSelectable(Selectable& selectable) override
+	{
 		m_intersection = SelectionIntersection();
 		m_selectable = &selectable;
 	}
-	void popSelectable() override {
-		if ( m_intersection.equalEpsilon( m_bestIntersection, 0.25f, DEPTH_EPSILON ) ) {
-			m_bestSelectable.push_back( m_selectable );
+	void popSelectable() override
+	{
+		if ( m_intersection.equalEpsilon(m_bestIntersection, 0.25f, DEPTH_EPSILON) )
+		{
+			m_bestSelectable.push_back(m_selectable);
 			m_bestIntersection = m_intersection;
 		}
-		else if ( m_intersection < m_bestIntersection ) {
+		else if ( m_intersection < m_bestIntersection )
+		{
 			m_bestSelectable.clear();
-			m_bestSelectable.push_back( m_selectable );
+			m_bestSelectable.push_back(m_selectable);
 			m_bestIntersection = m_intersection;
 		}
 		m_intersection = SelectionIntersection();
 	}
-	void addIntersection( const SelectionIntersection& intersection ) override {
-		assign_if_closer( m_intersection, intersection );
+	void addIntersection(const SelectionIntersection& intersection) override
+	{
+		assign_if_closer(m_intersection, intersection);
 	}
 
-	std::list<Selectable*>& best(){
+	std::list<Selectable*>& best()
+	{
 		return m_bestSelectable;
 	}
-	const SelectionIntersection& bestIntersection() const {
+	const SelectionIntersection& bestIntersection() const
+	{
 		return m_bestIntersection;
 	}
 };
@@ -160,21 +183,27 @@ class BestPointSelector : public Selector
 {
 	SelectionIntersection m_bestIntersection;
 public:
-	BestPointSelector() : m_bestIntersection( SelectionIntersection() ){
+	BestPointSelector() : m_bestIntersection(SelectionIntersection() )
+	{
 	}
 
-	void pushSelectable( Selectable& selectable ) override {
+	void pushSelectable(Selectable& selectable) override
+	{
 	}
-	void popSelectable() override {
+	void popSelectable() override
+	{
 	}
-	void addIntersection( const SelectionIntersection& intersection ) override {
-		assign_if_closer( m_bestIntersection, intersection );
+	void addIntersection(const SelectionIntersection& intersection) override
+	{
+		assign_if_closer(m_bestIntersection, intersection);
 	}
 
-	bool isSelected(){
+	bool isSelected()
+	{
 		return m_bestIntersection.valid();
 	}
-	const SelectionIntersection& best() const {
+	const SelectionIntersection& best() const
+	{
 		return m_bestIntersection;
 	}
 };
@@ -185,33 +214,43 @@ class ScenePointSelector : public Selector
 	SelectionIntersection m_bestIntersection;
 	class Face* m_face;
 public:
-	ScenePointSelector() : m_bestIntersection( SelectionIntersection() ), m_face( 0 ) {
+	ScenePointSelector() : m_bestIntersection(SelectionIntersection() ), m_face(0)
+	{
 	}
 
-	void pushSelectable( Selectable& selectable ) override {
+	void pushSelectable(Selectable& selectable) override
+	{
 	}
-	void popSelectable() override {
+	void popSelectable() override
+	{
 	}
-	void addIntersection( const SelectionIntersection& intersection ) override {
-		if( SelectionIntersection_closer( intersection, m_bestIntersection ) ) {
+	void addIntersection(const SelectionIntersection& intersection) override
+	{
+		if ( SelectionIntersection_closer(intersection, m_bestIntersection) )
+		{
 			m_bestIntersection = intersection;
 			m_face = 0;
 		}
 	}
 
-	void addIntersection( const SelectionIntersection& intersection, Face* face ) {
-		if( SelectionIntersection_closer( intersection, m_bestIntersection ) ) {
+	void addIntersection(const SelectionIntersection& intersection, Face* face)
+	{
+		if ( SelectionIntersection_closer(intersection, m_bestIntersection) )
+		{
 			m_bestIntersection = intersection;
 			m_face = face;
 		}
 	}
-	bool isSelected() {
+	bool isSelected()
+	{
 		return m_bestIntersection.valid();
 	}
-	const SelectionIntersection& best() {
+	const SelectionIntersection& best()
+	{
 		return m_bestIntersection;
 	}
-	const Face* face() {
+	const Face* face()
+	{
 		return m_face;
 	}
 };

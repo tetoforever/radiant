@@ -26,13 +26,14 @@
 class ClipManipulator : public Manipulator
 {
 public:
-	virtual void reset( bool initFromFace ) = 0;
+	virtual void reset(bool initFromFace) = 0;
 
 	inline static Shader* m_state;
 
-	static bool quickCondition( const ModifierFlags& modifiers, const View& view ){
+	static bool quickCondition(const ModifierFlags& modifiers, const View& view)
+	{
 		return modifiers == c_modifierControl && !view.fill();
 	}
 };
 
-ClipManipulator* New_ClipManipulator( Matrix4& pivot2world, const AABB& bounds );
+ClipManipulator* New_ClipManipulator(Matrix4& pivot2world, const AABB& bounds);

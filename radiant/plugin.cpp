@@ -79,32 +79,39 @@
 
 #include "generic/callback.h"
 
-const char* GameDescription_getKeyValue( const char* key ){
-	return g_pGameDescription->getKeyValue( key );
+const char* GameDescription_getKeyValue(const char* key)
+{
+	return g_pGameDescription->getKeyValue(key);
 }
 
-const char* GameDescription_getRequiredKeyValue( const char* key ){
-	return g_pGameDescription->getRequiredKeyValue( key );
+const char* GameDescription_getRequiredKeyValue(const char* key)
+{
+	return g_pGameDescription->getRequiredKeyValue(key);
 }
 
-const char* getMapName(){
-	return Map_Name( g_map );
+const char* getMapName()
+{
+	return Map_Name(g_map);
 }
 
-scene::Node& getMapWorldEntity(){
-	return Map_FindOrInsertWorldspawn( g_map );
+scene::Node& getMapWorldEntity()
+{
+	return Map_FindOrInsertWorldspawn(g_map);
 }
 
-VIEWTYPE XYWindow_getViewType(){
+VIEWTYPE XYWindow_getViewType()
+{
 	return g_pParentWnd->GetXYWnd()->GetViewType();
 }
 
-Vector3 XYWindow_windowToWorld( const WindowVector& position ){
-	return g_pParentWnd->GetXYWnd()->XY_ToPoint( static_cast<int>( position.x() ), static_cast<int>( position.y() ) );
+Vector3 XYWindow_windowToWorld(const WindowVector& position)
+{
+	return g_pParentWnd->GetXYWnd()->XY_ToPoint(static_cast<int>( position.x() ), static_cast<int>( position.y() ) );
 }
 
-Vector3 Camera_getOrigin(){
-	return Camera_getOrigin( *g_pParentWnd->GetCamWnd() );
+Vector3 Camera_getOrigin()
+{
+	return Camera_getOrigin(*g_pParentWnd->GetCamWnd() );
 }
 
 class RadiantCoreAPI
@@ -112,9 +119,10 @@ class RadiantCoreAPI
 	_QERFuncTable_1 m_radiantcore;
 public:
 	typedef _QERFuncTable_1 Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	RadiantCoreAPI(){
+	RadiantCoreAPI()
+	{
 		m_radiantcore.getEnginePath = &EnginePath_get;
 		m_radiantcore.getLocalRcPath = &LocalRcPath_get;
 		m_radiantcore.getAppPath = &AppPath_get;
@@ -159,14 +167,15 @@ public:
 		m_radiantcore.m_pfnDirDialog = &dir_dialog;
 		m_radiantcore.m_pfnNewIcon = &new_plugin_icon;
 	}
-	_QERFuncTable_1* getTable(){
+	_QERFuncTable_1* getTable()
+	{
 		return &m_radiantcore;
 	}
 };
 
 typedef SingletonModule<RadiantCoreAPI> RadiantCoreModule;
 typedef Static<RadiantCoreModule> StaticRadiantCoreModule;
-StaticRegisterModule staticRegisterRadiantCore( StaticRadiantCoreModule::instance() );
+StaticRegisterModule staticRegisterRadiantCore(StaticRadiantCoreModule::instance() );
 
 
 class RadiantDependencies :
@@ -193,52 +202,57 @@ class RadiantDependencies :
 
 public:
 	RadiantDependencies() :
-		GlobalEntityModuleRef( GlobalRadiant().getRequiredGameDescriptionKeyValue( "entities" ) ),
-		GlobalShadersModuleRef( GlobalRadiant().getRequiredGameDescriptionKeyValue( "shaders" ) ),
-		GlobalBrushModuleRef( GlobalRadiant().getRequiredGameDescriptionKeyValue( "brushtypes" ) ),
-		GlobalEntityClassManagerModuleRef( GlobalRadiant().getRequiredGameDescriptionKeyValue( "entityclass" ) ),
-		m_image_modules( GlobalRadiant().getRequiredGameDescriptionKeyValue( "texturetypes" ) ),
-		m_map_modules( GlobalRadiant().getRequiredGameDescriptionKeyValue( "maptypes" ) ),
-		m_toolbar_modules( "*" ),
-		m_plugin_modules( "*" ){
+		GlobalEntityModuleRef(GlobalRadiant().getRequiredGameDescriptionKeyValue("entities") ),
+		GlobalShadersModuleRef(GlobalRadiant().getRequiredGameDescriptionKeyValue("shaders") ),
+		GlobalBrushModuleRef(GlobalRadiant().getRequiredGameDescriptionKeyValue("brushtypes") ),
+		GlobalEntityClassManagerModuleRef(GlobalRadiant().getRequiredGameDescriptionKeyValue("entityclass") ),
+		m_image_modules(GlobalRadiant().getRequiredGameDescriptionKeyValue("texturetypes") ),
+		m_map_modules(GlobalRadiant().getRequiredGameDescriptionKeyValue("maptypes") ),
+		m_toolbar_modules("*"),
+		m_plugin_modules("*")
+	{
 	}
 
-	ImageModules& getImageModules(){
+	ImageModules& getImageModules()
+	{
 		return m_image_modules.get();
 	}
-	MapModules& getMapModules(){
+	MapModules& getMapModules()
+	{
 		return m_map_modules.get();
 	}
-	ToolbarModules& getToolbarModules(){
+	ToolbarModules& getToolbarModules()
+	{
 		return m_toolbar_modules.get();
 	}
-	PluginModules& getPluginModules(){
+	PluginModules& getPluginModules()
+	{
 		return m_plugin_modules.get();
 	}
 };
 
 #include "stream/stringstream.h"
-void SoundTypes_register(){
-	const char *names = GlobalRadiant().getGameDescriptionKeyValue( "soundtypes" );
-	if( string_empty( names ) ){
+void SoundTypes_register()
+{
+	const char *names = GlobalRadiant().getGameDescriptionKeyValue("soundtypes");
+	if ( string_empty(names) )
 		names = "wav";
-	}
-	else if( string_equal( names, "*" ) ){
+	else if ( string_equal(names, "*") )
 		names = "wav ogg mp3";
-	}
 
-	StringTokeniser tokeniser( names );
+	StringTokeniser tokeniser(names);
 	const char* name;
-	while( !string_empty( name = tokeniser.getToken() ) )
+	while ( !string_empty(name = tokeniser.getToken() ) )
 	{
-		GlobalFiletypes().addType( "sound", name, filetype_t( StringStream<32>( name, " sound files" ), StringStream<32>( "*.", name ) ) );
+		GlobalFiletypes().addType("sound", name, filetype_t(StringStream<32>(name, " sound files"), StringStream<32>("*.", name) ) );
 	}
 }
 
 class Radiant : public TypeSystemRef
 {
 public:
-	Radiant(){
+	Radiant()
+	{
 		Preferences_Init();
 
 		SoundTypes_register();
@@ -270,7 +284,8 @@ public:
 		EnginePath_verify();
 		EnginePath_Realise();
 	}
-	~Radiant(){
+	~Radiant()
+	{
 		EnginePath_Unrealise();
 
 		MapRoot_destroy();
@@ -301,44 +316,48 @@ public:
 
 namespace
 {
-bool g_RadiantInitialised = false;
-RadiantDependencies* g_RadiantDependencies;
-Radiant* g_Radiant;
+	bool g_RadiantInitialised = false;
+	RadiantDependencies* g_RadiantDependencies;
+	Radiant* g_Radiant;
 }
 
 
 
-bool Radiant_Construct( ModuleServer& server ){
-	GlobalModuleServer::instance().set( server );
+bool Radiant_Construct(ModuleServer& server)
+{
+	GlobalModuleServer::instance().set(server);
 	StaticModuleRegistryList().instance().registerModules();
 
 	g_RadiantDependencies = new RadiantDependencies();
 
 	g_RadiantInitialised = !server.getError();
 
-	if ( g_RadiantInitialised ) {
+	if ( g_RadiantInitialised )
 		g_Radiant = new Radiant;
-	}
 
 	return g_RadiantInitialised;
 }
-void Radiant_Destroy(){
-	if ( g_RadiantInitialised ) {
+void Radiant_Destroy()
+{
+	if ( g_RadiantInitialised )
 		delete g_Radiant;
-	}
 
 	delete g_RadiantDependencies;
 }
 
-ImageModules& Radiant_getImageModules(){
+ImageModules& Radiant_getImageModules()
+{
 	return g_RadiantDependencies->getImageModules();
 }
-MapModules& Radiant_getMapModules(){
+MapModules& Radiant_getMapModules()
+{
 	return g_RadiantDependencies->getMapModules();
 }
-ToolbarModules& Radiant_getToolbarModules(){
+ToolbarModules& Radiant_getToolbarModules()
+{
 	return g_RadiantDependencies->getToolbarModules();
 }
-PluginModules& Radiant_getPluginModules(){
+PluginModules& Radiant_getPluginModules()
+{
 	return g_RadiantDependencies->getPluginModules();
 }

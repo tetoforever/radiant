@@ -33,7 +33,8 @@
 
 
 
-void QGL_Shutdown( OpenGLBinding& table ){
+void QGL_Shutdown(OpenGLBinding& table)
+{
 	globalOutputStream() << "Shutting down OpenGL module...";
 
 	globalOutputStream() << "Done.\n";
@@ -57,27 +58,29 @@ GLU_ERROR_STRUCT glu_errlist[] = {
 	{0, 0}
 };
 
-const GLubyte* qgluErrorString( GLenum errCode ){
+const GLubyte* qgluErrorString(GLenum errCode)
+{
 	for ( int search = 0; glu_errlist[search].errstr; ++search )
-	{
-		if ( errCode == glu_errlist[search].errnum ) {
+		if ( errCode == glu_errlist[search].errnum )
 			return (const GLubyte *)glu_errlist[search].errstr;
-		}
-	}
+
 	return (const GLubyte *)"Unknown error";
 }
 
 
-void glInvalidFunction(){
-	ERROR_MESSAGE( "calling an invalid OpenGL function" );
+void glInvalidFunction()
+{
+	ERROR_MESSAGE("calling an invalid OpenGL function");
 }
 
 
-void QGL_clear( OpenGLBinding& table ){
+void QGL_clear(OpenGLBinding& table)
+{
 }
 
-int QGL_Init( OpenGLBinding& table ){
-	QGL_clear( table );
+int QGL_Init(OpenGLBinding& table)
+{
+	QGL_clear(table);
 	return 1;
 }
 
@@ -85,21 +88,21 @@ int g_qglMajorVersion = 0;
 int g_qglMinorVersion = 0;
 
 // requires a valid gl context
-void QGL_InitVersion(){
+void QGL_InitVersion()
+{
 #if EXTENSIONS_ENABLED
 	const std::size_t versionSize = 256;
 	char version[versionSize];
-	strncpy( version, reinterpret_cast<const char*>( gl().glGetString( GL_VERSION ) ), versionSize - 1 );
+	strncpy(version, reinterpret_cast<const char*>( gl().glGetString(GL_VERSION) ), versionSize - 1);
 	version[versionSize - 1] = '\0';
-	char* firstDot = strchr( version, '.' );
-	ASSERT_NOTNULL( firstDot );
+	char* firstDot = strchr(version, '.');
+	ASSERT_NOTNULL(firstDot);
 	*firstDot = '\0';
-	g_qglMajorVersion = atoi( version );
-	char* secondDot = strchr( firstDot + 1, '.' );
-	if ( secondDot != 0 ) {
+	g_qglMajorVersion = atoi(version);
+	char* secondDot = strchr(firstDot + 1, '.');
+	if ( secondDot != 0 )
 		*secondDot = '\0';
-	}
-	g_qglMinorVersion = atoi( firstDot + 1 );
+	g_qglMinorVersion = atoi(firstDot + 1);
 #else
 	g_qglMajorVersion = 1;
 	g_qglMinorVersion = 1;
@@ -107,25 +110,29 @@ void QGL_InitVersion(){
 }
 
 
-inline void extension_not_implemented( const char* extension ){
+inline void extension_not_implemented(const char* extension)
+{
 	globalWarningStream() << "WARNING: OpenGL driver reports support for " << extension << " but does not implement it\n";
 }
 
 float g_maxTextureAnisotropy;
 
-float QGL_maxTextureAnisotropy(){
+float QGL_maxTextureAnisotropy()
+{
 	return g_maxTextureAnisotropy;
 }
 
-void QGL_sharedContextCreated( OpenGLBinding& table ){
+void QGL_sharedContextCreated(OpenGLBinding& table)
+{
 	QGL_InitVersion();
 
 	table.major_version = g_qglMajorVersion;
 	table.minor_version = g_qglMinorVersion;
 
 
-	if ( QOpenGLContext::currentContext()->hasExtension( "GL_EXT_texture_filter_anisotropic" ) ) {
-		gl().glGetFloatv( GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &g_maxTextureAnisotropy );
+	if ( QOpenGLContext::currentContext()->hasExtension("GL_EXT_texture_filter_anisotropic") )
+	{
+		gl().glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &g_maxTextureAnisotropy);
 		globalOutputStream() << "Anisotropic filtering possible (max " << g_maxTextureAnisotropy << "x)\n";
 	}
 	else
@@ -134,27 +141,26 @@ void QGL_sharedContextCreated( OpenGLBinding& table ){
 		g_maxTextureAnisotropy = 0;
 	}
 
-	table.support_ARB_texture_compression = QOpenGLContext::currentContext()->hasExtension( "GL_ARB_texture_compression" );
-	table.support_EXT_texture_compression_s3tc = QOpenGLContext::currentContext()->hasExtension( "GL_EXT_texture_compression_s3tc" );
+	table.support_ARB_texture_compression = QOpenGLContext::currentContext()->hasExtension("GL_ARB_texture_compression");
+	table.support_EXT_texture_compression_s3tc = QOpenGLContext::currentContext()->hasExtension("GL_EXT_texture_compression_s3tc");
 }
 
-void QGL_sharedContextDestroyed( OpenGLBinding& table ){
-	QGL_clear( table );
+void QGL_sharedContextDestroyed(OpenGLBinding& table)
+{
+	QGL_clear(table);
 }
 
 
-void QGL_assertNoErrors( const char *file, int line ){
+void QGL_assertNoErrors(const char *file, int line)
+{
 	GLenum error = gl().glGetError();
 	while ( error != GL_NO_ERROR )
 	{
-		const char* errorString = reinterpret_cast<const char*>( qgluErrorString( error ) );
-		if ( error == GL_OUT_OF_MEMORY ) {
-			ERROR_MESSAGE( "OpenGL out of memory error at " << file << ':' << line << ": " << errorString );
-		}
+		const char* errorString = reinterpret_cast<const char*>( qgluErrorString(error) );
+		if ( error == GL_OUT_OF_MEMORY )
+			ERROR_MESSAGE("OpenGL out of memory error at " << file << ':' << line << ": " << errorString);
 		else
-		{
-			ERROR_MESSAGE( "OpenGL error at " << file << ':' << line << ": " << errorString );
-		}
+			ERROR_MESSAGE("OpenGL error at " << file << ':' << line << ": " << errorString);
 		error = gl().glGetError();
 	}
 }
@@ -165,17 +171,20 @@ class QglAPI
 	OpenGLBinding m_qgl;
 public:
 	typedef OpenGLBinding Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	QglAPI(){
-		QGL_Init( m_qgl );
+	QglAPI()
+	{
+		QGL_Init(m_qgl);
 
 		m_qgl.assertNoErrors = &QGL_assertNoErrors;
 	}
-	~QglAPI(){
-		QGL_Shutdown( m_qgl );
+	~QglAPI()
+	{
+		QGL_Shutdown(m_qgl);
 	}
-	OpenGLBinding* getTable(){
+	OpenGLBinding* getTable()
+	{
 		return &m_qgl;
 	}
 };
@@ -185,4 +194,4 @@ public:
 
 typedef SingletonModule<QglAPI> QglModule;
 typedef Static<QglModule> StaticQglModule;
-StaticRegisterModule staticRegisterQgl( StaticQglModule::instance() );
+StaticRegisterModule staticRegisterQgl(StaticQglModule::instance() );

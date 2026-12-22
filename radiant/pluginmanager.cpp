@@ -40,34 +40,37 @@
 
 #include <list>
 
-StringBuffer plugin_construct_command_name( const char *pluginName, const char *commandName ){
-	StringBuffer str( 64 );
+StringBuffer plugin_construct_command_name(const char *pluginName, const char *commandName)
+{
+	StringBuffer str(64);
 
-	if( !string_equal_prefix_nocase( commandName, pluginName ) ){ //plugin name is not part of command name
-		str.push_string( pluginName );
-		str.push_string( "::" );
+	if ( !string_equal_prefix_nocase(commandName, pluginName) )   //plugin name is not part of command name
+	{
+		str.push_string(pluginName);
+		str.push_string("::");
 	}
 	/* remove spaces + camelcasify */
 	const char* p = commandName;
 	bool wasspace = false;
-	while( *p ){
-		if( *p == ' ' ){
+	while ( *p )
+	{
+		if ( *p == ' ' )
 			wasspace = true;
-		}
-		else if( wasspace ){
+		else if ( wasspace )
+		{
 			wasspace = false;
-			str.push_back( std::toupper( *p ) );
+			str.push_back(std::toupper(*p) );
 		}
-		else{
-			str.push_back( *p );
-		}
+		else
+			str.push_back(*p);
 		++p;
 	}
 	/* del trailing periods */
-	while( !str.empty() && str.back() == '.' ){
+	while ( !str.empty() && str.back() == '.' )
+	{
 		str.pop_back();
 	}
-	*str.c_str() = std::tolower( *str.c_str() ); //put to the end of the list this way //not in Qt 🤔
+	*str.c_str() = std::tolower(*str.c_str() );  //put to the end of the list this way //not in Qt 🤔
 
 	return str;
 }
@@ -85,11 +88,13 @@ class CPluginSlot final : public IPlugIn
 	{
 		CPluginSlot* slot;
 		const char* name;
-	public:
-		PluginCaller( CPluginSlot* slot_, const char* name_ ) : slot( slot_ ), name( name_ ){
+public:
+		PluginCaller(CPluginSlot* slot_, const char* name_) : slot(slot_), name(name_)
+		{
 		}
-		void operator()(){
-			slot->Dispatch( name );
+		void operator()()
+		{
+			slot->Dispatch(name);
 		}
 	};
 	std::list<PluginCaller> m_callbacks;
@@ -98,75 +103,83 @@ public:
 	/*!
 	   build directly from a SYN_PROVIDE interface
 	 */
-	CPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table );
+	CPluginSlot(QWidget* main_window, const char* name, const _QERPluginTable& table);
 	/*!
 	   dispatching a command by name to the plugin
 	 */
-	void Dispatch( const char *p );
+	void Dispatch(const char *p);
 
 // IPlugIn ------------------------------------------------------------
 	const char* getMenuName() override;
 	std::size_t getCommandCount() override;
-	const char* getCommand( std::size_t n ) override;
-	const char* getCommandTitle( std::size_t n ) override;
-	const char* getGlobalCommand( std::size_t n ) override;
+	const char* getCommand(std::size_t n) override;
+	const char* getCommandTitle(std::size_t n) override;
+	const char* getGlobalCommand(std::size_t n) override;
 };
 
-CPluginSlot::CPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table ){
+CPluginSlot::CPluginSlot(QWidget* main_window, const char* name, const _QERPluginTable& table)
+{
 	mpTable = &table;
 	m_menu_name = name;
 
 	const char* commands = mpTable->m_pfnQERPlug_GetCommandList();
 	const char* titles = mpTable->m_pfnQERPlug_GetCommandTitleList();
 
-	StringTokeniser commandTokeniser( commands, ",;" );
-	StringTokeniser titleTokeniser( titles, ",;" );
+	StringTokeniser commandTokeniser(commands, ",;");
+	StringTokeniser titleTokeniser(titles, ",;");
 
-	while ( true ) {
+	while ( true )
+	{
 		const char* cmdToken = commandTokeniser.getToken();
 		const char *titleToken = titleTokeniser.getToken();
-		if( string_empty( cmdToken ) )
+		if ( string_empty(cmdToken) )
 			break;
-		m_CommandStrings.push_back( cmdToken );
-		if ( string_empty( titleToken ) )
-			m_CommandTitleStrings.push_back( cmdToken );
+		m_CommandStrings.push_back(cmdToken);
+		if ( string_empty(titleToken) )
+			m_CommandTitleStrings.push_back(cmdToken);
 		else
-			m_CommandTitleStrings.push_back( titleToken );
+			m_CommandTitleStrings.push_back(titleToken);
 
-		m_callbacks.emplace_back( PluginCaller( this, m_CommandStrings.back().c_str() ) );
+		m_callbacks.emplace_back(PluginCaller(this, m_CommandStrings.back().c_str() ) );
 
-		const auto str = plugin_construct_command_name( getMenuName(), cmdToken );
-		m_globalCommandNames.emplace_back( str.c_str() );
-		if ( !plugin_menu_special( cmdToken ) ) //ain't special
-			GlobalCommands_insert( str.c_str(), makeCallback( m_callbacks.back() ) );
+		const auto str = plugin_construct_command_name(getMenuName(), cmdToken);
+		m_globalCommandNames.emplace_back(str.c_str() );
+		if ( !plugin_menu_special(cmdToken) )   //ain't special
+			GlobalCommands_insert(str.c_str(), makeCallback(m_callbacks.back() ) );
 	}
-	mpTable->m_pfnQERPlug_Init( 0, (void*)main_window );
+	mpTable->m_pfnQERPlug_Init(0, (void*)main_window);
 }
 
-const char* CPluginSlot::getMenuName(){
+const char* CPluginSlot::getMenuName()
+{
 	return m_menu_name.c_str();
 }
 
-std::size_t CPluginSlot::getCommandCount(){
+std::size_t CPluginSlot::getCommandCount()
+{
 	return m_CommandStrings.size();
 }
 
-const char* CPluginSlot::getCommand( std::size_t n ){
-	return std::next( m_CommandStrings.begin(), n )->c_str();
+const char* CPluginSlot::getCommand(std::size_t n)
+{
+	return std::next(m_CommandStrings.begin(), n)->c_str();
 }
 
-const char* CPluginSlot::getCommandTitle( std::size_t n ){
-	return std::next( m_CommandTitleStrings.begin(), n )->c_str();
+const char* CPluginSlot::getCommandTitle(std::size_t n)
+{
+	return std::next(m_CommandTitleStrings.begin(), n)->c_str();
 }
 
-const char* CPluginSlot::getGlobalCommand( std::size_t n ){
-	return std::next( m_globalCommandNames.begin(), n )->c_str();
+const char* CPluginSlot::getGlobalCommand(std::size_t n)
+{
+	return std::next(m_globalCommandNames.begin(), n)->c_str();
 }
 
-void CPluginSlot::Dispatch( const char *p ){
+void CPluginSlot::Dispatch(const char *p)
+{
 	Vector3 vMin, vMax;
-	Select_GetBounds( vMin, vMax );
-	mpTable->m_pfnQERPlug_Dispatch( p, reinterpret_cast<float*>( &vMin ), reinterpret_cast<float*>( &vMax ), true ); //QE_SingleBrush(true));
+	Select_GetBounds(vMin, vMax);
+	mpTable->m_pfnQERPlug_Dispatch(p, reinterpret_cast<float*>( &vMin ), reinterpret_cast<float*>( &vMax ), true);   //QE_SingleBrush(true));
 }
 
 
@@ -174,55 +187,65 @@ class CPluginSlots
 {
 	std::list<CPluginSlot *> mSlots;
 public:
-	~CPluginSlots(){
+	~CPluginSlots()
+	{
 		for ( auto& pluginSlot : mSlots )
-			delete std::exchange( pluginSlot, nullptr );
+			delete std::exchange(pluginSlot, nullptr);
 	}
 
-	void AddPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table ){
-		mSlots.push_back( new CPluginSlot( main_window, name, table ) );
+	void AddPluginSlot(QWidget* main_window, const char* name, const _QERPluginTable& table)
+	{
+		mSlots.push_back(new CPluginSlot(main_window, name, table) );
 	}
 
-	void PopulateMenu( PluginsVisitor& menu ){
+	void PopulateMenu(PluginsVisitor& menu)
+	{
 		for ( auto *pluginSlot : mSlots )
-			menu.visit( *pluginSlot );
+			menu.visit(*pluginSlot);
 	}
 };
 
 CPluginSlots g_plugin_slots;
 
 
-void FillPluginSlots( CPluginSlots& slots, QWidget* main_window ){
+void FillPluginSlots(CPluginSlots& slots, QWidget* main_window)
+{
 	class AddPluginVisitor : public PluginModules::Visitor
 	{
 		CPluginSlots& m_slots;
 		QWidget* m_main_window;
-	public:
-		AddPluginVisitor( CPluginSlots& slots, QWidget* main_window )
-			: m_slots( slots ), m_main_window( main_window ){
+public:
+		AddPluginVisitor(CPluginSlots& slots, QWidget* main_window)
+			: m_slots(slots), m_main_window(main_window)
+		{
 		}
-		void visit( const char* name, const _QERPluginTable& table ) const override {
-			m_slots.AddPluginSlot( m_main_window, name, table );
+		void visit(const char* name, const _QERPluginTable& table) const override
+		{
+			m_slots.AddPluginSlot(m_main_window, name, table);
 		}
-	} visitor( slots, main_window );
+	} visitor(slots, main_window);
 
-	Radiant_getPluginModules().foreachModule( visitor );
+	Radiant_getPluginModules().foreachModule(visitor);
 }
 
 
 CPlugInManager g_PlugInMgr;
 
-CPlugInManager& GetPlugInMgr(){
+CPlugInManager& GetPlugInMgr()
+{
 	return g_PlugInMgr;
 }
 
-void CPlugInManager::Init( QWidget* main_window ){
-	FillPluginSlots( g_plugin_slots, main_window );
+void CPlugInManager::Init(QWidget* main_window)
+{
+	FillPluginSlots(g_plugin_slots, main_window);
 }
 
-void CPlugInManager::constructMenu( PluginsVisitor& menu ){
-	g_plugin_slots.PopulateMenu( menu );
+void CPlugInManager::constructMenu(PluginsVisitor& menu)
+{
+	g_plugin_slots.PopulateMenu(menu);
 }
 
-void CPlugInManager::Shutdown(){
+void CPlugInManager::Shutdown()
+{
 }

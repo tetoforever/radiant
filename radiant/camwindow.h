@@ -28,25 +28,25 @@ class QWidget;
 
 class CamWnd;
 CamWnd* NewCamWnd();
-void DeleteCamWnd( CamWnd* camwnd );
+void DeleteCamWnd(CamWnd* camwnd);
 
-void AddCameraMovedCallback( const SignalHandler& handler );
+void AddCameraMovedCallback(const SignalHandler& handler);
 
-void CamWnd_Update( CamWnd& camwnd );
+void CamWnd_Update(CamWnd& camwnd);
 
-QWidget* CamWnd_getWidget( CamWnd& camwnd );
-void CamWnd_setParent( CamWnd& camwnd, QWidget* parent );
-void CamWnd_Shown_Construct( QWidget* parent );
+QWidget* CamWnd_getWidget(CamWnd& camwnd);
+void CamWnd_setParent(CamWnd& camwnd, QWidget* parent);
+void CamWnd_Shown_Construct(QWidget* parent);
 
-void GlobalCamera_setCamWnd( CamWnd& camwnd );
+void GlobalCamera_setCamWnd(CamWnd& camwnd);
 
-void CamWnd_constructToolbar( class QToolBar* toolbar );
+void CamWnd_constructToolbar(class QToolBar* toolbar);
 void CamWnd_registerShortcuts();
 
 void GlobalCamera_Benchmark();
 
-const Vector3& Camera_getOrigin( CamWnd& camwnd );
-void Camera_setOrigin( CamWnd& camwnd, const Vector3& origin );
+const Vector3& Camera_getOrigin(CamWnd& camwnd);
+void Camera_setOrigin(CamWnd& camwnd, const Vector3& origin);
 
 void GlobalCamera_FocusOnSelected();
 
@@ -57,9 +57,9 @@ enum
 	CAMERA_ROLL = 2, // fall over
 };
 
-const Vector3& Camera_getAngles( CamWnd& camwnd );
-void Camera_setAngles( CamWnd& camwnd, const Vector3& angles );
-const Vector3& Camera_getViewVector( CamWnd& camwnd );
+const Vector3& Camera_getAngles(CamWnd& camwnd);
+void Camera_setAngles(CamWnd& camwnd, const Vector3& angles);
+const Vector3& Camera_getViewVector(CamWnd& camwnd);
 
 
 struct camwindow_globals_t

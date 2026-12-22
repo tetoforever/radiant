@@ -44,39 +44,43 @@
 // handle to the console log file
 namespace
 {
-FILE* g_hLogFile;
+	FILE* g_hLogFile;
 }
 
 // called whenever we need to open/close/check the console log file
-void Sys_LogFile( bool enable ){
-	if ( enable && !g_hLogFile ) {
+void Sys_LogFile(bool enable)
+{
+	if ( enable && !g_hLogFile )
+	{
 		// we should be logging and we don't have a log file .. so create it
-		if ( string_empty( SettingsPath_get() ) ) {
+		if ( string_empty(SettingsPath_get() ) )
+		{
 			return; // cannot open a log file yet
 		}
 		// open a file to log the console
 		// the file handle is g_hLogFile
 		// the log file is erased
-		const auto name = StringStream( SettingsPath_get(), "radiant.log" );
-		g_hLogFile = fopen( name, "w" );
-		if ( g_hLogFile != 0 ) {
+		const auto name = StringStream(SettingsPath_get(), "radiant.log");
+		g_hLogFile = fopen(name, "w");
+		if ( g_hLogFile != 0 )
+		{
 			globalOutputStream() << "Started logging to " << name << '\n';
 			time_t localtime;
-			time( &localtime );
-			globalOutputStream() << "Today is: " << ctime( &localtime )
-			                     << "This is NetRadiant '" RADIANT_VERSION "' compiled " __DATE__ "\n" RADIANT_ABOUTMSG "\n";
+			time(&localtime);
+			globalOutputStream() << "Today is: " << ctime(&localtime)
+								 << "This is NetRadiant '" RADIANT_VERSION "' compiled " __DATE__ "\n" RADIANT_ABOUTMSG "\n";
 		}
-		else{
-			qt_MessageBox( 0, "Failed to create log file, check write permissions in Radiant directory.\n",
-			                "Console logging", EMessageBoxType::Error );
-		}
+		else
+			qt_MessageBox(0, "Failed to create log file, check write permissions in Radiant directory.\n",
+						  "Console logging", EMessageBoxType::Error);
 	}
-	else if ( !enable && g_hLogFile != 0 ) {
+	else if ( !enable && g_hLogFile != 0 )
+	{
 		// we should not be logging but still we have an active logfile .. close it
 		time_t localtime;
-		time( &localtime );
-		globalOutputStream() << "Closing log file at " << ctime( &localtime ) << '\n';
-		fclose( g_hLogFile );
+		time(&localtime);
+		globalOutputStream() << "Closing log file at " << ctime(&localtime) << '\n';
+		fclose(g_hLogFile);
 		g_hLogFile = 0;
 	}
 }
@@ -86,29 +90,35 @@ QPlainTextEdit* g_console = 0;
 class QPlainTextEdit_console : public QPlainTextEdit
 {
 protected:
-	void contextMenuEvent( QContextMenuEvent *event ) override {
+	void contextMenuEvent(QContextMenuEvent *event) override
+	{
 		QMenu *menu = createStandardContextMenu();
-		connect( menu->addAction( "Copy All" ), &QAction::triggered, [this](){ QApplication::clipboard()->setText( toPlainText() ); } );
-		connect( menu->addAction( "Clear" ), &QAction::triggered, this, &QPlainTextEdit::clear );
-		menu->exec( event->globalPos() );
+		connect(menu->addAction("Copy All"), &QAction::triggered, [this](){
+			QApplication::clipboard()->setText(toPlainText() );
+		});
+		connect(menu->addAction("Clear"), &QAction::triggered, this, &QPlainTextEdit::clear);
+		menu->exec(event->globalPos() );
 		delete menu;
 	}
 };
 
 
-QWidget* Console_constructWindow(){
+QWidget* Console_constructWindow()
+{
 	QPlainTextEdit *text = new QPlainTextEdit_console();
-	text->setReadOnly( true );
-	text->setUndoRedoEnabled( false );
-	text->setMinimumHeight( 10 );
-	text->setFocusPolicy( Qt::FocusPolicy::NoFocus );
+	text->setReadOnly(true);
+	text->setUndoRedoEnabled(false);
+	text->setMinimumHeight(10);
+	text->setFocusPolicy(Qt::FocusPolicy::NoFocus);
 
 	{
 		g_console = text;
 
 		//globalExtendedASCIICharacterSet().print();
 
-		text->connect( text, &QObject::destroyed, [](){ g_console = nullptr; } );
+		text->connect(text, &QObject::destroyed, [](){
+			g_console = nullptr;
+		});
 	}
 
 	return text;
@@ -121,64 +131,68 @@ class GtkTextBufferOutputStream : public TextOutputStream
 {
 	QPlainTextEdit* textBuffer;
 public:
-	GtkTextBufferOutputStream( QPlainTextEdit* textBuffer ) : textBuffer( textBuffer ) {
+	GtkTextBufferOutputStream(QPlainTextEdit* textBuffer) : textBuffer(textBuffer)
+	{
 	}
 	std::size_t
 #ifdef __GNUC__
 //__attribute__((optimize("O0")))
 #endif
-	write( const char* buffer, std::size_t length ) override {
-		textBuffer->insertPlainText( QString::fromLatin1( buffer, length ) );
+	write(const char* buffer, std::size_t length) override
+	{
+		textBuffer->insertPlainText(QString::fromLatin1(buffer, length) );
 		return length;
 	}
 };
 
 //#pragma GCC pop_options
 
-std::size_t Sys_Print( int level, const char* buf, std::size_t length ){
-	const bool contains_newline = std::find( buf, buf + length, '\n' ) != buf + length;
+std::size_t Sys_Print(int level, const char* buf, std::size_t length)
+{
+	const bool contains_newline = std::find(buf, buf + length, '\n') != buf + length;
 
-	if ( level == SYS_ERR ) {
-		Sys_LogFile( true );
+	if ( level == SYS_ERR )
+		Sys_LogFile(true);
+
+	if ( g_hLogFile != 0 )
+	{
+		fwrite(buf, 1, length, g_hLogFile);
+		if ( contains_newline )
+			fflush(g_hLogFile);
 	}
 
-	if ( g_hLogFile != 0 ) {
-		fwrite( buf, 1, length, g_hLogFile );
-		if ( contains_newline ) {
-			fflush( g_hLogFile );
-		}
-	}
-
-	if ( level != SYS_NOCON ) {
+	if ( level != SYS_NOCON )
+	{
 #ifndef WIN32
 		{  // on linux/macos log also to terminal
 			switch ( level )
 			{
 			case SYS_WRN:
 			case SYS_ERR:
-				write( 2, buf, length );
+				write(2, buf, length);
 				break;
 			case SYS_STD:
 			case SYS_VRB:
 			default:
-				write( 1, buf, length );
+				write(1, buf, length);
 				break;
 			}
 		}
 #endif
 
-		if ( g_console != 0 ) {
-			g_console->moveCursor( QTextCursor::End ); // must go before setCurrentCharFormat() & insertPlainText()
+		if ( g_console != 0 )
+		{
+			g_console->moveCursor(QTextCursor::End);   // must go before setCurrentCharFormat() & insertPlainText()
 
 			{
 				QTextCharFormat format = g_console->currentCharFormat();
 				switch ( level )
 				{
 				case SYS_WRN:
-					format.setForeground( QColor( 255, 127, 0 ) );
+					format.setForeground(QColor(255, 127, 0) );
 					break;
 				case SYS_ERR:
-					format.setForeground( QColor( 255, 0, 0 ) );
+					format.setForeground(QColor(255, 0, 0) );
 					break;
 				case SYS_STD:
 				case SYS_VRB:
@@ -186,23 +200,23 @@ std::size_t Sys_Print( int level, const char* buf, std::size_t length ){
 					format.clearForeground();
 					break;
 				}
-				g_console->setCurrentCharFormat( format );
+				g_console->setCurrentCharFormat(format);
 			}
 
 			{
-				GtkTextBufferOutputStream textBuffer( g_console );
-				textBuffer << StringRange( buf, length );
+				GtkTextBufferOutputStream textBuffer(g_console);
+				textBuffer << StringRange(buf, length);
 			}
 
- 			if ( contains_newline ) {
+			if ( contains_newline )
+			{
 				g_console->ensureCursorVisible();
 
 				// update console widget immediately if we're doing something time-consuming
-				if ( !ScreenUpdates_Enabled() && g_console->isVisible() ) {
+				if ( !ScreenUpdates_Enabled() && g_console->isVisible() )
 					ScreenUpdates_process();
-				}
 			}
- 		}
+		}
 	}
 	return length;
 }
@@ -212,22 +226,26 @@ template<int level>
 class SysPrintStream : public TextOutputStream
 {
 public:
-	std::size_t write( const char* buffer, std::size_t length ) override {
-		return Sys_Print( level, buffer, length );
+	std::size_t write(const char* buffer, std::size_t length) override
+	{
+		return Sys_Print(level, buffer, length);
 	}
 };
 
-TextOutputStream& getSysPrintOutputStream(){
+TextOutputStream& getSysPrintOutputStream()
+{
 	static SysPrintStream<SYS_STD> stream;
 	return stream;
 }
 
-TextOutputStream& getSysPrintWarningStream(){
+TextOutputStream& getSysPrintWarningStream()
+{
 	static SysPrintStream<SYS_WRN> stream;
 	return stream;
 }
 
-TextOutputStream& getSysPrintErrorStream(){
+TextOutputStream& getSysPrintErrorStream()
+{
 	static SysPrintStream<SYS_ERR> stream;
 	return stream;
 }

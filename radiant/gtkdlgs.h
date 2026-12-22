@@ -32,15 +32,15 @@
 
 #include "string/string.h"
 
-bool DoLightIntensityDlg( int *intensity );
-void DoShaderInfoDlg( const char* name, const char* filename, const char* title );
-void DoShaderView( const char *shaderFileName, const char *shaderName, bool external_editor );
-void DoInstallDevFilesDlg( const char *enginePath );
+bool DoLightIntensityDlg(int *intensity);
+void DoShaderInfoDlg(const char* name, const char* filename, const char* title);
+void DoShaderView(const char *shaderFileName, const char *shaderName, bool external_editor);
+void DoInstallDevFilesDlg(const char *enginePath);
 
-void Game_constructPreferences( class PreferencesPage& page );
+void Game_constructPreferences(class PreferencesPage& page);
 
 enum class EBrushPrefab;
-void DoSides( EBrushPrefab type );
+void DoSides(EBrushPrefab type);
 void DoAbout();
 
 

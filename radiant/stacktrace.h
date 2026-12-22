@@ -21,4 +21,4 @@
 
 #pragma once
 
-void write_stack_trace( class TextOutputStream& outputStream );
+void write_stack_trace(class TextOutputStream& outputStream);

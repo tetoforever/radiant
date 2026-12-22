@@ -41,12 +41,17 @@ class TypeIdMap
 	TypeName* m_typeNamesEnd;
 
 public:
-	TypeIdMap() : m_typeNamesEnd( m_typeNames ){
+	TypeIdMap() : m_typeNamesEnd(m_typeNames)
+	{
 	}
-	TypeId getTypeId( const char* name ){
-		TypeName* i = std::find_if( m_typeNames, m_typeNamesEnd, [name]( const char* other ){ return string_equal( name, other ); } );
-		if ( i == m_typeNamesEnd ) {
-			ASSERT_MESSAGE( m_typeNamesEnd != m_typeNames + SIZE, "reached maximum number of type names supported (" << SIZE << ')' );
+	TypeId getTypeId(const char* name)
+	{
+		TypeName* i = std::find_if(m_typeNames, m_typeNamesEnd, [name]( const char* other ){
+			return string_equal(name, other);
+		});
+		if ( i == m_typeNamesEnd )
+		{
+			ASSERT_MESSAGE(m_typeNamesEnd != m_typeNames + SIZE, "reached maximum number of type names supported (" << SIZE << ')');
 			*m_typeNamesEnd++ = name;
 		}
 		return i - m_typeNames;
@@ -70,132 +75,151 @@ class CompiledGraph final : public scene::Graph, public scene::Instantiable::Obs
 
 public:
 
-	CompiledGraph( scene::Instantiable::Observer* observer )
-		: m_observer( observer ){
+	CompiledGraph(scene::Instantiable::Observer* observer)
+		: m_observer(observer)
+	{
 	}
 
-	void addSceneChangedCallback( const SignalHandler& handler ) override {
-		m_sceneChangedCallbacks.connectLast( handler );
+	void addSceneChangedCallback(const SignalHandler& handler) override
+	{
+		m_sceneChangedCallbacks.connectLast(handler);
 	}
-	void sceneChanged() override {
+	void sceneChanged() override
+	{
 		m_sceneChangedCallbacks();
 	}
 
-	scene::Node& root() override {
-		ASSERT_MESSAGE( !m_rootpath.empty(), "scenegraph root does not exist" );
+	scene::Node& root() override
+	{
+		ASSERT_MESSAGE(!m_rootpath.empty(), "scenegraph root does not exist");
 		return m_rootpath.top();
 	}
-	void insert_root( scene::Node& root ) override {
+	void insert_root(scene::Node& root) override
+	{
 		//globalOutputStream() << "insert_root\n";
 
-		ASSERT_MESSAGE( m_rootpath.empty(), "scenegraph root already exists" );
+		ASSERT_MESSAGE(m_rootpath.empty(), "scenegraph root already exists");
 
 		root.IncRef();
 
-		Node_traverseSubgraph( root, InstanceSubgraphWalker( this, scene::Path(), 0 ) );
+		Node_traverseSubgraph(root, InstanceSubgraphWalker(this, scene::Path(), 0) );
 
-		m_rootpath.push( makeReference( root ) );
+		m_rootpath.push(makeReference(root) );
 
-		m_currentLayer = &Node_getLayers( root )->m_currentLayer;
+		m_currentLayer = &Node_getLayers(root)->m_currentLayer;
 	}
-	void erase_root() override {
+	void erase_root() override
+	{
 		//globalOutputStream() << "erase_root\n";
 
-		ASSERT_MESSAGE( !m_rootpath.empty(), "scenegraph root does not exist" );
+		ASSERT_MESSAGE(!m_rootpath.empty(), "scenegraph root does not exist");
 
 		scene::Node& root = m_rootpath.top();
 
 		m_rootpath.pop();
 
-		Node_traverseSubgraph( root, UninstanceSubgraphWalker( this, scene::Path() ) );
+		Node_traverseSubgraph(root, UninstanceSubgraphWalker(this, scene::Path() ) );
 
 		root.DecRef();
 
 		m_currentLayer = &m_currentLayer0;
 	}
-	Layer* currentLayer() override {
+	Layer* currentLayer() override
+	{
 		return *m_currentLayer;
 	}
-	void boundsChanged() override {
+	void boundsChanged() override
+	{
 		m_boundsChanged();
 	}
 
-	void traverse( const Walker& walker ) override {
-		traverse_subgraph( walker, m_instances.begin() );
+	void traverse(const Walker& walker) override
+	{
+		traverse_subgraph(walker, m_instances.begin() );
 	}
 
-	void traverse_subgraph( const Walker& walker, const scene::Path& start ) override {
-		if ( !m_instances.empty() ) {
-			traverse_subgraph( walker, m_instances.find( PathConstReference( start ) ) );
-		}
+	void traverse_subgraph(const Walker& walker, const scene::Path& start) override
+	{
+		if ( !m_instances.empty() )
+			traverse_subgraph(walker, m_instances.find(PathConstReference(start) ) );
 	}
 
-	scene::Instance* find( const scene::Path& path ) override {
-		InstanceMap::iterator i = m_instances.find( PathConstReference( path ) );
-		if ( i == m_instances.end() ) {
+	scene::Instance* find(const scene::Path& path) override
+	{
+		InstanceMap::iterator i = m_instances.find(PathConstReference(path) );
+		if ( i == m_instances.end() )
 			return 0;
-		}
 		return ( *i ).second;
 	}
 
-	void insert( scene::Instance* instance ) override {
-		m_instances.insert( InstanceMap::value_type( PathConstReference( instance->path() ), instance ) );
+	void insert(scene::Instance* instance) override
+	{
+		m_instances.insert(InstanceMap::value_type(PathConstReference(instance->path() ), instance) );
 
-		m_observer->insert( instance );
+		m_observer->insert(instance);
 	}
-	void erase( scene::Instance* instance ) override {
-		m_observer->erase( instance );
+	void erase(scene::Instance* instance) override
+	{
+		m_observer->erase(instance);
 
-		m_instances.erase( PathConstReference( instance->path() ) );
-	}
-
-	SignalHandlerId addBoundsChangedCallback( const SignalHandler& boundsChanged ) override {
-		return m_boundsChanged.connectLast( boundsChanged );
-	}
-	void removeBoundsChangedCallback( SignalHandlerId id ) override {
-		m_boundsChanged.disconnect( id );
+		m_instances.erase(PathConstReference(instance->path() ) );
 	}
 
-	TypeId getNodeTypeId( const char* name ) override {
-		return m_nodeTypeIds.getTypeId( name );
+	SignalHandlerId addBoundsChangedCallback(const SignalHandler& boundsChanged) override
+	{
+		return m_boundsChanged.connectLast(boundsChanged);
+	}
+	void removeBoundsChangedCallback(SignalHandlerId id) override
+	{
+		m_boundsChanged.disconnect(id);
 	}
 
-	TypeId getInstanceTypeId( const char* name ) override {
-		return m_instanceTypeIds.getTypeId( name );
+	TypeId getNodeTypeId(const char* name) override
+	{
+		return m_nodeTypeIds.getTypeId(name);
+	}
+
+	TypeId getInstanceTypeId(const char* name) override
+	{
+		return m_instanceTypeIds.getTypeId(name);
 	}
 
 private:
 
-	bool pre( const Walker& walker, const InstanceMap::iterator& i ){
-		return walker.pre( i->first, *i->second );
+	bool pre(const Walker& walker, const InstanceMap::iterator& i)
+	{
+		return walker.pre(i->first, *i->second);
 	}
 
-	void post( const Walker& walker, const InstanceMap::iterator& i ){
-		walker.post( i->first, *i->second );
+	void post(const Walker& walker, const InstanceMap::iterator& i)
+	{
+		walker.post(i->first, *i->second);
 	}
 
-	void traverse_subgraph( const Walker& walker, InstanceMap::iterator i ){
+	void traverse_subgraph(const Walker& walker, InstanceMap::iterator i)
+	{
 		Stack<InstanceMap::iterator> stack;
-		if ( i != m_instances.end() ) {
+		if ( i != m_instances.end() )
+		{
 			const std::size_t startSize = ( *i ).first.get().size();
 			do
 			{
 				if ( i != m_instances.end()
-				     && stack.size() < ( ( *i ).first.get().size() - startSize + 1 ) ) {
-					stack.push( i );
+					 && stack.size() < ( ( *i ).first.get().size() - startSize + 1 ) )
+				{
+					stack.push(i);
 					++i;
-					if ( !pre( walker, stack.top() ) ) {
+					if ( !pre(walker, stack.top() ) )
 						// skip subgraph
 						while ( i != m_instances.end()
-						        && stack.size() < ( ( *i ).first.get().size() - startSize + 1 ) )
+								&& stack.size() < ( ( *i ).first.get().size() - startSize + 1 ) )
 						{
 							++i;
 						}
-					}
 				}
 				else
 				{
-					post( walker, stack.top() );
+					post(walker, stack.top() );
 					stack.pop();
 				}
 			}
@@ -206,11 +230,12 @@ private:
 
 namespace
 {
-CompiledGraph* g_sceneGraph;
-GraphTreeModel* g_tree_model;
+	CompiledGraph* g_sceneGraph;
+	GraphTreeModel* g_tree_model;
 }
 
-GraphTreeModel* scene_graph_get_tree_model(){
+GraphTreeModel* scene_graph_get_tree_model()
+{
 	return g_tree_model;
 }
 
@@ -218,28 +243,32 @@ GraphTreeModel* scene_graph_get_tree_model(){
 class SceneGraphObserver : public scene::Instantiable::Observer
 {
 public:
-	void insert( scene::Instance* instance ) override {
+	void insert(scene::Instance* instance) override
+	{
 		g_sceneGraph->sceneChanged();
-		graph_tree_model_insert( g_tree_model, *instance );
+		graph_tree_model_insert(g_tree_model, *instance);
 	}
-	void erase( scene::Instance* instance ) override {
+	void erase(scene::Instance* instance) override
+	{
 		g_sceneGraph->sceneChanged();
-		graph_tree_model_erase( g_tree_model, *instance );
+		graph_tree_model_erase(g_tree_model, *instance);
 	}
 };
 
 SceneGraphObserver g_SceneGraphObserver;
 
-void SceneGraph_Construct(){
+void SceneGraph_Construct()
+{
 	g_tree_model = graph_tree_model_new();
 
-	g_sceneGraph = new CompiledGraph( &g_SceneGraphObserver );
+	g_sceneGraph = new CompiledGraph(&g_SceneGraphObserver);
 }
 
-void SceneGraph_Destroy(){
+void SceneGraph_Destroy()
+{
 	delete g_sceneGraph;
 
-	graph_tree_model_delete( g_tree_model );
+	graph_tree_model_delete(g_tree_model);
 }
 
 
@@ -251,21 +280,24 @@ class SceneGraphAPI
 	scene::Graph* m_scenegraph;
 public:
 	typedef scene::Graph Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	SceneGraphAPI(){
+	SceneGraphAPI()
+	{
 		SceneGraph_Construct();
 
 		m_scenegraph = g_sceneGraph;
 	}
-	~SceneGraphAPI(){
+	~SceneGraphAPI()
+	{
 		SceneGraph_Destroy();
 	}
-	scene::Graph* getTable(){
+	scene::Graph* getTable()
+	{
 		return m_scenegraph;
 	}
 };
 
 typedef SingletonModule<SceneGraphAPI> SceneGraphModule;
 typedef Static<SceneGraphModule> StaticSceneGraphModule;
-StaticRegisterModule staticRegisterSceneGraph( StaticSceneGraphModule::instance() );
+StaticRegisterModule staticRegisterSceneGraph(StaticSceneGraphModule::instance() );

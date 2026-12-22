@@ -23,31 +23,31 @@
 
 #include "generic/vector.h"
 
-void Select_GetBounds( Vector3& mins, Vector3& maxs );
+void Select_GetBounds(Vector3& mins, Vector3& maxs);
 
 void Select_Delete();
 void deleteSelection();
 
-void Scene_BrushPatchSelectByShader( const char *shader );
-void Select_FacesAndPatchesByShader( const char *shader );
+void Scene_BrushPatchSelectByShader(const char *shader);
+void Select_FacesAndPatchesByShader(const char *shader);
 
-void Select_EntitiesByKeyValue( const char* key, const char* value );
+void Select_EntitiesByKeyValue(const char* key, const char* value);
 
-void Select_ConnectedEntities( bool targeting, bool targets, bool focus );
+void Select_ConnectedEntities(bool targeting, bool targets, bool focus);
 
 
-void Select_SetShader( const char* shader );
-void Select_SetShader_Undo( const char* shader );
+void Select_SetShader(const char* shader);
+void Select_SetShader_Undo(const char* shader);
 
-void Select_SetTexdef( const class TextureProjection& projection, bool setBasis = true, bool resetBasis = false );
-void Select_SetTexdef( const float* hShift, const float* vShift, const float* hScale, const float* vScale, const float* rotation );
+void Select_SetTexdef(const class TextureProjection& projection, bool setBasis = true, bool resetBasis = false);
+void Select_SetTexdef(const float* hShift, const float* vShift, const float* hScale, const float* vScale, const float* rotation);
 
-void Select_SetFlags( const class ContentsFlagsValue& flags );
+void Select_SetFlags(const class ContentsFlagsValue& flags);
 
-void Select_ProjectTexture( const class texdef_t& texdef, const Vector3* direction );
-void Select_ProjectTexture( const class TextureProjection& projection, const Vector3& normal );
-void Select_FitTexture( float horizontal = 1, float vertical = 1, bool only_dimension = false );
-void FindReplaceTextures( const char* pFind, const char* pReplace, bool bSelected );
+void Select_ProjectTexture(const class texdef_t& texdef, const Vector3* direction);
+void Select_ProjectTexture(const class TextureProjection& projection, const Vector3& normal);
+void Select_FitTexture(float horizontal = 1, float vertical = 1, bool only_dimension = false);
+void FindReplaceTextures(const char* pFind, const char* pReplace, bool bSelected);
 
 void Select_ShowAllHidden();
 void Select_registerCommands();
@@ -65,8 +65,8 @@ struct select_workzone_t
 	Vector3 d_work_min, d_work_max;
 
 	select_workzone_t() :
-		d_work_min(-64.0f,-64.0f,-64.0f ),
-		d_work_max( 64.0f, 64.0f, 64.0f ){
+		d_work_min(-64.0f,-64.0f,-64.0f),
+		d_work_max(64.0f, 64.0f, 64.0f){
 	}
 };
 

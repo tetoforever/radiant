@@ -36,19 +36,17 @@ class Shader;
 class SelectionSystemWindowObserver;
 namespace scene
 {
-class Node;
+	class Node;
 }
 
-inline const char* ViewType_getTitle( VIEWTYPE viewtype ){
-	if ( viewtype == XY ) {
+inline const char* ViewType_getTitle(VIEWTYPE viewtype)
+{
+	if ( viewtype == XY )
 		return "XY Top";
-	}
-	if ( viewtype == XZ ) {
+	if ( viewtype == XZ )
 		return "XZ Front";
-	}
-	if ( viewtype == YZ ) {
+	if ( viewtype == YZ )
 		return "YZ Side";
-	}
 	return "";
 }
 
@@ -59,13 +57,15 @@ class BackgroundImage
 	float _xmin, _ymin, _xmax, _ymax;
 	VIEWTYPE _viewtype;
 public:
-	BackgroundImage() : _tex( 0 ), _alpha( 1 ){
+	BackgroundImage() : _tex(0), _alpha(1)
+	{
 	}
-	~BackgroundImage(){
+	~BackgroundImage()
+	{
 		free_tex();
 	}
-	void set( const VIEWTYPE viewtype );
-	void render( const VIEWTYPE viewtype );
+	void set(const VIEWTYPE viewtype);
+	void render(const VIEWTYPE viewtype);
 private:
 	const char* background_image_dialog();
 	void free_tex();
@@ -86,10 +86,12 @@ public:
 	XYWnd();
 	~XYWnd();
 
-	void queueDraw(){
+	void queueDraw()
+	{
 		m_deferredDraw.draw();
 	}
-	QWidget* GetWidget(){
+	QWidget* GetWidget()
+	{
 		return m_gl_widget;
 	}
 
@@ -99,59 +101,62 @@ public:
 
 	static void captureStates();
 	static void releaseStates();
-	static void recaptureStates(){
+	static void recaptureStates()
+	{
 		releaseStates();
 		captureStates();
 	}
 
 	const Vector3& GetOrigin() const;
-	void SetOrigin( const Vector3& origin );
-	void Scroll( int x, int y );
+	void SetOrigin(const Vector3& origin);
+	void Scroll(int x, int y);
 
 	bool m_drawRequired{}; // whether complete redraw is required, or just overlay update is enough
 	void XY_Draw();
 	void overlayDraw();
-	void DrawCameraIcon( const Vector3& origin, const Vector3& angles );
+	void DrawCameraIcon(const Vector3& origin, const Vector3& angles);
 	void XY_DrawBlockGrid();
 	void XY_DrawAxis();
 	void XY_DrawGrid();
 
-	void XY_MouseUp( int x, int y, unsigned int buttons );
-	void XY_MouseDown( int x, int y, unsigned int buttons );
-	void XY_MouseMoved( int x, int y, unsigned int buttons );
+	void XY_MouseUp(int x, int y, unsigned int buttons);
+	void XY_MouseDown(int x, int y, unsigned int buttons);
+	void XY_MouseMoved(int x, int y, unsigned int buttons);
 
-	void NewBrushDrag_Begin( int x, int y );
-	void NewBrushDrag( int x, int y, bool square, bool cube );
-	void NewBrushDrag_End( int x, int y );
+	void NewBrushDrag_Begin(int x, int y);
+	void NewBrushDrag(int x, int y, bool square, bool cube);
+	void NewBrushDrag_End(int x, int y);
 
-	Vector3 XY_ToPoint( int x, int y, bool snap = false ) const;
+	Vector3 XY_ToPoint(int x, int y, bool snap = false) const;
 
 	void Move_Begin();
 	void Move_End();
 	bool m_move_started;
 
-	void Zoom_Begin( int x, int y );
+	void Zoom_Begin(int x, int y);
 	void Zoom_End();
 	bool m_zoom_started;
 
 	void ZoomIn();
 	void ZoomOut();
-	void ZoomInWithMouse( int x, int y );
-	void ZoomOutWithMouse( int x, int y );
-	void ZoomCompensateOrigin( int x, int y, float old_scale );
-	void FocusOnBounds( const AABB& bounds );
+	void ZoomInWithMouse(int x, int y);
+	void ZoomOutWithMouse(int x, int y);
+	void ZoomCompensateOrigin(int x, int y, float old_scale);
+	void FocusOnBounds(const AABB& bounds);
 
-	void SetActive( bool b ){
+	void SetActive(bool b)
+	{
 		m_bActive = b;
 		queueDraw();
 	};
-	bool Active(){
+	bool Active()
+	{
 		return m_bActive;
 	};
 
-	void SetCustomPivotOrigin( int x, int y ) const;
+	void SetCustomPivotOrigin(int x, int y) const;
 
-	void SetViewType( VIEWTYPE n );
+	void SetViewType(VIEWTYPE n);
 	bool m_bActive;
 
 	static class QMenu* m_mnuDrop;
@@ -161,7 +166,7 @@ public:
 
 
 	void ChaseMouse();
-	bool chaseMouseMotion( int x, int y );
+	bool chaseMouseMotion(int x, int y);
 
 	void updateModelview();
 	void updateProjection();
@@ -171,8 +176,9 @@ public:
 	int m_nWidth;
 	int m_nHeight;
 
-	void setBackgroundImage(){
-		m_backgroundImage.set( m_viewType );
+	void setBackgroundImage()
+	{
+		m_backgroundImage.set(m_viewType);
 	}
 private:
 	BackgroundImage m_backgroundImage;
@@ -194,7 +200,7 @@ private:
 
 	VIEWTYPE m_viewType;
 
-	void PaintSizeInfo( int nDim1, int nDim2 );
+	void PaintSizeInfo(int nDim1, int nDim2);
 
 	int m_entityCreate_x, m_entityCreate_y;
 	bool m_entityCreate;
@@ -203,43 +209,51 @@ private:
 
 public:
 	void OnContextMenu();
-	void ButtonState_onMouseDown( unsigned int buttons ){
+	void ButtonState_onMouseDown(unsigned int buttons)
+	{
 		//m_buttonstate |= buttons;
 		m_buttonstate = buttons;
 	}
-	void ButtonState_onMouseUp( unsigned int buttons ){
+	void ButtonState_onMouseUp(unsigned int buttons)
+	{
 		//m_buttonstate &= ~buttons;
 		m_buttonstate = 0;
 	}
-	unsigned int getButtonState() const {
+	unsigned int getButtonState() const
+	{
 		return m_buttonstate;
 	}
-	void EntityCreate_MouseDown( int x, int y );
-	void EntityCreate_MouseMove( int x, int y );
-	void EntityCreate_MouseUp( int x, int y );
+	void EntityCreate_MouseDown(int x, int y);
+	void EntityCreate_MouseMove(int x, int y);
+	void EntityCreate_MouseUp(int x, int y);
 
-	void OnEntityCreate( const char* item );
-	VIEWTYPE GetViewType() const {
+	void OnEntityCreate(const char* item);
+	VIEWTYPE GetViewType() const
+	{
 		return m_viewType;
 	}
-	void SetScale( float f );
-	float Scale() const {
+	void SetScale(float f);
+	float Scale() const
+	{
 		return m_fScale;
 	}
-	int Width() const {
+	int Width() const
+	{
 		return m_nWidth;
 	}
-	int Height() const {
+	int Height() const
+	{
 		return m_nHeight;
 	}
 
 	Signal0 onDestroyed;
 	Signal3<const WindowVector&, ButtonIdentifier, ModifierFlags> onMouseDown;
-	void mouseDown( const WindowVector& position, ButtonIdentifier button, ModifierFlags modifiers );
-	typedef Member<XYWnd, void(const WindowVector&, ButtonIdentifier, ModifierFlags), &XYWnd::mouseDown> MouseDownCaller;
+	void mouseDown(const WindowVector& position, ButtonIdentifier button, ModifierFlags modifiers);
+	typedef Member<XYWnd, void ( const WindowVector&, ButtonIdentifier, ModifierFlags ), &XYWnd::mouseDown> MouseDownCaller;
 };
 
-inline void XYWnd_Update( XYWnd& xywnd ){
+inline void XYWnd_Update(XYWnd& xywnd)
+{
 	xywnd.m_drawRequired = true;
 	xywnd.queueDraw();
 }
@@ -267,9 +281,9 @@ extern xywindow_globals_t g_xywindow_globals;
 
 VIEWTYPE GlobalXYWnd_getCurrentViewType();
 
-void XY_Top_Shown_Construct( QWidget* parent );
-void YZ_Side_Shown_Construct( QWidget* parent );
-void XZ_Front_Shown_Construct( QWidget* parent );
+void XY_Top_Shown_Construct(QWidget* parent);
+void YZ_Side_Shown_Construct(QWidget* parent);
+void XZ_Front_Shown_Construct(QWidget* parent);
 
 void XYWindow_Construct();
 void XYWindow_Destroy();

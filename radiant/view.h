@@ -40,31 +40,36 @@ extern int g_count_oriented_bboxs;
 
 #endif
 
-inline void debug_count_dot(){
+inline void debug_count_dot()
+{
 #if defined( DEBUG_CULLING )
 	++g_count_dots;
 #endif
 }
 
-inline void debug_count_plane(){
+inline void debug_count_plane()
+{
 #if defined( DEBUG_CULLING )
 	++g_count_planes;
 #endif
 }
 
-inline void debug_count_oriented_plane(){
+inline void debug_count_oriented_plane()
+{
 #if defined( DEBUG_CULLING )
 	++g_count_oriented_planes;
 #endif
 }
 
-inline void debug_count_bbox(){
+inline void debug_count_bbox()
+{
 #if defined( DEBUG_CULLING )
 	++g_count_bboxs;
 #endif
 }
 
-inline void debug_count_oriented_bbox(){
+inline void debug_count_oriented_bbox()
+{
 #if defined( DEBUG_CULLING )
 	++g_count_oriented_bboxs;
 #endif
@@ -96,21 +101,24 @@ class View : public VolumeTest
 
 	bool m_fill;
 
-	void construct(){
-		m_viewproj = matrix4_multiplied_by_matrix4( matrix4_multiplied_by_matrix4( m_scissor, m_projection ), m_modelview );
+	void construct()
+	{
+		m_viewproj = matrix4_multiplied_by_matrix4(matrix4_multiplied_by_matrix4(m_scissor, m_projection), m_modelview);
 
-		m_frustum = frustum_from_viewproj( m_viewproj );
-		m_viewer = viewer_from_viewproj( m_viewproj );
-		m_viewdir = vector3_normalised( fill()? Vector3( -m_modelview[2], -m_modelview[6], -m_modelview[10] ) : Vector3( m_modelview[2], m_modelview[6], m_modelview[10] ) );
+		m_frustum = frustum_from_viewproj(m_viewproj);
+		m_viewer = viewer_from_viewproj(m_viewproj);
+		m_viewdir = vector3_normalised(fill()? Vector3(-m_modelview[2], -m_modelview[6], -m_modelview[10]) : Vector3(m_modelview[2], m_modelview[6], m_modelview[10]) );
 	}
 public:
-	View( bool fill = false ) :
-		m_modelview( g_matrix4_identity ),
-		m_projection( g_matrix4_identity ),
-		m_scissor( g_matrix4_identity ),
-		m_fill( fill ){
+	View(bool fill = false) :
+		m_modelview(g_matrix4_identity),
+		m_projection(g_matrix4_identity),
+		m_scissor(g_matrix4_identity),
+		m_fill(fill)
+	{
 	}
-	void Construct( const Matrix4& projection, const Matrix4& modelview, std::size_t width, std::size_t height ){
+	void Construct(const Matrix4& projection, const Matrix4& modelview, std::size_t width, std::size_t height)
+	{
 		// modelview
 		m_modelview = modelview;
 
@@ -121,77 +129,91 @@ public:
 		m_viewport = g_matrix4_identity;
 		m_viewport[0] = float( width / 2 );
 		m_viewport[5] = float( height / 2 );
-		if ( std::fabs( m_projection[11] ) > 0.0000001f ) {
+		if ( std::fabs(m_projection[11]) > 0.0000001f )
 			m_viewport[10] = m_projection[0] * m_viewport[0];
-		}
-		else{
+		else
 			m_viewport[10] = 1 / m_projection[10];
-		}
 
 		construct();
 	}
-	void EnableScissor( float min_x, float max_x, float min_y, float max_y ){
+	void EnableScissor(float min_x, float max_x, float min_y, float max_y)
+	{
 		m_scissor = g_matrix4_identity;
 		m_scissor[0] = ( max_x - min_x ) * 0.5;
 		m_scissor[5] = ( max_y - min_y ) * 0.5;
 		m_scissor[12] = ( min_x + max_x ) * 0.5;
 		m_scissor[13] = ( min_y + max_y ) * 0.5;
-		matrix4_full_invert( m_scissor );
+		matrix4_full_invert(m_scissor);
 
 		construct();
 	}
-	void DisableScissor(){
+	void DisableScissor()
+	{
 		m_scissor = g_matrix4_identity;
 
 		construct();
 	}
 
-	bool TestPoint( const Vector3& point ) const override {
-		return viewproj_test_point( m_viewproj, point );
+	bool TestPoint(const Vector3& point) const override
+	{
+		return viewproj_test_point(m_viewproj, point);
 	}
-	bool TestLine( const Segment& segment ) const override {
-		return frustum_test_line( m_frustum, segment );
+	bool TestLine(const Segment& segment) const override
+	{
+		return frustum_test_line(m_frustum, segment);
 	}
-	bool TestPlane( const Plane3& plane ) const override {
+	bool TestPlane(const Plane3& plane) const override
+	{
 		debug_count_plane();
-		return viewer_test_plane( m_viewer, plane );
+		return viewer_test_plane(m_viewer, plane);
 	}
-	bool TestPlane( const Plane3& plane, const Matrix4& localToWorld ) const override {
+	bool TestPlane(const Plane3& plane, const Matrix4& localToWorld) const override
+	{
 		debug_count_oriented_plane();
-		return viewer_test_transformed_plane( m_viewer, plane, localToWorld );
+		return viewer_test_transformed_plane(m_viewer, plane, localToWorld);
 	}
-	VolumeIntersectionValue TestAABB( const AABB& aabb ) const override {
+	VolumeIntersectionValue TestAABB(const AABB& aabb) const override
+	{
 		debug_count_bbox();
-		return frustum_test_aabb( m_frustum, aabb );
+		return frustum_test_aabb(m_frustum, aabb);
 	}
-	VolumeIntersectionValue TestAABB( const AABB& aabb, const Matrix4& localToWorld ) const override {
+	VolumeIntersectionValue TestAABB(const AABB& aabb, const Matrix4& localToWorld) const override
+	{
 		debug_count_oriented_bbox();
-		return frustum_intersects_transformed_aabb( m_frustum, aabb, localToWorld );
+		return frustum_intersects_transformed_aabb(m_frustum, aabb, localToWorld);
 	}
 
-	const Matrix4& GetViewMatrix() const override {
+	const Matrix4& GetViewMatrix() const override
+	{
 		return m_viewproj;
 	}
-	const Matrix4& GetViewport() const override {
+	const Matrix4& GetViewport() const override
+	{
 		return m_viewport;
 	}
-	const Matrix4& GetModelview() const override {
+	const Matrix4& GetModelview() const override
+	{
 		return m_modelview;
 	}
-	const Matrix4& GetProjection() const override {
+	const Matrix4& GetProjection() const override
+	{
 		return m_projection;
 	}
 
-	bool fill() const override {
+	bool fill() const override
+	{
 		return m_fill;
 	}
-	const Vector3& getViewer() const override {
+	const Vector3& getViewer() const override
+	{
 		return m_viewer.vec3();
 	}
-	const Vector3& getViewDir() const override {
+	const Vector3& getViewDir() const override
+	{
 		return m_viewdir;
 	}
-	const Frustum& getFrustum() const {
+	const Frustum& getFrustum() const
+	{
 		return m_frustum;
 	}
 };

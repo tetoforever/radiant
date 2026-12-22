@@ -29,9 +29,10 @@ class GtkGLAPI
 	_QERGtkGLTable m_gtkgl;
 public:
 	typedef _QERGtkGLTable Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	_QERGtkGLTable* getTable(){
+	_QERGtkGLTable* getTable()
+	{
 		return &m_gtkgl;
 	}
 };
@@ -41,4 +42,4 @@ public:
 
 typedef SingletonModule<GtkGLAPI> GtkGLModule;
 typedef Static<GtkGLModule> StaticGtkGLModule;
-StaticRegisterModule staticRegisterGtkGL( StaticGtkGLModule::instance() );
+StaticRegisterModule staticRegisterGtkGL(StaticGtkGLModule::instance() );

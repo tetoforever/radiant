@@ -29,4 +29,4 @@ public:
 	inline static Shader* m_state_outer;
 };
 
-RotateManipulator* New_RotateManipulator( Rotatable& rotatable, std::size_t segments, float radius );
+RotateManipulator* New_RotateManipulator(Rotatable& rotatable, std::size_t segments, float radius);

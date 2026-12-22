@@ -26,16 +26,18 @@
 
 
 // camera API
-void QERApp_GetCamera( Vector3& origin, Vector3& angles ){
+void QERApp_GetCamera(Vector3& origin, Vector3& angles)
+{
 	CamWnd& camwnd = *g_pParentWnd->GetCamWnd();
-	origin = Camera_getOrigin( camwnd );
-	angles = Camera_getAngles( camwnd );
+	origin = Camera_getOrigin(camwnd);
+	angles = Camera_getAngles(camwnd);
 }
 
-void QERApp_SetCamera( const Vector3& origin, const Vector3& angles ){
+void QERApp_SetCamera(const Vector3& origin, const Vector3& angles)
+{
 	CamWnd& camwnd = *g_pParentWnd->GetCamWnd();
-	Camera_setOrigin( camwnd, origin );
-	Camera_setAngles( camwnd, angles );
+	Camera_setOrigin(camwnd, origin);
+	Camera_setAngles(camwnd, angles);
 }
 
 #include "icamera.h"
@@ -45,13 +47,15 @@ class CameraAPI
 	_QERCameraTable m_camera;
 public:
 	typedef _QERCameraTable Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	CameraAPI(){
+	CameraAPI()
+	{
 		m_camera.m_pfnGetCamera = &QERApp_GetCamera;
 		m_camera.m_pfnSetCamera = &QERApp_SetCamera;
 	}
-	_QERCameraTable* getTable(){
+	_QERCameraTable* getTable()
+	{
 		return &m_camera;
 	}
 };
@@ -61,4 +65,4 @@ public:
 
 typedef SingletonModule<CameraAPI> CameraModule;
 typedef Static<CameraModule> StaticCameraModule;
-StaticRegisterModule staticRegisterCamera( StaticCameraModule::instance() );
+StaticRegisterModule staticRegisterCamera(StaticCameraModule::instance() );

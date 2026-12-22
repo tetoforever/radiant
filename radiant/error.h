@@ -21,4 +21,4 @@
 
 #pragma once
 
-void Error( const char *error, ... );
+void Error(const char *error, ...);

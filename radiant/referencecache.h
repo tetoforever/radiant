@@ -31,9 +31,9 @@ void RefreshReferences();
 #include "iscenegraph.h"
 namespace scene
 {
-class Node;
+	class Node;
 }
 class MapFormat;
-typedef void ( *GraphTraversalFunc )( scene::Node& root, const scene::Traversable::Walker& walker );
+typedef void ( *GraphTraversalFunc )(scene::Node& root, const scene::Traversable::Walker& walker);
 
-bool MapResource_saveFile( const MapFormat& format, scene::Node& root, GraphTraversalFunc traverse, const char* filename );
+bool MapResource_saveFile(const MapFormat& format, scene::Node& root, GraphTraversalFunc traverse, const char* filename);

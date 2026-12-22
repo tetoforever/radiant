@@ -21,5 +21,5 @@
 
 #pragma once
 
-void ShaderCache_setBumpEnabled( bool enabled );
+void ShaderCache_setBumpEnabled(bool enabled);
 void ShaderCache_extensionsInitialised();

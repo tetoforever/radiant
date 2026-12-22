@@ -38,12 +38,14 @@
 
 Signal0 g_gridChange_callbacks;
 
-void AddGridChangeCallback( const SignalHandler& handler ){
-	g_gridChange_callbacks.connectLast( handler );
+void AddGridChangeCallback(const SignalHandler& handler)
+{
+	g_gridChange_callbacks.connectLast(handler);
 	handler();
 }
 
-void GridChangeNotify(){
+void GridChangeNotify()
+{
 	g_gridChange_callbacks();
 }
 
@@ -86,74 +88,88 @@ const char *const g_gridnames[] = {
 
 std::array<QAction *, std::size( g_gridnames )> g_gridActions{};
 
-inline GridPower GridPower_forGridDefault( int gridDefault ){
+inline GridPower GridPower_forGridDefault(int gridDefault)
+{
 	return static_cast<GridPower>( gridDefault - 3 );
 }
 
-inline int GridDefault_forGridPower( GridPower gridPower ){
+inline int GridDefault_forGridPower(GridPower gridPower)
+{
 	return gridPower + 3;
 }
 
-inline void gridActions_setChecked( GridPower gridPower ){
-	auto *action = g_gridActions[GridDefault_forGridPower( gridPower )];
-	ASSERT_NOTNULL( action );
-	action->setChecked( true );
+inline void gridActions_setChecked(GridPower gridPower)
+{
+	auto *action = g_gridActions[GridDefault_forGridPower(gridPower)];
+	ASSERT_NOTNULL(action);
+	action->setChecked(true);
 }
 
-int g_grid_default = GridDefault_forGridPower( GRIDPOWER_16 );
+int g_grid_default = GridDefault_forGridPower(GRIDPOWER_16);
 
-int g_grid_power = GridPower_forGridDefault( g_grid_default );
+int g_grid_power = GridPower_forGridDefault(g_grid_default);
 
 bool g_grid_snap = true;
 
-int Grid_getPower(){
+int Grid_getPower()
+{
 	return g_grid_power;
 }
 
-inline float GridSize_forGridPower( int gridPower ){
-	return pow( 2.0f, gridPower );
+inline float GridSize_forGridPower(int gridPower)
+{
+	return pow(2.0f, gridPower);
 }
 
-float g_gridsize = GridSize_forGridPower( g_grid_power );
+float g_gridsize = GridSize_forGridPower(g_grid_power);
 
-float GetSnapGridSize(){
+float GetSnapGridSize()
+{
 	return g_grid_snap ? g_gridsize : 0;
 }
 
-float GetGridSize(){
+float GetGridSize()
+{
 	return g_gridsize;
 }
 
 
-void setGridPower( GridPower power ){
+void setGridPower(GridPower power)
+{
 	g_grid_snap = true;
-	g_gridsize = GridSize_forGridPower( power );
+	g_gridsize = GridSize_forGridPower(power);
 	GridChangeNotify();
 }
 
 template<GridPower power>
-void setGridPower(){
+void setGridPower()
+{
 	g_grid_power = power;
-	setGridPower( power );
+	setGridPower(power);
 }
 
-void GridPrev(){
+void GridPrev()
+{
 	g_grid_snap = true;
-	if ( g_grid_power > GRIDPOWER_0125 ) {
-		setGridPower( static_cast<GridPower>( --g_grid_power ) );
-		gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
+	if ( g_grid_power > GRIDPOWER_0125 )
+	{
+		setGridPower(static_cast<GridPower>( --g_grid_power ) );
+		gridActions_setChecked(static_cast<GridPower>( g_grid_power ) );
 	}
 }
 
-void GridNext(){
+void GridNext()
+{
 	g_grid_snap = true;
-	if ( g_grid_power < GRIDPOWER_1024 ) {
-		setGridPower( static_cast<GridPower>( ++g_grid_power ) );
-		gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
+	if ( g_grid_power < GRIDPOWER_1024 )
+	{
+		setGridPower(static_cast<GridPower>( ++g_grid_power ) );
+		gridActions_setChecked(static_cast<GridPower>( g_grid_power ) );
 	}
 }
 
-void ToggleGridSnap(){
+void ToggleGridSnap()
+{
 	g_grid_snap = !g_grid_snap;
 	GridChangeNotify();
 }
@@ -161,120 +177,132 @@ void ToggleGridSnap(){
 
 int g_maxGridCoordPower = 4;
 float g_maxGridCoord;
-float GetMaxGridCoord(){
+float GetMaxGridCoord()
+{
 	return g_maxGridCoord;
 }
 
 void Region_defaultMinMax();
-void maxGridCoordPowerImport( int value ){
+void maxGridCoordPowerImport(int value)
+{
 	g_maxGridCoordPower = value;
-	g_maxGridCoord = pow( 2.0, std::clamp( g_maxGridCoordPower, 0, 4 ) + 12 );
+	g_maxGridCoord = pow(2.0, std::clamp(g_maxGridCoordPower, 0, 4) + 12);
 	Region_defaultMinMax();
 	GridChangeNotify();
 }
-typedef FreeCaller<void(int), maxGridCoordPowerImport> maxGridCoordPowerImportCaller;
+typedef FreeCaller<void ( int ), maxGridCoordPowerImport> maxGridCoordPowerImportCaller;
 
-void maxGridCoordPowerExport( const IntImportCallback& importer ){
-	importer( std::clamp( g_maxGridCoordPower, 0, 4 ) );
+void maxGridCoordPowerExport(const IntImportCallback& importer)
+{
+	importer(std::clamp(g_maxGridCoordPower, 0, 4) );
 }
-typedef FreeCaller<void(const IntImportCallback&), maxGridCoordPowerExport> maxGridCoordPowerExportCaller;
+typedef FreeCaller<void ( const IntImportCallback& ), maxGridCoordPowerExport> maxGridCoordPowerExportCaller;
 
 
-void Grid_registerCommands(){
-	GlobalCommands_insert( "GridDown", makeCallbackF( GridPrev ), QKeySequence( "[" ) );
-	GlobalCommands_insert( "GridUp", makeCallbackF( GridNext ), QKeySequence( "]" ) );
+void Grid_registerCommands()
+{
+	GlobalCommands_insert("GridDown", makeCallbackF(GridPrev), QKeySequence("[") );
+	GlobalCommands_insert("GridUp", makeCallbackF(GridNext), QKeySequence("]") );
 
-	GlobalCommands_insert( "ToggleGridSnap", makeCallbackF( ToggleGridSnap ) );
+	GlobalCommands_insert("ToggleGridSnap", makeCallbackF(ToggleGridSnap) );
 
-	GlobalCommands_insert( "SetGrid0.125", makeCallbackF( setGridPower<GRIDPOWER_0125> ) );
-	GlobalCommands_insert( "SetGrid0.25", makeCallbackF( setGridPower<GRIDPOWER_025> ) );
-	GlobalCommands_insert( "SetGrid0.5", makeCallbackF( setGridPower<GRIDPOWER_05> ) );
-	GlobalCommands_insert( "SetGrid1", makeCallbackF( setGridPower<GRIDPOWER_1> ), QKeySequence( "1" ) );
-	GlobalCommands_insert( "SetGrid2", makeCallbackF( setGridPower<GRIDPOWER_2> ), QKeySequence( "2" ) );
-	GlobalCommands_insert( "SetGrid4", makeCallbackF( setGridPower<GRIDPOWER_4> ), QKeySequence( "3" ) );
-	GlobalCommands_insert( "SetGrid8", makeCallbackF( setGridPower<GRIDPOWER_8> ), QKeySequence( "4" ) );
-	GlobalCommands_insert( "SetGrid16", makeCallbackF( setGridPower<GRIDPOWER_16> ), QKeySequence( "5" ) );
-	GlobalCommands_insert( "SetGrid32", makeCallbackF( setGridPower<GRIDPOWER_32> ), QKeySequence( "6" ) );
-	GlobalCommands_insert( "SetGrid64", makeCallbackF( setGridPower<GRIDPOWER_64> ), QKeySequence( "7" ) );
-	GlobalCommands_insert( "SetGrid128", makeCallbackF( setGridPower<GRIDPOWER_128> ), QKeySequence( "8" ) );
-	GlobalCommands_insert( "SetGrid256", makeCallbackF( setGridPower<GRIDPOWER_256> ), QKeySequence( "9" ) );
-	GlobalCommands_insert( "SetGrid512", makeCallbackF( setGridPower<GRIDPOWER_512> ) );
-	GlobalCommands_insert( "SetGrid1024", makeCallbackF( setGridPower<GRIDPOWER_1024> ) );
+	GlobalCommands_insert("SetGrid0.125", makeCallbackF(setGridPower<GRIDPOWER_0125>) );
+	GlobalCommands_insert("SetGrid0.25", makeCallbackF(setGridPower<GRIDPOWER_025>) );
+	GlobalCommands_insert("SetGrid0.5", makeCallbackF(setGridPower<GRIDPOWER_05>) );
+	GlobalCommands_insert("SetGrid1", makeCallbackF(setGridPower<GRIDPOWER_1>), QKeySequence("1") );
+	GlobalCommands_insert("SetGrid2", makeCallbackF(setGridPower<GRIDPOWER_2>), QKeySequence("2") );
+	GlobalCommands_insert("SetGrid4", makeCallbackF(setGridPower<GRIDPOWER_4>), QKeySequence("3") );
+	GlobalCommands_insert("SetGrid8", makeCallbackF(setGridPower<GRIDPOWER_8>), QKeySequence("4") );
+	GlobalCommands_insert("SetGrid16", makeCallbackF(setGridPower<GRIDPOWER_16>), QKeySequence("5") );
+	GlobalCommands_insert("SetGrid32", makeCallbackF(setGridPower<GRIDPOWER_32>), QKeySequence("6") );
+	GlobalCommands_insert("SetGrid64", makeCallbackF(setGridPower<GRIDPOWER_64>), QKeySequence("7") );
+	GlobalCommands_insert("SetGrid128", makeCallbackF(setGridPower<GRIDPOWER_128>), QKeySequence("8") );
+	GlobalCommands_insert("SetGrid256", makeCallbackF(setGridPower<GRIDPOWER_256>), QKeySequence("9") );
+	GlobalCommands_insert("SetGrid512", makeCallbackF(setGridPower<GRIDPOWER_512>) );
+	GlobalCommands_insert("SetGrid1024", makeCallbackF(setGridPower<GRIDPOWER_1024>) );
 }
 
 
-void Grid_constructMenu( QMenu* menu ){
+void Grid_constructMenu(QMenu* menu)
+{
 	g_gridActions = std::array{ // verify arrays size match this way
-		create_menu_item_with_mnemonic( menu, "Grid0.125", "SetGrid0.125" ),
-		create_menu_item_with_mnemonic( menu, "Grid0.25", "SetGrid0.25" ),
-		create_menu_item_with_mnemonic( menu, "Grid0.5", "SetGrid0.5" ),
-		create_menu_item_with_mnemonic( menu, "Grid1", "SetGrid1" ),
-		create_menu_item_with_mnemonic( menu, "Grid2", "SetGrid2" ),
-		create_menu_item_with_mnemonic( menu, "Grid4", "SetGrid4" ),
-		create_menu_item_with_mnemonic( menu, "Grid8", "SetGrid8" ),
-		create_menu_item_with_mnemonic( menu, "Grid16", "SetGrid16" ),
-		create_menu_item_with_mnemonic( menu, "Grid32", "SetGrid32" ),
-		create_menu_item_with_mnemonic( menu, "Grid64", "SetGrid64" ),
-		create_menu_item_with_mnemonic( menu, "Grid128", "SetGrid128" ),
-		create_menu_item_with_mnemonic( menu, "Grid256", "SetGrid256" ),
-		create_menu_item_with_mnemonic( menu, "Grid512", "SetGrid512" ),
-		create_menu_item_with_mnemonic( menu, "Grid1024", "SetGrid1024" )
+		create_menu_item_with_mnemonic(menu, "Grid0.125", "SetGrid0.125"),
+		create_menu_item_with_mnemonic(menu, "Grid0.25", "SetGrid0.25"),
+		create_menu_item_with_mnemonic(menu, "Grid0.5", "SetGrid0.5"),
+		create_menu_item_with_mnemonic(menu, "Grid1", "SetGrid1"),
+		create_menu_item_with_mnemonic(menu, "Grid2", "SetGrid2"),
+		create_menu_item_with_mnemonic(menu, "Grid4", "SetGrid4"),
+		create_menu_item_with_mnemonic(menu, "Grid8", "SetGrid8"),
+		create_menu_item_with_mnemonic(menu, "Grid16", "SetGrid16"),
+		create_menu_item_with_mnemonic(menu, "Grid32", "SetGrid32"),
+		create_menu_item_with_mnemonic(menu, "Grid64", "SetGrid64"),
+		create_menu_item_with_mnemonic(menu, "Grid128", "SetGrid128"),
+		create_menu_item_with_mnemonic(menu, "Grid256", "SetGrid256"),
+		create_menu_item_with_mnemonic(menu, "Grid512", "SetGrid512"),
+		create_menu_item_with_mnemonic(menu, "Grid1024", "SetGrid1024")
 	};
 	// make them radio
-	auto *group = new QActionGroup( menu );
-	for( auto *action : g_gridActions ){
-		action->setCheckable( true );
-		action->setActionGroup( group );
+	auto *group = new QActionGroup(menu);
+	for ( auto *action : g_gridActions )
+	{
+		action->setCheckable(true);
+		action->setActionGroup(group);
 	}
 	// activate current
-	gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
+	gridActions_setChecked(static_cast<GridPower>( g_grid_power ) );
 }
 
-void Grid_registerShortcuts(){
+void Grid_registerShortcuts()
+{
 //	command_connect_accelerator( "ToggleGrid" );
-	command_connect_accelerator( "GridDown" );
-	command_connect_accelerator( "GridUp" );
-	command_connect_accelerator( "ToggleGridSnap" );
+	command_connect_accelerator("GridDown");
+	command_connect_accelerator("GridUp");
+	command_connect_accelerator("ToggleGridSnap");
 }
 
-void Grid_constructPreferences( PreferencesPage& page ){
+void Grid_constructPreferences(PreferencesPage& page)
+{
 	page.appendCombo(
-	    "Default grid spacing",
-	    g_grid_default,
-	    StringArrayRange( g_gridnames )
-	);
+		"Default grid spacing",
+		g_grid_default,
+		StringArrayRange(g_gridnames)
+		);
 	{
 		const char* coords[] = { "4096", "8192", "16384", "32768", "65536" };
 
 		page.appendCombo(
-		    "Max grid coordinate",
-		    StringArrayRange( coords ),
-		    IntImportCallback( maxGridCoordPowerImportCaller() ),
-		    IntExportCallback( maxGridCoordPowerExportCaller() )
-		);
+			"Max grid coordinate",
+			StringArrayRange(coords),
+			IntImportCallback(maxGridCoordPowerImportCaller() ),
+			IntExportCallback(maxGridCoordPowerExportCaller() )
+			);
 	}
 }
-void Grid_constructPage( PreferenceGroup& group ){
-	PreferencesPage page( group.createPage( "Grid", "Grid Settings" ) );
-	Grid_constructPreferences( page );
+void Grid_constructPage(PreferenceGroup& group)
+{
+	PreferencesPage page(group.createPage("Grid", "Grid Settings") );
+	Grid_constructPreferences(page);
 }
-void Grid_registerPreferencesPage(){
-	PreferencesDialog_addSettingsPage( makeCallbackF( Grid_constructPage ) );
+void Grid_registerPreferencesPage()
+{
+	PreferencesDialog_addSettingsPage(makeCallbackF(Grid_constructPage) );
 }
 
-void Grid_construct(){
+void Grid_construct()
+{
 	Grid_registerPreferencesPage();
 
-	g_grid_default = GridDefault_forGridPower( GRIDPOWER_16 );
+	g_grid_default = GridDefault_forGridPower(GRIDPOWER_16);
 
-	GlobalPreferenceSystem().registerPreference( "GridDefault", IntImportStringCaller( g_grid_default ), IntExportStringCaller( g_grid_default ) );
+	GlobalPreferenceSystem().registerPreference("GridDefault", IntImportStringCaller(g_grid_default), IntExportStringCaller(g_grid_default) );
 
-	g_grid_power = GridPower_forGridDefault( g_grid_default );
-	g_gridsize = GridSize_forGridPower( g_grid_power );
+	g_grid_power = GridPower_forGridDefault(g_grid_default);
+	g_gridsize = GridSize_forGridPower(g_grid_power);
 
-	GlobalPreferenceSystem().registerPreference( "GridMaxCoordPower", IntImportStringCaller( g_maxGridCoordPower ), IntExportStringCaller( g_maxGridCoordPower ) );
-	maxGridCoordPowerImport( g_maxGridCoordPower ); // call manually to also work, when no preference was loaded (1st start)
+	GlobalPreferenceSystem().registerPreference("GridMaxCoordPower", IntImportStringCaller(g_maxGridCoordPower), IntExportStringCaller(g_maxGridCoordPower) );
+	maxGridCoordPowerImport(g_maxGridCoordPower);   // call manually to also work, when no preference was loaded (1st start)
 }
 
-void Grid_destroy(){
+void Grid_destroy()
+{
 }

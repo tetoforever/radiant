@@ -29,15 +29,17 @@ class ScriptLibraryAPI
 	_QERScripLibTable m_scriptlibrary;
 public:
 	typedef _QERScripLibTable Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	ScriptLibraryAPI(){
+	ScriptLibraryAPI()
+	{
 		m_scriptlibrary.m_pfnNewScriptTokeniser = &NewScriptTokeniser;
 		m_scriptlibrary.m_pfnNewMapTokeniser = &NewMapTokeniser;
 		m_scriptlibrary.m_pfnNewSimpleTokeniser = &NewSimpleTokeniser;
 		m_scriptlibrary.m_pfnNewSimpleTokenWriter = &NewSimpleTokenWriter;
 	}
-	_QERScripLibTable* getTable(){
+	_QERScripLibTable* getTable()
+	{
 		return &m_scriptlibrary;
 	}
 };
@@ -47,4 +49,4 @@ public:
 
 typedef SingletonModule<ScriptLibraryAPI> ScriptLibraryModule;
 typedef Static<ScriptLibraryModule> StaticScriptLibraryModule;
-StaticRegisterModule staticRegisterScriptLibrary( StaticScriptLibraryModule::instance() );
+StaticRegisterModule staticRegisterScriptLibrary(StaticScriptLibraryModule::instance() );

@@ -22,4 +22,4 @@
 #pragma once
 
 class Image;
-Image* QERApp_LoadImage( void* environment, const char* name );
+Image* QERApp_LoadImage(void* environment, const char* name);

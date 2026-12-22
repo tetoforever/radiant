@@ -40,50 +40,52 @@
 #endif
 
 
-bool DoesFileExist( const char* name, std::size_t& size ){
-	if ( file_exists( name ) ) {
-		size += file_size( name );
+bool DoesFileExist(const char* name, std::size_t& size)
+{
+	if ( file_exists(name) )
+	{
+		size += file_size(name);
 		return true;
 	}
 	return false;
 }
 
-void Map_Snapshot(){
+void Map_Snapshot()
+{
 	// we need to do the following
 	// 1. make sure the snapshot directory exists (create it if it doesn't)
 	// 2. find out what the lastest save is based on number
 	// 3. inc that and save the map
-	const char* mapname = Map_Name( g_map );
-	const auto snapshotsDir = StringStream( PathFilenameless( mapname ), "snapshots" );
+	const char* mapname = Map_Name(g_map);
+	const auto snapshotsDir = StringStream(PathFilenameless(mapname), "snapshots");
 
-	if ( file_exists( snapshotsDir ) || Q_mkdir( snapshotsDir ) ) {
+	if ( file_exists(snapshotsDir) || Q_mkdir(snapshotsDir) )
+	{
 		std::size_t lSize = 0;
-		const auto strNewPath = StringStream( snapshotsDir, '/', path_get_filename_start( mapname ) );
-		const char* ext = path_get_filename_base_end( strNewPath );
+		const auto strNewPath = StringStream(snapshotsDir, '/', path_get_filename_start(mapname) );
+		const char* ext = path_get_filename_base_end(strNewPath);
 
-		StringOutputStream snapshotFilename( 256 );
+		StringOutputStream snapshotFilename(256);
 		for ( int nCount = 0; ; ++nCount )
 		{
 			// The original map's filename is "<path>/<name>.<ext>"
 			// The snapshot's filename will be "<path>/snapshots/<name>.<count>.<ext>"
-			snapshotFilename( StringRange( strNewPath.c_str(), ext ), '.', nCount, ext );
+			snapshotFilename(StringRange(strNewPath.c_str(), ext), '.', nCount, ext);
 
-			if ( !DoesFileExist( snapshotFilename, lSize ) ) {
+			if ( !DoesFileExist(snapshotFilename, lSize) )
 				break;
-			}
 		}
 
 		// save in the next available slot
-		Map_SaveFile( snapshotFilename );
+		Map_SaveFile(snapshotFilename);
 
-		if ( lSize > 50 * 1024 * 1024 ) { // total size of saves > 50 mb
+		if ( lSize > 50 * 1024 * 1024 )   // total size of saves > 50 mb
 			globalOutputStream() << "The snapshot files in " << snapshotsDir << " total more than 50 megabytes. You might consider cleaning up.";
-		}
 	}
 	else
 	{
-		const auto strMsg = StringStream( "Snapshot save failed.. unabled to create directory\n", snapshotsDir );
-		qt_MessageBox( MainFrame_getWindow(), strMsg );
+		const auto strMsg = StringStream("Snapshot save failed.. unabled to create directory\n", snapshotsDir);
+		qt_MessageBox(MainFrame_getWindow(), strMsg);
 	}
 }
 /*
@@ -101,57 +103,60 @@ bool g_SnapShots_Enabled = false;
 
 namespace
 {
-time_t s_start = 0;
-std::size_t s_changes = 0;
+	time_t s_start = 0;
+	std::size_t s_changes = 0;
 }
 
-void AutoSave_clear(){
+void AutoSave_clear()
+{
 	s_changes = 0;
 }
 
-scene::Node& Map_Node(){
+scene::Node& Map_Node()
+{
 	return GlobalSceneGraph().root();
 }
 
-void QE_CheckAutoSave(){
-	if ( !Map_Valid( g_map ) || !ScreenUpdates_Enabled() ) {
+void QE_CheckAutoSave()
+{
+	if ( !Map_Valid(g_map) || !ScreenUpdates_Enabled() )
 		return;
-	}
 
 	time_t now;
-	time( &now );
+	time(&now);
 
-	if ( s_start == 0 || s_changes == Node_getMapFile( Map_Node() )->changes() ) {
+	if ( s_start == 0 || s_changes == Node_getMapFile(Map_Node() )->changes() )
 		s_start = now;
-	}
 
-	if ( ( now - s_start ) > ( 60 * m_AutoSave_Frequency ) ) {
+	if ( ( now - s_start ) > ( 60 * m_AutoSave_Frequency ) )
+	{
 		s_start = now;
-		s_changes = Node_getMapFile( Map_Node() )->changes();
+		s_changes = Node_getMapFile(Map_Node() )->changes();
 
-		if ( g_AutoSave_Enabled ) {
+		if ( g_AutoSave_Enabled )
+		{
 			const char* strMsg = g_SnapShots_Enabled ? "Autosaving snapshot..." : "Autosaving...";
 			globalOutputStream() << strMsg << '\n';
 			//Sys_Status( strMsg );
 
 			// only snapshot if not working on a default map
-			if ( g_SnapShots_Enabled && !Map_Unnamed( g_map ) ) {
+			if ( g_SnapShots_Enabled && !Map_Unnamed(g_map) )
 				Map_Snapshot();
-			}
 			else
 			{
-				if ( Map_Unnamed( g_map ) ) {
-					auto autosave = StringStream( g_qeglobals.m_userGamePath, "maps/" );
-					Q_mkdir( autosave );
+				if ( Map_Unnamed(g_map) )
+				{
+					auto autosave = StringStream(g_qeglobals.m_userGamePath, "maps/");
+					Q_mkdir(autosave);
 					autosave << "autosave.map";
-					Map_SaveFile( autosave );
+					Map_SaveFile(autosave);
 				}
 				else
 				{
-					const char* name = Map_Name( g_map );
-					const char* extension = path_get_filename_base_end( name );
-					const auto autosave = StringStream( StringRange( name, extension ), ".autosave", extension );
-					Map_SaveFile( autosave );
+					const char* name = Map_Name(g_map);
+					const char* extension = path_get_filename_base_end(name);
+					const auto autosave = StringStream(StringRange(name, extension), ".autosave", extension);
+					Map_SaveFile(autosave);
 				}
 			}
 		}
@@ -163,31 +168,36 @@ void QE_CheckAutoSave(){
 	}
 }
 
-void Autosave_constructPreferences( PreferencesPage& page ){
-	QCheckBox* autosave_enabled = page.appendCheckBox( "", "Enable Autosave", g_AutoSave_Enabled );
-	QWidget* autosave_frequency = page.appendSpinner( "Autosave Frequency (minutes)", m_AutoSave_Frequency, 1, 60 );
-	Widget_connectToggleDependency( autosave_frequency, autosave_enabled );
-	page.appendCheckBox( "", "Save Snapshots", g_SnapShots_Enabled );
+void Autosave_constructPreferences(PreferencesPage& page)
+{
+	QCheckBox* autosave_enabled = page.appendCheckBox("", "Enable Autosave", g_AutoSave_Enabled);
+	QWidget* autosave_frequency = page.appendSpinner("Autosave Frequency (minutes)", m_AutoSave_Frequency, 1, 60);
+	Widget_connectToggleDependency(autosave_frequency, autosave_enabled);
+	page.appendCheckBox("", "Save Snapshots", g_SnapShots_Enabled);
 }
-void Autosave_constructPage( PreferenceGroup& group ){
-	PreferencesPage page( group.createPage( "Autosave", "Autosave Preferences" ) );
-	Autosave_constructPreferences( page );
+void Autosave_constructPage(PreferenceGroup& group)
+{
+	PreferencesPage page(group.createPage("Autosave", "Autosave Preferences") );
+	Autosave_constructPreferences(page);
 }
-void Autosave_registerPreferencesPage(){
-	PreferencesDialog_addSettingsPage( makeCallbackF( Autosave_constructPage ) );
+void Autosave_registerPreferencesPage()
+{
+	PreferencesDialog_addSettingsPage(makeCallbackF(Autosave_constructPage) );
 }
 
 
 #include "preferencesystem.h"
 #include "stringio.h"
 
-void Autosave_Construct(){
-	GlobalPreferenceSystem().registerPreference( "Autosave", BoolImportStringCaller( g_AutoSave_Enabled ), BoolExportStringCaller( g_AutoSave_Enabled ) );
-	GlobalPreferenceSystem().registerPreference( "AutosaveMinutes", IntImportStringCaller( m_AutoSave_Frequency ), IntExportStringCaller( m_AutoSave_Frequency ) );
-	GlobalPreferenceSystem().registerPreference( "Snapshots", BoolImportStringCaller( g_SnapShots_Enabled ), BoolExportStringCaller( g_SnapShots_Enabled ) );
+void Autosave_Construct()
+{
+	GlobalPreferenceSystem().registerPreference("Autosave", BoolImportStringCaller(g_AutoSave_Enabled), BoolExportStringCaller(g_AutoSave_Enabled) );
+	GlobalPreferenceSystem().registerPreference("AutosaveMinutes", IntImportStringCaller(m_AutoSave_Frequency), IntExportStringCaller(m_AutoSave_Frequency) );
+	GlobalPreferenceSystem().registerPreference("Snapshots", BoolImportStringCaller(g_SnapShots_Enabled), BoolExportStringCaller(g_SnapShots_Enabled) );
 
 	Autosave_registerPreferencesPage();
 }
 
-void Autosave_Destroy(){
+void Autosave_Destroy()
+{
 }

@@ -23,6 +23,6 @@
 
 #include "math/vectorfwd.h"
 
-void SetWorldspawnColour( const Vector3& colour );
+void SetWorldspawnColour(const Vector3& colour);
 void Colors_registerCommands();
-void create_colours_menu( class QMenu *menu );
+void create_colours_menu(class QMenu *menu);

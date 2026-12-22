@@ -28,29 +28,33 @@ class ClipperPoints
 public:
 	DoubleVector3 _points[3];
 	std::size_t _count;
-	ClipperPoints( const DoubleVector3& p0, const DoubleVector3& p1, const DoubleVector3& p2, std::size_t count ){
+	ClipperPoints(const DoubleVector3& p0, const DoubleVector3& p1, const DoubleVector3& p2, std::size_t count)
+	{
 		_points[0] = p0;
 		_points[1] = p1;
 		_points[2] = p2;
 		_count = count;
 	}
-	ClipperPoints() : _count( 0 ){
-		_points[0] = _points[1] = _points[2] = DoubleVector3( 0, 0, 0 );
+	ClipperPoints() : _count(0)
+	{
+		_points[0] = _points[1] = _points[2] = DoubleVector3(0, 0, 0);
 	}
-	const DoubleVector3& operator[]( std::size_t i ) const {
+	const DoubleVector3& operator[](std::size_t i) const
+	{
 		return _points[i];
 	}
-	DoubleVector3& operator[]( std::size_t i ){
+	DoubleVector3& operator[](std::size_t i)
+	{
 		return _points[i];
 	}
 };
 
 
-void Clipper_setPlanePoints( const ClipperPoints& points );
+void Clipper_setPlanePoints(const ClipperPoints& points);
 const ClipperPoints& Clipper_getPlanePoints();
 void Clipper_Construct();
 void Clipper_Destroy();
-void Clipper_modeChanged( bool isClipper );
+void Clipper_modeChanged(bool isClipper);
 bool Clipper_get2pointsIn2d();
 void ClipperModeQuick();
 void Clipper_tryDoubleclick();

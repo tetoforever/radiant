@@ -40,12 +40,12 @@
 
 namespace
 {
-typedef std::map<const char*, EntityClass*, RawStringLessNoCase> EntityClasses;
-EntityClasses g_entityClasses;
-EntityClass   *eclass_bad = 0;
+	typedef std::map<const char*, EntityClass*, RawStringLessNoCase> EntityClasses;
+	EntityClasses g_entityClasses;
+	EntityClass   *eclass_bad = 0;
 //char eclass_directory[1024];
-typedef std::map<CopiedString, ListAttributeType> ListAttributeTypes;
-ListAttributeTypes g_listTypes;
+	typedef std::map<CopiedString, ListAttributeType> ListAttributeTypes;
+	ListAttributeTypes g_listTypes;
 }
 
 EClassModules& EntityClassManager_getEClassModules();
@@ -54,57 +54,59 @@ EClassModules& EntityClassManager_getEClassModules();
    implementation of the EClass manager API
  */
 
-void CleanEntityList( EntityClasses& entityClasses ){
+void CleanEntityList(EntityClasses& entityClasses)
+{
 	for ( auto [ name, eclass ] : entityClasses )
-	{
-		eclass->free( eclass );
-	}
+		eclass->free(eclass);
 	entityClasses.clear();
 }
 
-void Eclass_Clear(){
-	CleanEntityList( g_entityClasses );
+void Eclass_Clear()
+{
+	CleanEntityList(g_entityClasses);
 	g_listTypes.clear();
 }
 
-EntityClass* EClass_InsertSortedList( EntityClasses& entityClasses, EntityClass *entityClass ){
-	auto [ it, inserted ] = entityClasses.insert( EntityClasses::value_type( entityClass->name(), entityClass ) );
-	if ( !inserted ) {
-		entityClass->free( entityClass );
-	}
+EntityClass* EClass_InsertSortedList(EntityClasses& entityClasses, EntityClass *entityClass)
+{
+	auto [ it, inserted ] = entityClasses.insert(EntityClasses::value_type(entityClass->name(), entityClass) );
+	if ( !inserted )
+		entityClass->free(entityClass);
 	return it->second;
 }
 
-EntityClass* Eclass_InsertAlphabetized( EntityClass *e ){
-	return EClass_InsertSortedList( g_entityClasses, e );
+EntityClass* Eclass_InsertAlphabetized(EntityClass *e)
+{
+	return EClass_InsertSortedList(g_entityClasses, e);
 }
 
-void Eclass_forEach( EntityClassVisitor& visitor ){
+void Eclass_forEach(EntityClassVisitor& visitor)
+{
 	for ( auto [ name, eclass ] : g_entityClasses )
-	{
-		visitor.visit( eclass );
-	}
+		visitor.visit(eclass);
 }
 
 
 class RadiantEclassCollector : public EntityClassCollector
 {
 public:
-	void insert( EntityClass* eclass ) override {
-		Eclass_InsertAlphabetized( eclass );
+	void insert(EntityClass* eclass) override
+	{
+		Eclass_InsertAlphabetized(eclass);
 	}
-	void insert( const char* name, const ListAttributeType& list ) override {
-		g_listTypes.insert( ListAttributeTypes::value_type( name, list ) );
+	void insert(const char* name, const ListAttributeType& list) override
+	{
+		g_listTypes.insert(ListAttributeTypes::value_type(name, list) );
 	}
 };
 
 RadiantEclassCollector g_collector;
 
-const ListAttributeType* EntityClass_findListType( const char* name ){
-	ListAttributeTypes::iterator i = g_listTypes.find( name );
-	if ( i != g_listTypes.end() ) {
+const ListAttributeType* EntityClass_findListType(const char* name)
+{
+	ListAttributeTypes::iterator i = g_listTypes.find(name);
+	if ( i != g_listTypes.end() )
 		return &( *i ).second;
-	}
 	return 0;
 }
 
@@ -117,15 +119,14 @@ public:
 	const char* sp_ignore_prefix;
 
 	EntityClassFilterMode() :
-		filter_mp_sp( !string_empty( g_pGameDescription->getKeyValue( "eclass_filter_gamemode" ) ) ),
-		mp_ignore_prefix( g_pGameDescription->getKeyValue( "eclass_sp_prefix" ) ),
-		sp_ignore_prefix( g_pGameDescription->getKeyValue( "eclass_mp_prefix" ) ){
-		if ( string_empty( mp_ignore_prefix ) ) {
+		filter_mp_sp(!string_empty(g_pGameDescription->getKeyValue("eclass_filter_gamemode") ) ),
+		mp_ignore_prefix(g_pGameDescription->getKeyValue("eclass_sp_prefix") ),
+		sp_ignore_prefix(g_pGameDescription->getKeyValue("eclass_mp_prefix") )
+	{
+		if ( string_empty(mp_ignore_prefix) )
 			mp_ignore_prefix = "sp_";
-		}
-		if ( string_empty( sp_ignore_prefix ) ) {
+		if ( string_empty(sp_ignore_prefix) )
 			sp_ignore_prefix = "mp_";
-		}
 	}
 };
 
@@ -134,45 +135,50 @@ class EntityClassesLoadFile
 	const EntityClassScanner& scanner;
 	const char* m_directory;
 public:
-	EntityClassesLoadFile( const EntityClassScanner& scanner, const char* directory ) : scanner( scanner ), m_directory( directory ){
+	EntityClassesLoadFile(const EntityClassScanner& scanner, const char* directory) : scanner(scanner), m_directory(directory)
+	{
 	}
-	void operator()( const char* name ) const {
+	void operator()(const char* name) const
+	{
 		EntityClassFilterMode filterMode;
 
-		if ( filterMode.filter_mp_sp ) {
-			if ( string_empty( GlobalRadiant().getGameMode() ) || string_equal( GlobalRadiant().getGameMode(), "sp" ) ) {
-				if ( string_equal_n( name, filterMode.sp_ignore_prefix, strlen( filterMode.sp_ignore_prefix ) ) ) {
-					globalOutputStream() << "Ignoring " << SingleQuoted( name ) << '\n';
+		if ( filterMode.filter_mp_sp )
+		{
+			if ( string_empty(GlobalRadiant().getGameMode() ) || string_equal(GlobalRadiant().getGameMode(), "sp") )
+			{
+				if ( string_equal_n(name, filterMode.sp_ignore_prefix, strlen(filterMode.sp_ignore_prefix) ) )
+				{
+					globalOutputStream() << "Ignoring " << SingleQuoted(name) << '\n';
 					return;
 				}
 			}
-			else
+			else if ( string_equal_n(name, filterMode.mp_ignore_prefix, strlen(filterMode.mp_ignore_prefix) ) )
 			{
-				if ( string_equal_n( name, filterMode.mp_ignore_prefix, strlen( filterMode.mp_ignore_prefix ) ) ) {
-					globalOutputStream() << "Ignoring " << SingleQuoted( name ) << '\n';
-					return;
-				}
+				globalOutputStream() << "Ignoring " << SingleQuoted(name) << '\n';
+				return;
 			}
 		}
 
-		scanner.scanFile( g_collector, StringStream( m_directory, name ) );
+		scanner.scanFile(g_collector, StringStream(m_directory, name) );
 	}
 };
 
 struct PathLess
 {
-	bool operator()( const CopiedString& path, const CopiedString& other ) const {
-		return path_less( path.c_str(), other.c_str() );
+	bool operator()(const CopiedString& path, const CopiedString& other) const
+	{
+		return path_less(path.c_str(), other.c_str() );
 	}
 };
 
 typedef std::map<CopiedString, const char*, PathLess> Paths;
 
-void EntityClassQuake3_constructDirectory( const char* directory, const char* extension, Paths& paths ){
-	globalOutputStream() << "EntityClass: searching " << Quoted( directory ) << " for *." << extension << '\n';
-	Directory_forEach( directory, matchFileExtension( extension, [&]( const char *name ){
-		paths.insert( Paths::value_type( name, directory ) );
-	}));
+void EntityClassQuake3_constructDirectory(const char* directory, const char* extension, Paths& paths)
+{
+	globalOutputStream() << "EntityClass: searching " << Quoted(directory) << " for *." << extension << '\n';
+	Directory_forEach(directory, matchFileExtension(extension, [&]( const char *name ){
+		paths.insert(Paths::value_type(name, directory) );
+	}) );
 }
 
 
@@ -181,52 +187,51 @@ void EntityClassQuake3_constructDirectory( const char* directory, const char* ex
    all base & mod files of the same type are alpha sorted together
    equal file name in mod is ignored
    equal eclass name inserted later is ignored
-*/
-void EntityClassQuake3_Construct(){
-	const auto baseDirectory = StringStream( GlobalRadiant().getGameToolsPath(), GlobalRadiant().getRequiredGameDescriptionKeyValue( "basegame" ), '/' );
-	const auto gameDirectory = StringStream( GlobalRadiant().getGameToolsPath(), GlobalRadiant().getGameName(), '/' );
+ */
+void EntityClassQuake3_Construct()
+{
+	const auto baseDirectory = StringStream(GlobalRadiant().getGameToolsPath(), GlobalRadiant().getRequiredGameDescriptionKeyValue("basegame"), '/');
+	const auto gameDirectory = StringStream(GlobalRadiant().getGameToolsPath(), GlobalRadiant().getGameName(), '/');
 
 	class LoadEntityDefinitionsVisitor : public EClassModules::Visitor
 	{
 		const char* baseDirectory;
 		const char* gameDirectory;
-	public:
-		LoadEntityDefinitionsVisitor( const char* baseDirectory, const char* gameDirectory )
-			: baseDirectory( baseDirectory ), gameDirectory( gameDirectory ){
+public:
+		LoadEntityDefinitionsVisitor(const char* baseDirectory, const char* gameDirectory)
+			: baseDirectory(baseDirectory), gameDirectory(gameDirectory)
+		{
 		}
-		void visit( const char* name, const EntityClassScanner& table ) const override {
+		void visit(const char* name, const EntityClassScanner& table) const override
+		{
 			Paths paths;
-			EntityClassQuake3_constructDirectory( baseDirectory, table.getExtension(), paths );
-			if ( !string_equal( baseDirectory, gameDirectory ) ) {
-				EntityClassQuake3_constructDirectory( gameDirectory, table.getExtension(), paths );
-			}
+			EntityClassQuake3_constructDirectory(baseDirectory, table.getExtension(), paths);
+			if ( !string_equal(baseDirectory, gameDirectory) )
+				EntityClassQuake3_constructDirectory(gameDirectory, table.getExtension(), paths);
 
 			for ( const auto& [ name, path ] : paths )
-			{
-				EntityClassesLoadFile( table, path ) ( name.c_str() );
-			}
+				EntityClassesLoadFile(table, path) (name.c_str() );
 
-			table.finalize( g_collector );
+			table.finalize(g_collector);
 		}
 	};
 
-	EntityClassManager_getEClassModules().foreachModule( LoadEntityDefinitionsVisitor( baseDirectory, gameDirectory ) );
+	EntityClassManager_getEClassModules().foreachModule(LoadEntityDefinitionsVisitor(baseDirectory, gameDirectory) );
 }
 
-EntityClass *Eclass_ForName( const char *name, bool has_brushes ){
-	ASSERT_NOTNULL( name );
+EntityClass *Eclass_ForName(const char *name, bool has_brushes)
+{
+	ASSERT_NOTNULL(name);
 
-	if ( string_empty( name ) ) {
+	if ( string_empty(name) )
 		return eclass_bad;
-	}
 
-	EntityClasses::iterator i = g_entityClasses.find( name );
-	if ( i != g_entityClasses.end() && string_equal( ( *i ).first, name ) ) {
+	EntityClasses::iterator i = g_entityClasses.find(name);
+	if ( i != g_entityClasses.end() && string_equal( ( *i ).first, name) )
 		return ( *i ).second;
-	}
 
-	EntityClass* e = EntityClass_Create_Default( name, has_brushes );
-	return Eclass_InsertAlphabetized( e );
+	EntityClass* e = EntityClass_Create_Default(name, has_brushes);
+	return Eclass_InsertAlphabetized(e);
 }
 
 class EntityClassQuake3 : public ModuleObserver
@@ -234,57 +239,70 @@ class EntityClassQuake3 : public ModuleObserver
 	std::size_t m_unrealised;
 	ModuleObservers m_observers;
 public:
-	EntityClassQuake3() : m_unrealised( 4 ){
+	EntityClassQuake3() : m_unrealised(4)
+	{
 	}
-	void realise() override{
-		if ( --m_unrealised == 0 ) {
+	void realise() override
+	{
+		if ( --m_unrealised == 0 )
+		{
 			//globalOutputStream() << "Entity Classes: realise\n";
 			EntityClassQuake3_Construct();
 			m_observers.realise();
 		}
 	}
-	void unrealise() override{
-		if ( ++m_unrealised == 1 ) {
+	void unrealise() override
+	{
+		if ( ++m_unrealised == 1 )
+		{
 			m_observers.unrealise();
 			//globalOutputStream() << "Entity Classes: unrealise\n";
 			Eclass_Clear();
 		}
 	}
-	void attach( ModuleObserver& observer ){
-		m_observers.attach( observer );
+	void attach(ModuleObserver& observer)
+	{
+		m_observers.attach(observer);
 	}
-	void detach( ModuleObserver& observer ){
-		m_observers.detach( observer );
+	void detach(ModuleObserver& observer)
+	{
+		m_observers.detach(observer);
 	}
 };
 
 EntityClassQuake3 g_EntityClassQuake3;
 
-void EntityClass_attach( ModuleObserver& observer ){
-	g_EntityClassQuake3.attach( observer );
+void EntityClass_attach(ModuleObserver& observer)
+{
+	g_EntityClassQuake3.attach(observer);
 }
-void EntityClass_detach( ModuleObserver& observer ){
-	g_EntityClassQuake3.detach( observer );
+void EntityClass_detach(ModuleObserver& observer)
+{
+	g_EntityClassQuake3.detach(observer);
 }
 
-void EntityClass_realise(){
+void EntityClass_realise()
+{
 	g_EntityClassQuake3.realise();
 }
-void EntityClass_unrealise(){
+void EntityClass_unrealise()
+{
 	g_EntityClassQuake3.unrealise();
 }
 
-void EntityClassQuake3_construct(){
+void EntityClassQuake3_construct()
+{
 	// start by creating the default unknown eclass
-	eclass_bad = EClass_Create( "UNKNOWN_CLASS", Vector3( 0.0f, 0.5f, 0.0f ), "" );
+	eclass_bad = EClass_Create("UNKNOWN_CLASS", Vector3(0.0f, 0.5f, 0.0f), "");
 
 	EntityClass_realise();
 }
 
-void EntityClassQuake3_destroy(){
+void EntityClassQuake3_destroy()
+{
 	EntityClass_unrealise();
 
-	eclass_bad->free( eclass_bad );
+	eclass_bad->free(eclass_bad);
 }
 
 #include "modulesystem/modulesmap.h"
@@ -297,9 +315,11 @@ class EntityClassQuake3Dependencies :
 	EClassModulesRef m_eclass_modules;
 public:
 	EntityClassQuake3Dependencies() :
-		m_eclass_modules( GlobalRadiant().getRequiredGameDescriptionKeyValue( "entityclasstype" ) ){
+		m_eclass_modules(GlobalRadiant().getRequiredGameDescriptionKeyValue("entityclasstype") )
+	{
 	}
-	EClassModules& getEClassModules(){
+	EClassModules& getEClassModules()
+	{
 		return m_eclass_modules.get();
 	}
 };
@@ -309,9 +329,10 @@ class EclassManagerAPI
 	EntityClassManager m_eclassmanager;
 public:
 	typedef EntityClassManager Type;
-	STRING_CONSTANT( Name, "quake3" );
+	STRING_CONSTANT(Name, "quake3");
 
-	EclassManagerAPI(){
+	EclassManagerAPI()
+	{
 		EntityClassQuake3_construct();
 
 		m_eclassmanager.findOrInsert = &Eclass_ForName;
@@ -322,18 +343,20 @@ public:
 		m_eclassmanager.realise = &EntityClass_realise;
 		m_eclassmanager.unrealise = &EntityClass_unrealise;
 
-		GlobalRadiant().attachGameToolsPathObserver( g_EntityClassQuake3 );
-		GlobalRadiant().attachGameModeObserver( g_EntityClassQuake3 );
-		GlobalRadiant().attachGameNameObserver( g_EntityClassQuake3 );
+		GlobalRadiant().attachGameToolsPathObserver(g_EntityClassQuake3);
+		GlobalRadiant().attachGameModeObserver(g_EntityClassQuake3);
+		GlobalRadiant().attachGameNameObserver(g_EntityClassQuake3);
 	}
-	~EclassManagerAPI(){
-		GlobalRadiant().detachGameNameObserver( g_EntityClassQuake3 );
-		GlobalRadiant().detachGameModeObserver( g_EntityClassQuake3 );
-		GlobalRadiant().detachGameToolsPathObserver( g_EntityClassQuake3 );
+	~EclassManagerAPI()
+	{
+		GlobalRadiant().detachGameNameObserver(g_EntityClassQuake3);
+		GlobalRadiant().detachGameModeObserver(g_EntityClassQuake3);
+		GlobalRadiant().detachGameToolsPathObserver(g_EntityClassQuake3);
 
 		EntityClassQuake3_destroy();
 	}
-	EntityClassManager* getTable(){
+	EntityClassManager* getTable()
+	{
 		return &m_eclassmanager;
 	}
 };
@@ -343,8 +366,9 @@ public:
 
 typedef SingletonModule<EclassManagerAPI, EntityClassQuake3Dependencies> EclassManagerModule;
 typedef Static<EclassManagerModule> StaticEclassManagerModule;
-StaticRegisterModule staticRegisterEclassManager( StaticEclassManagerModule::instance() );
+StaticRegisterModule staticRegisterEclassManager(StaticEclassManagerModule::instance() );
 
-EClassModules& EntityClassManager_getEClassModules(){
+EClassModules& EntityClassManager_getEClassModules()
+{
 	return StaticEclassManagerModule::instance().getDependencies().getEClassModules();
 }

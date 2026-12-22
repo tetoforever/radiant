@@ -26,10 +26,10 @@ void CSG_registerCommands();
 
 namespace scene
 {
-class Graph;
+	class Graph;
 }
 
 class ClipperPoints;
 
-void Scene_BrushSetClipPlane( scene::Graph& graph, const ClipperPoints& points, bool flip );
-void Scene_BrushSplitByPlane( scene::Graph& graph, const ClipperPoints& points, bool flip, bool caulk, bool split );
+void Scene_BrushSetClipPlane(scene::Graph& graph, const ClipperPoints& points, bool flip);
+void Scene_BrushSplitByPlane(scene::Graph& graph, const ClipperPoints& points, bool flip, bool caulk, bool split);

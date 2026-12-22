@@ -91,45 +91,54 @@ private:
 
 public:
 
-	void SetStatusText( int status_n, const char* status );
+	void SetStatusText(int status_n, const char* status);
 	void UpdateStatusText();
 	void RedrawStatusText();
-	typedef MemberCaller<MainFrame, void(), &MainFrame::RedrawStatusText> RedrawStatusTextCaller;
+	typedef MemberCaller<MainFrame, void ( ), &MainFrame::RedrawStatusText> RedrawStatusTextCaller;
 
 	void SetGridStatus();
-	typedef MemberCaller<MainFrame, void(), &MainFrame::SetGridStatus> SetGridStatusCaller;
+	typedef MemberCaller<MainFrame, void ( ), &MainFrame::SetGridStatus> SetGridStatusCaller;
 
-	void SetActiveXY( XYWnd* p );
-	XYWnd* ActiveXY(){
+	void SetActiveXY(XYWnd* p);
+	XYWnd* ActiveXY()
+	{
 		return m_pActiveXY;
 	}
-	XYWnd* GetXYWnd(){
+	XYWnd* GetXYWnd()
+	{
 		return m_pXYWnd;
 	}
-	XYWnd* GetXZWnd(){
+	XYWnd* GetXZWnd()
+	{
 		return m_pXZWnd;
 	}
-	XYWnd* GetYZWnd(){
+	XYWnd* GetYZWnd()
+	{
 		return m_pYZWnd;
 	}
-	ZWnd* GetZWnd(){
+	ZWnd* GetZWnd()
+	{
 		return m_pZWnd;
 	}
-	CamWnd* GetCamWnd(){
+	CamWnd* GetCamWnd()
+	{
 		return m_pCamWnd;
 	}
 
 	template<typename Functor>
-	void forEachXYWnd( const Functor& functor ){
-		for( XYWnd* xywnd : { GetXYWnd(), GetXZWnd(), GetYZWnd() } )
-			if( xywnd )
-				functor( xywnd );
+	void forEachXYWnd(const Functor& functor)
+	{
+		for ( XYWnd* xywnd : { GetXYWnd(), GetXZWnd(), GetYZWnd() } )
+			if ( xywnd )
+				functor(xywnd);
 	}
 
-	EViewStyle CurrentStyle(){
+	EViewStyle CurrentStyle()
+	{
 		return m_nCurrentStyle;
 	}
-	bool FloatingGroupDialog(){
+	bool FloatingGroupDialog()
+	{
 		return CurrentStyle() == eFloating || CurrentStyle() == eSplit;
 	}
 };
@@ -145,10 +154,10 @@ typedef LatchedValue<bool> LatchedBool;
 extern LatchedBool g_Layout_enableDetachableMenus;
 
 
-void Sys_Status( const char* status );
+void Sys_Status(const char* status);
 
 
-void ScreenUpdates_Disable( const char* message, const char* title );
+void ScreenUpdates_Disable(const char* message, const char* title);
 void ScreenUpdates_Enable();
 bool ScreenUpdates_Enabled();
 void ScreenUpdates_process();
@@ -156,10 +165,12 @@ void ScreenUpdates_process();
 class ScopeDisableScreenUpdates
 {
 public:
-	ScopeDisableScreenUpdates( const char* message, const char* title ){
-		ScreenUpdates_Disable( message, title );
+	ScopeDisableScreenUpdates(const char* message, const char* title)
+	{
+		ScreenUpdates_Disable(message, title);
 	}
-	~ScopeDisableScreenUpdates(){
+	~ScopeDisableScreenUpdates()
+	{
 		ScreenUpdates_Enable();
 	}
 };
@@ -170,11 +181,11 @@ void EnginePath_Unrealise();
 
 class ModuleObserver;
 
-void Radiant_attachEnginePathObserver( ModuleObserver& observer );
-void Radiant_detachEnginePathObserver( ModuleObserver& observer );
+void Radiant_attachEnginePathObserver(ModuleObserver& observer);
+void Radiant_detachEnginePathObserver(ModuleObserver& observer);
 
-void Radiant_attachGameToolsPathObserver( ModuleObserver& observer );
-void Radiant_detachGameToolsPathObserver( ModuleObserver& observer );
+void Radiant_attachGameToolsPathObserver(ModuleObserver& observer);
+void Radiant_detachGameToolsPathObserver(ModuleObserver& observer);
 
 void EnginePath_verify();
 const char* EnginePath_get();
@@ -210,13 +221,13 @@ void ClipperMode();
 
 const char* basegame_get();
 const char* gamename_get();
-void gamename_set( const char* gamename );
-void Radiant_attachGameNameObserver( ModuleObserver& observer );
-void Radiant_detachGameNameObserver( ModuleObserver& observer );
+void gamename_set(const char* gamename);
+void Radiant_attachGameNameObserver(ModuleObserver& observer);
+void Radiant_detachGameNameObserver(ModuleObserver& observer);
 const char* gamemode_get();
-void gamemode_set( const char* gamemode );
-void Radiant_attachGameModeObserver( ModuleObserver& observer );
-void Radiant_detachGameModeObserver( ModuleObserver& observer );
+void gamemode_set(const char* gamemode);
+void Radiant_attachGameModeObserver(ModuleObserver& observer);
+void Radiant_detachGameModeObserver(ModuleObserver& observer);
 
 
 
@@ -225,8 +236,8 @@ void VFS_Destroy();
 
 void HomePaths_Construct();
 void HomePaths_Destroy();
-void Radiant_attachHomePathsObserver( ModuleObserver& observer );
-void Radiant_detachHomePathsObserver( ModuleObserver& observer );
+void Radiant_attachHomePathsObserver(ModuleObserver& observer);
+void Radiant_detachHomePathsObserver(ModuleObserver& observer);
 
 
 void MainFrame_Construct();
@@ -240,10 +251,10 @@ extern bool ( *GridStatus_getTextureLockEnabled )();
 extern const char* ( *GridStatus_getTexdefTypeIdLabel )();
 void GridStatus_changed();
 
-SignalHandlerId XYWindowDestroyed_connect( const SignalHandler& handler );
-void XYWindowDestroyed_disconnect( SignalHandlerId id );
-MouseEventHandlerId XYWindowMouseDown_connect( const MouseEventHandler& handler );
-void XYWindowMouseDown_disconnect( MouseEventHandlerId id );
+SignalHandlerId XYWindowDestroyed_connect(const SignalHandler& handler);
+void XYWindowDestroyed_disconnect(SignalHandlerId id);
+MouseEventHandlerId XYWindowMouseDown_connect(const MouseEventHandler& handler);
+void XYWindowMouseDown_disconnect(MouseEventHandlerId id);
 
 extern QWidget* g_page_entity;
 

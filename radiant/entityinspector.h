@@ -21,6 +21,6 @@
 
 #pragma once
 
-class QWidget* EntityInspector_constructWindow( QWidget* parent );
+class QWidget* EntityInspector_constructWindow(QWidget* parent);
 void EntityInspector_construct();
 void EntityInspector_destroy();

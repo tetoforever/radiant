@@ -26,7 +26,7 @@
 #include "math/vectorfwd.h"
 
 class QWidget;
-QWidget* TextureBrowser_constructWindow( QWidget* toplevel );
+QWidget* TextureBrowser_constructWindow(QWidget* toplevel);
 void TextureBrowser_destroyWindow();
 
 
@@ -37,15 +37,15 @@ void TextureBrowser_Construct();
 void TextureBrowser_Destroy();
 
 
-typedef Callback<void(const char*)> StringImportCallback;
+typedef Callback<void ( const char* )> StringImportCallback;
 
 extern QWidget* g_page_textures;
-void TextureBrowser_exportTitle( const StringImportCallback& importer );
-typedef FreeCaller<void(const StringImportCallback&), TextureBrowser_exportTitle> TextureBrowserExportTitleCaller;
+void TextureBrowser_exportTitle(const StringImportCallback& importer);
+typedef FreeCaller<void ( const StringImportCallback& ), TextureBrowser_exportTitle> TextureBrowserExportTitleCaller;
 
 
 const Vector3& TextureBrowser_getBackgroundColour();
-void TextureBrowser_setBackgroundColour( const Vector3& colour );
+void TextureBrowser_setBackgroundColour(const Vector3& colour);
 
-void TextureBrowser_addActiveShadersChangedCallback( const SignalHandler& handler );
-void TextureBrowser_addShadersRealiseCallback( const SignalHandler& handler );
+void TextureBrowser_addActiveShadersChangedCallback(const SignalHandler& handler);
+void TextureBrowser_addShadersRealiseCallback(const SignalHandler& handler);

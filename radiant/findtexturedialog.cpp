@@ -52,21 +52,23 @@
 class FindTextureDialog : public Dialog
 {
 public:
-	static void setReplaceStr( const char* name );
-	static void setFindStr( const char* name );
+	static void setReplaceStr(const char* name);
+	static void setFindStr(const char* name);
 	static bool isOpen();
 	static void show();
-	typedef FreeCaller<void(), &FindTextureDialog::show> ShowCaller;
-	static void updateTextures( const char* name );
+	typedef FreeCaller<void ( ), &FindTextureDialog::show> ShowCaller;
+	static void updateTextures(const char* name);
 
 	FindTextureDialog();
 	~FindTextureDialog() = default;
 	void BuildDialog() override;
 
-	void constructWindow( QWidget* parent ){
-		Create( parent );
+	void constructWindow(QWidget* parent)
+	{
+		Create(parent);
 	}
-	void destroyWindow(){
+	void destroyWindow()
+	{
 		Destroy();
 	}
 
@@ -82,42 +84,44 @@ static bool g_bFindActive = true;
 namespace
 {
 
-void FindTextureDialog_apply(){
-	const auto find = StringStream<64>( "textures/", g_FindTextureDialog.m_strFind );
-	const auto replace = StringStream<64>( "textures/", PathCleaned( g_FindTextureDialog.m_strReplace.c_str() ) );
-	FindReplaceTextures( find, replace, g_FindTextureDialog.m_bSelectedOnly );
-}
+	void FindTextureDialog_apply()
+	{
+		const auto find = StringStream<64>("textures/", g_FindTextureDialog.m_strFind);
+		const auto replace = StringStream<64>("textures/", PathCleaned(g_FindTextureDialog.m_strReplace.c_str() ) );
+		FindReplaceTextures(find, replace, g_FindTextureDialog.m_bSelectedOnly);
+	}
 
-class FindActiveTracker : public QObject
-{
-	const bool m_findActive;
+	class FindActiveTracker : public QObject
+	{
+		const bool m_findActive;
 public:
-	FindActiveTracker( bool findActive ) : m_findActive( findActive ){}
+		FindActiveTracker(bool findActive) : m_findActive(findActive){}
 protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::FocusIn ) {
-			g_bFindActive = m_findActive;
+		bool eventFilter(QObject *obj, QEvent *event) override
+		{
+			if ( event->type() == QEvent::FocusIn )
+				g_bFindActive = m_findActive;
+			return QObject::eventFilter(obj, event); // standard event processing
 		}
-		return QObject::eventFilter( obj, event ); // standard event processing
-	}
-};
-FindActiveTracker s_find_focus_in( true );
-FindActiveTracker s_replace_focus_in( false );
+	};
+	FindActiveTracker s_find_focus_in(true);
+	FindActiveTracker s_replace_focus_in(false);
 
-class : public QObject
-{
+class: public QObject
+	{
 protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::ShortcutOverride ) {
-			auto *keyEvent = static_cast<QKeyEvent *>( event );
-			if( keyEvent->key() == Qt::Key_Tab ){
-				event->accept();
+		bool eventFilter(QObject *obj, QEvent *event) override
+		{
+			if ( event->type() == QEvent::ShortcutOverride )
+			{
+				auto *keyEvent = static_cast<QKeyEvent *>( event );
+				if ( keyEvent->key() == Qt::Key_Tab )
+					event->accept();
 			}
+			return QObject::eventFilter(obj, event); // standard event processing
 		}
-		return QObject::eventFilter( obj, event ); // standard event processing
 	}
-}
-s_pressedKeysFilter;
+	s_pressedKeysFilter;
 
 }
 
@@ -125,109 +129,120 @@ s_pressedKeysFilter;
 // =============================================================================
 // FindTextureDialog class
 
-FindTextureDialog::FindTextureDialog() : m_bSelectedOnly( false ){
+FindTextureDialog::FindTextureDialog() : m_bSelectedOnly(false)
+{
 }
 
-void FindTextureDialog::BuildDialog(){
-	GetWidget()->setWindowTitle( "Find / Replace Texture(s)" );
+void FindTextureDialog::BuildDialog()
+{
+	GetWidget()->setWindowTitle("Find / Replace Texture(s)");
 
-	GetWidget()->installEventFilter( &s_pressedKeysFilter );
+	GetWidget()->installEventFilter(&s_pressedKeysFilter);
 
-	g_guiSettings.addWindow( GetWidget(), "TextureBrowser/FindReplace" );
+	g_guiSettings.addWindow(GetWidget(), "TextureBrowser/FindReplace");
 
-	auto *hbox = new QHBoxLayout( GetWidget() );
+	auto *hbox = new QHBoxLayout(GetWidget() );
 	auto *form = new QFormLayout;
-	hbox->addLayout( form );
+	hbox->addLayout(form);
 
 	{
 		auto *entry = new LineEdit;
-		form->addRow( "Find:", entry );
-		AddDialogData( *entry, m_strFind );
-		entry->installEventFilter( &s_find_focus_in );
-		GlobalTextureEntryCompletion::instance().connect( entry );
+		form->addRow("Find:", entry);
+		AddDialogData(*entry, m_strFind);
+		entry->installEventFilter(&s_find_focus_in);
+		GlobalTextureEntryCompletion::instance().connect(entry);
 	}
 	{
 		auto *entry = new LineEdit;
-		auto *label = new QLabel( "Replace:" );
-		form->addRow( label, entry );
-		entry->setPlaceholderText( "Empty = search mode" );
-		AddDialogData( *entry, m_strReplace );
-		entry->installEventFilter( &s_replace_focus_in );
-		GlobalTextureEntryCompletion::instance().connect( entry );
+		auto *label = new QLabel("Replace:");
+		form->addRow(label, entry);
+		entry->setPlaceholderText("Empty = search mode");
+		AddDialogData(*entry, m_strReplace);
+		entry->installEventFilter(&s_replace_focus_in);
+		GlobalTextureEntryCompletion::instance().connect(entry);
 	}
 	{
-		auto *check = new QCheckBox( "Within selected brushes only" );
-		form->addWidget( check );
-		AddDialogData( *check, m_bSelectedOnly );
+		auto *check = new QCheckBox("Within selected brushes only");
+		form->addWidget(check);
+		AddDialogData(*check, m_bSelectedOnly);
 	}
 
 	{
-		auto *buttons = new QDialogButtonBox( Qt::Orientation::Vertical );
-		hbox->addWidget( buttons );
-		QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Apply ), &QPushButton::clicked, [](){
+		auto *buttons = new QDialogButtonBox(Qt::Orientation::Vertical);
+		hbox->addWidget(buttons);
+		QObject::connect(buttons->addButton(QDialogButtonBox::StandardButton::Apply), &QPushButton::clicked, [](){
 			g_FindTextureDialog.exportData();
 			FindTextureDialog_apply();
-		} );
-		QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Close ), &QPushButton::clicked, [](){
+		});
+		QObject::connect(buttons->addButton(QDialogButtonBox::StandardButton::Close), &QPushButton::clicked, [](){
 			g_FindTextureDialog.HideDlg();
-		} );
+		});
 	}
 }
 
-void FindTextureDialog::updateTextures( const char* name ){
-	if ( isOpen() ) {
-		if ( g_bFindActive ) {
-			setFindStr( name + strlen( "textures/" ) );
-		}
+void FindTextureDialog::updateTextures(const char* name)
+{
+	if ( isOpen() )
+	{
+		if ( g_bFindActive )
+			setFindStr(name + strlen("textures/") );
 		else
-		{
-			setReplaceStr( name + strlen( "textures/" ) );
-		}
+			setReplaceStr(name + strlen("textures/") );
 	}
 }
 
-bool FindTextureDialog::isOpen(){
+bool FindTextureDialog::isOpen()
+{
 	return g_FindTextureDialog.GetWidget()->isVisible();
 }
 
-void FindTextureDialog::setFindStr( const char* name ){
+void FindTextureDialog::setFindStr(const char* name)
+{
 	g_FindTextureDialog.exportData();
 	g_FindTextureDialog.m_strFind = name;
 	g_FindTextureDialog.importData();
 }
 
-void FindTextureDialog::setReplaceStr( const char* name ){
+void FindTextureDialog::setReplaceStr(const char* name)
+{
 	g_FindTextureDialog.exportData();
 	g_FindTextureDialog.m_strReplace = name;
 	g_FindTextureDialog.importData();
 }
 
-void FindTextureDialog::show(){
+void FindTextureDialog::show()
+{
 	g_FindTextureDialog.ShowDlg();
 }
 
 
-void FindTextureDialog_constructWindow( QWidget* main_window ){
-	g_FindTextureDialog.constructWindow( main_window );
+void FindTextureDialog_constructWindow(QWidget* main_window)
+{
+	g_FindTextureDialog.constructWindow(main_window);
 }
 
-void FindTextureDialog_destroyWindow(){
+void FindTextureDialog_destroyWindow()
+{
 	g_FindTextureDialog.destroyWindow();
 }
 
-bool FindTextureDialog_isOpen(){
+bool FindTextureDialog_isOpen()
+{
 	return g_FindTextureDialog.isOpen();
 }
 
-void FindTextureDialog_selectTexture( const char* name ){
-	g_FindTextureDialog.updateTextures( name );
+void FindTextureDialog_selectTexture(const char* name)
+{
+	g_FindTextureDialog.updateTextures(name);
 }
 
 #include "preferencesystem.h"
 
-void FindTextureDialog_Construct(){
-	GlobalCommands_insert( "FindReplaceTextures", FindTextureDialog::ShowCaller() );
+void FindTextureDialog_Construct()
+{
+	GlobalCommands_insert("FindReplaceTextures", FindTextureDialog::ShowCaller() );
 }
 
-void FindTextureDialog_Destroy(){
+void FindTextureDialog_Destroy()
+{
 }

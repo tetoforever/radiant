@@ -31,5 +31,5 @@ public:
 	inline static Shader* m_state_point;
 };
 
-SkewManipulator* New_SkewManipulator( Skewable& skewable, Translatable& translatable, Scalable& scalable, Rotatable& rotatable,
-		AllTransformable& transformable, const AABB& bounds, Matrix4& pivot2world, const bool& pivotIsCustom, const std::size_t segments = 2 );
+SkewManipulator* New_SkewManipulator(Skewable& skewable, Translatable& translatable, Scalable& scalable, Rotatable& rotatable,
+									 AllTransformable& transformable, const AABB& bounds, Matrix4& pivot2world, const bool& pivotIsCustom, const std::size_t segments = 2);

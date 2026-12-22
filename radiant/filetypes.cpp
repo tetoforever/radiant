@@ -34,20 +34,23 @@ class RadiantFileTypeRegistry : public IFileTypeRegistry
 {
 	struct filetype_copy_t
 	{
-		filetype_copy_t( const char* moduleName, const filetype_t other )
-			: m_moduleName( moduleName ), m_name( other.name ), m_pattern( other.pattern ), m_can_load( other.can_load ), m_can_import( other.can_import ), m_can_save( other.can_save ){
+		filetype_copy_t(const char* moduleName, const filetype_t other)
+			: m_moduleName(moduleName), m_name(other.name), m_pattern(other.pattern), m_can_load(other.can_load), m_can_import(other.can_import), m_can_save(other.can_save)
+		{
 		}
-		const char* getModuleName() const {
+		const char* getModuleName() const
+		{
 			return m_moduleName.c_str();
 		}
-		filetype_t getType() const {
-			return filetype_t( m_name.c_str(), m_pattern.c_str(), m_can_load, m_can_save, m_can_import );
+		filetype_t getType() const
+		{
+			return filetype_t(m_name.c_str(), m_pattern.c_str(), m_can_load, m_can_save, m_can_import);
 		}
-	private:
+private:
 		CopiedString m_moduleName;
 		CopiedString m_name;
 		CopiedString m_pattern;
-	public:
+public:
 		bool m_can_load;
 		bool m_can_import;
 		bool m_can_save;
@@ -55,59 +58,63 @@ class RadiantFileTypeRegistry : public IFileTypeRegistry
 	typedef std::vector<filetype_copy_t> filetype_list_t;
 	std::map<CopiedString, filetype_list_t> m_typelists;
 public:
-	RadiantFileTypeRegistry(){
-		addType( "*", "*", filetype_t( "All Files", "*.*" ) );
+	RadiantFileTypeRegistry()
+	{
+		addType("*", "*", filetype_t("All Files", "*.*") );
 	}
-	void addType( const char* moduleType, const char* moduleName, filetype_t type ) override {
-		m_typelists[moduleType].push_back( filetype_copy_t( moduleName, type ) );
+	void addType(const char* moduleType, const char* moduleName, filetype_t type) override
+	{
+		m_typelists[moduleType].push_back(filetype_copy_t(moduleName, type) );
 	}
-	void getTypeList( const char* moduleType, IFileTypeList* typelist, bool want_load, bool want_import, bool want_save ) override {
+	void getTypeList(const char* moduleType, IFileTypeList* typelist, bool want_load, bool want_import, bool want_save) override
+	{
 		for ( const auto& type : m_typelists[ moduleType ] )
 		{
-			if ( want_load && !type.m_can_load ) {
+			if ( want_load && !type.m_can_load )
 				return;
-			}
-			if ( want_import && !type.m_can_import ) {
+			if ( want_import && !type.m_can_import )
 				return;
-			}
-			if ( want_save && !type.m_can_save ) {
+			if ( want_save && !type.m_can_save )
 				return;
-			}
-			typelist->addType( type.getModuleName(), type.getType() );
+			typelist->addType(type.getModuleName(), type.getType() );
 		}
 	}
 };
 
 static RadiantFileTypeRegistry g_patterns;
 
-IFileTypeRegistry* GetFileTypeRegistry(){
+IFileTypeRegistry* GetFileTypeRegistry()
+{
 	return &g_patterns;
 }
 
-const char* findModuleName( IFileTypeRegistry* registry, const char* moduleType, const char* extension ){
+const char* findModuleName(IFileTypeRegistry* registry, const char* moduleType, const char* extension)
+{
 	class SearchFileTypeList : public IFileTypeList
 	{
 		char m_pattern[128];
 		const char* m_moduleName;
-	public:
-		SearchFileTypeList( const char* ext )
-			: m_moduleName( "" ){
+public:
+		SearchFileTypeList(const char* ext)
+			: m_moduleName("")
+		{
 			m_pattern[0] = '*';
 			m_pattern[1] = '.';
-			strncpy( m_pattern + 2, ext, 125 );
+			strncpy(m_pattern + 2, ext, 125);
 			m_pattern[127] = '\0';
 		}
-		void addType( const char* moduleName, filetype_t type ) override {
-			if ( extension_equal( m_pattern, type.pattern ) ) {
+		void addType(const char* moduleName, filetype_t type) override
+		{
+			if ( extension_equal(m_pattern, type.pattern) )
 				m_moduleName = moduleName;
-			}
 		}
 
-		const char* getModuleName(){
+		const char* getModuleName()
+		{
 			return m_moduleName;
 		}
-	} search( extension );
-	registry->getTypeList( moduleType, &search );
+	} search(extension);
+	registry->getTypeList(moduleType, &search);
 	return search.getModuleName();
 }
 
@@ -120,16 +127,18 @@ class FiletypesAPI
 	IFileTypeRegistry* m_filetypes;
 public:
 	typedef IFileTypeRegistry Type;
-	STRING_CONSTANT( Name, "*" );
+	STRING_CONSTANT(Name, "*");
 
-	FiletypesAPI(){
+	FiletypesAPI()
+	{
 		m_filetypes = GetFileTypeRegistry();
 	}
-	IFileTypeRegistry* getTable(){
+	IFileTypeRegistry* getTable()
+	{
 		return m_filetypes;
 	}
 };
 
 typedef SingletonModule<FiletypesAPI> FiletypesModule;
 typedef Static<FiletypesModule> StaticFiletypesModule;
-StaticRegisterModule staticRegisterFiletypes( StaticFiletypesModule::instance() );
+StaticRegisterModule staticRegisterFiletypes(StaticFiletypesModule::instance() );

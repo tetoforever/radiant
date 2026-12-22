@@ -21,9 +21,9 @@
 
 #pragma once
 
-void MRU_AddFile( const char *str );
+void MRU_AddFile(const char *str);
 
-void MRU_constructMenu( class QMenu* menu );
+void MRU_constructMenu(class QMenu* menu);
 
 void MRU_Construct();
 void MRU_Destroy();

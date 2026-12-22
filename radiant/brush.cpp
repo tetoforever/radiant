@@ -24,11 +24,13 @@
 
 Signal0 g_brushTextureChangedCallbacks;
 
-void Brush_addTextureChangedCallback( const SignalHandler& handler ){
-	g_brushTextureChangedCallbacks.connectLast( handler );
+void Brush_addTextureChangedCallback(const SignalHandler& handler)
+{
+	g_brushTextureChangedCallbacks.connectLast(handler);
 }
 
-void Brush_textureChanged(){
+void Brush_textureChanged()
+{
 	g_brushTextureChangedCallbacks();
 }
 
@@ -59,29 +61,29 @@ class ProximalVertex
 public:
 	const SListNode* m_vertices;
 
-	ProximalVertex( const SListNode* next )
-		: m_vertices( next ){
+	ProximalVertex(const SListNode* next)
+		: m_vertices(next)
+	{
 	}
 
-	bool operator<( const ProximalVertex& other ) const {
-		if ( !( operator==( other ) ) ) {
+	bool operator<(const ProximalVertex& other) const
+	{
+		if ( !( operator==(other) ) )
 			return m_vertices < other.m_vertices;
-		}
 		return false;
 	}
-	bool operator==( const ProximalVertex& other ) const {
+	bool operator==(const ProximalVertex& other) const
+	{
 		const SListNode* v = m_vertices;
 		std::size_t DEBUG_LOOP = 0;
 		do
 		{
-			if ( v == other.m_vertices ) {
+			if ( v == other.m_vertices )
 				return true;
-			}
 			v = v->m_next;
 			//ASSERT_MESSAGE DEBUG_LOOP < c_brush_maxFaces, "infinite loop" );
-			if ( !( DEBUG_LOOP < c_brush_maxFaces ) ) {
+			if ( !( DEBUG_LOOP < c_brush_maxFaces ) )
 				break;
-			}
 			++DEBUG_LOOP;
 		}
 		while ( v != m_vertices );
@@ -90,17 +92,20 @@ public:
 };
 
 typedef Array<SListNode> ProximalVertexArray;
-std::size_t ProximalVertexArray_index( const ProximalVertexArray& array, const ProximalVertex& vertex ){
+std::size_t ProximalVertexArray_index(const ProximalVertexArray& array, const ProximalVertex& vertex)
+{
 	return vertex.m_vertices - array.data();
 }
 
 
 
-inline bool Brush_isBounded( const Brush& brush ){
-	return std::ranges::all_of( brush, &Face::is_bounded );
+inline bool Brush_isBounded(const Brush& brush)
+{
+	return std::ranges::all_of(brush, &Face::is_bounded);
 }
 
-void Brush::buildBRep(){
+void Brush::buildBRep()
+{
 	m_BRep_evaluation = true;
 
 	bool degenerate = buildWindings();
@@ -109,100 +114,89 @@ void Brush::buildBRep(){
 	std::size_t faceVerticesCount = 0;
 	for ( const auto& face : m_faces )
 	{
-		if ( face->contributes() ) {
+		if ( face->contributes() )
 			++faces_size;
-		}
 		faceVerticesCount += face->getWinding().numpoints;
 	}
 
-	if ( degenerate || faces_size < 4 || faceVerticesCount != ( faceVerticesCount >> 1 ) << 1 ) { // sum of vertices for each face of a valid polyhedron is always even
-		m_uniqueVertexPoints.resize( 0 );
+	if ( degenerate || faces_size < 4 || faceVerticesCount != ( faceVerticesCount >> 1 ) << 1 )   // sum of vertices for each face of a valid polyhedron is always even
+	{
+		m_uniqueVertexPoints.resize(0);
 
 		vertex_clear();
 		edge_clear();
 
-		m_edge_indices.resize( 0 );
-		m_edge_faces.resize( 0 );
+		m_edge_indices.resize(0);
+		m_edge_faces.resize(0);
 
-		m_faceCentroidPoints.resize( 0 );
-		m_uniqueEdgePoints.resize( 0 );
-		m_uniqueVertexPoints.resize( 0 );
+		m_faceCentroidPoints.resize(0);
+		m_uniqueEdgePoints.resize(0);
+		m_uniqueVertexPoints.resize(0);
 
 		for ( auto& face : m_faces )
-		{
-			face->getWinding().resize( 0 );
-		}
+			face->getWinding().resize(0);
 	}
 	else
 	{
 		{
 			typedef std::vector<FaceVertexId> FaceVertices;
 			FaceVertices faceVertices;
-			faceVertices.reserve( faceVerticesCount );
+			faceVertices.reserve(faceVerticesCount);
 
 			{
 				for ( std::size_t i = 0; i != m_faces.size(); ++i )
-				{
 					for ( std::size_t j = 0; j < m_faces[i]->getWinding().numpoints; ++j )
-					{
-						faceVertices.push_back( FaceVertexId( i, j ) );
-					}
-				}
+						faceVertices.push_back(FaceVertexId(i, j) );
+
 			}
 
 			IndexBuffer uniqueEdgeIndices;
 			typedef VertexBuffer<ProximalVertex> UniqueEdges;
 			UniqueEdges uniqueEdges;
 
-			uniqueEdgeIndices.reserve( faceVertices.size() );
-			uniqueEdges.reserve( faceVertices.size() );
+			uniqueEdgeIndices.reserve(faceVertices.size() );
+			uniqueEdges.reserve(faceVertices.size() );
 
 			{
 				ProximalVertexArray edgePairs;
-				edgePairs.resize( faceVertices.size() );
+				edgePairs.resize(faceVertices.size() );
 
 				{
 					for ( std::size_t i = 0; i < faceVertices.size(); ++i )
-					{
-						edgePairs[i].m_next = edgePairs.data() + absoluteIndex( next_edge( m_faces, faceVertices[i] ) );
-					}
+						edgePairs[i].m_next = edgePairs.data() + absoluteIndex(next_edge(m_faces, faceVertices[i]) );
 				}
 
 				{
-					UniqueVertexBuffer<ProximalVertex> inserter( uniqueEdges );
+					UniqueVertexBuffer<ProximalVertex> inserter(uniqueEdges);
 					for ( const auto& node : edgePairs )
-					{
-						uniqueEdgeIndices.insert( inserter.insert( ProximalVertex( &node ) ) );
-					}
+						uniqueEdgeIndices.insert(inserter.insert(ProximalVertex(&node) ) );
 				}
 
 				{
 					edge_clear();
-					m_select_edges.reserve( uniqueEdges.size() );
+					m_select_edges.reserve(uniqueEdges.size() );
 					for ( const auto& v : uniqueEdges )
+						edge_push_back(faceVertices[ProximalVertexArray_index(edgePairs, v)]);
+				}
+
+				{
+					m_edge_faces.resize(uniqueEdges.size() );
+					for ( std::size_t i = 0; i < uniqueEdges.size(); ++i )
 					{
-						edge_push_back( faceVertices[ProximalVertexArray_index( edgePairs, v )] );
+						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index(edgePairs, uniqueEdges[i])];
+						m_edge_faces[i] = EdgeFaces(faceVertex.getFace(), m_faces[faceVertex.getFace()]->getWinding()[faceVertex.getVertex()].adjacent);
 					}
 				}
 
 				{
-					m_edge_faces.resize( uniqueEdges.size() );
+					m_uniqueEdgePoints.resize(uniqueEdges.size() );
 					for ( std::size_t i = 0; i < uniqueEdges.size(); ++i )
 					{
-						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index( edgePairs, uniqueEdges[i] )];
-						m_edge_faces[i] = EdgeFaces( faceVertex.getFace(), m_faces[faceVertex.getFace()]->getWinding()[faceVertex.getVertex()].adjacent );
-					}
-				}
-
-				{
-					m_uniqueEdgePoints.resize( uniqueEdges.size() );
-					for ( std::size_t i = 0; i < uniqueEdges.size(); ++i )
-					{
-						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index( edgePairs, uniqueEdges[i] )];
+						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index(edgePairs, uniqueEdges[i])];
 
 						const Winding& w = m_faces[faceVertex.getFace()]->getWinding();
-						Vector3 edge = vector3_mid( w[faceVertex.getVertex()].vertex, w[Winding_next( w, faceVertex.getVertex() )].vertex );
-						m_uniqueEdgePoints[i] = pointvertex_for_windingpoint( edge, colour_vertex );
+						Vector3 edge = vector3_mid(w[faceVertex.getVertex()].vertex, w[Winding_next(w, faceVertex.getVertex() )].vertex);
+						m_uniqueEdgePoints[i] = pointvertex_for_windingpoint(edge, colour_vertex);
 					}
 				}
 			}
@@ -212,71 +206,63 @@ void Brush::buildBRep(){
 			typedef VertexBuffer<ProximalVertex> UniqueVertices;
 			UniqueVertices uniqueVertices;
 
-			uniqueVertexIndices.reserve( faceVertices.size() );
-			uniqueVertices.reserve( faceVertices.size() );
+			uniqueVertexIndices.reserve(faceVertices.size() );
+			uniqueVertices.reserve(faceVertices.size() );
 
 			{
 				ProximalVertexArray vertexRings;
-				vertexRings.resize( faceVertices.size() );
+				vertexRings.resize(faceVertices.size() );
 
 				{
 					for ( std::size_t i = 0; i < faceVertices.size(); ++i )
-					{
-						vertexRings[i].m_next = vertexRings.data() + absoluteIndex( next_vertex( m_faces, faceVertices[i] ) );
-					}
+						vertexRings[i].m_next = vertexRings.data() + absoluteIndex(next_vertex(m_faces, faceVertices[i]) );
 				}
 
 				{
-					UniqueVertexBuffer<ProximalVertex> inserter( uniqueVertices );
+					UniqueVertexBuffer<ProximalVertex> inserter(uniqueVertices);
 					for ( auto& node : vertexRings )
-					{
-						uniqueVertexIndices.insert( inserter.insert( ProximalVertex( &node ) ) );
-					}
+						uniqueVertexIndices.insert(inserter.insert(ProximalVertex(&node) ) );
 				}
 
 				{
 					vertex_clear();
-					m_select_vertices.reserve( uniqueVertices.size() );
+					m_select_vertices.reserve(uniqueVertices.size() );
 					for ( const auto& v : uniqueVertices )
-					{
-						vertex_push_back( faceVertices[ProximalVertexArray_index( vertexRings, v )] );
-					}
+						vertex_push_back(faceVertices[ProximalVertexArray_index(vertexRings, v)]);
 				}
 
 				{
-					m_uniqueVertexPoints.resize( uniqueVertices.size() );
+					m_uniqueVertexPoints.resize(uniqueVertices.size() );
 					for ( std::size_t i = 0; i < uniqueVertices.size(); ++i )
 					{
-						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index( vertexRings, uniqueVertices[i] )];
+						FaceVertexId faceVertex = faceVertices[ProximalVertexArray_index(vertexRings, uniqueVertices[i])];
 
 						const Winding& winding = m_faces[faceVertex.getFace()]->getWinding();
-						m_uniqueVertexPoints[i] = depthtested_pointvertex_for_windingpoint( winding[faceVertex.getVertex()].vertex, colour_vertex );
+						m_uniqueVertexPoints[i] = depthtested_pointvertex_for_windingpoint(winding[faceVertex.getVertex()].vertex, colour_vertex);
 					}
 				}
 			}
 
-			if ( ( uniqueVertices.size() + faces_size ) - uniqueEdges.size() != 2 ) {
+			if ( ( uniqueVertices.size() + faces_size ) - uniqueEdges.size() != 2 )
 				globalErrorStream() << "Final B-Rep: inconsistent vertex count\n";
-			}
 
 #if BRUSH_CONNECTIVITY_DEBUG
-			if ( ( uniqueVertices.size() + faces_size ) - uniqueEdges.size() != 2 ) {
+			if ( ( uniqueVertices.size() + faces_size ) - uniqueEdges.size() != 2 )
 				for ( Faces::iterator i = m_faces.begin(); i != m_faces.end(); ++i )
 				{
-					std::size_t faceIndex = std::distance( m_faces.begin(), i );
+					std::size_t faceIndex = std::distance(m_faces.begin(), i);
 
-					if ( !( *i )->contributes() ) {
+					if ( !( *i )->contributes() )
 						globalOutputStream() << "face: " << faceIndex << " does not contribute\n";
-					}
 
 					Winding_printConnectivity( ( *i )->getWinding() );
 				}
-			}
+
 #endif
 
 			// edge-index list for wireframe rendering
 			{
-				m_edge_indices.resize( uniqueEdgeIndices.size() );
+				m_edge_indices.resize(uniqueEdgeIndices.size() );
 
 				for ( std::size_t i = 0, count = 0; i < m_faces.size(); ++i )
 				{
@@ -286,7 +272,7 @@ void Brush::buildBRep(){
 						const RenderIndex edge_index = uniqueEdgeIndices[count + j];
 
 						m_edge_indices[edge_index].first = uniqueVertexIndices[count + j];
-						m_edge_indices[edge_index].second = uniqueVertexIndices[count + Winding_next( winding, j )];
+						m_edge_indices[edge_index].second = uniqueVertexIndices[count + Winding_next(winding, j)];
 					}
 					count += winding.numpoints;
 				}
@@ -294,18 +280,17 @@ void Brush::buildBRep(){
 		}
 
 		{
-			m_faceCentroidPoints.resize( m_faces.size() );
+			m_faceCentroidPoints.resize(m_faces.size() );
 			for ( std::size_t i = 0; i < m_faces.size(); ++i )
 			{
 				m_faces[i]->construct_centroid();
-				m_faceCentroidPoints[i] = pointvertex_for_windingpoint( m_faces[i]->centroid(), colour_vertex );
+				m_faceCentroidPoints[i] = pointvertex_for_windingpoint(m_faces[i]->centroid(), colour_vertex);
 			}
 		}
 
-		if( m_vertexModeOn ){
+		if ( m_vertexModeOn )
 			for ( auto *observer : m_observers )
 				observer->vertex_select();
-		}
 	}
 	m_BRep_evaluation = false;
 }
@@ -317,19 +302,23 @@ class FaceFilterWrapper final : public Filter
 	bool m_invert;
 	FaceFilter& m_filter;
 public:
-	FaceFilterWrapper( FaceFilter& filter, bool invert ) :
-		m_active( false ), // suppress uninitialized warning
-		m_invert( invert ),
-		m_filter( filter ){
+	FaceFilterWrapper(FaceFilter& filter, bool invert) :
+		m_active(false),   // suppress uninitialized warning
+		m_invert(invert),
+		m_filter(filter)
+	{
 	}
-	void setActive( bool active ) override {
+	void setActive(bool active) override
+	{
 		m_active = active;
 	}
-	bool active(){
+	bool active()
+	{
 		return m_active;
 	}
-	bool filter( const Face& face ){
-		return m_invert ^ m_filter.filter( face );
+	bool filter(const Face& face)
+	{
+		return m_invert ^ m_filter.filter(face);
 	}
 };
 
@@ -337,13 +326,17 @@ public:
 typedef std::list<FaceFilterWrapper> FaceFilters;
 FaceFilters g_faceFilters;
 
-void add_face_filter( FaceFilter& filter, int mask, bool invert ){
-	g_faceFilters.push_back( FaceFilterWrapper( filter, invert ) );
-	GlobalFilterSystem().addFilter( g_faceFilters.back(), mask );
+void add_face_filter(FaceFilter& filter, int mask, bool invert)
+{
+	g_faceFilters.push_back(FaceFilterWrapper(filter, invert) );
+	GlobalFilterSystem().addFilter(g_faceFilters.back(), mask);
 }
 
-bool face_filtered( Face& face ){
-	return std::ranges::any_of( g_faceFilters, [&face]( FaceFilterWrapper& f ){ return f.active() && f.filter( face ); } );
+bool face_filtered(Face& face)
+{
+	return std::ranges::any_of(g_faceFilters, [&face]( FaceFilterWrapper& f ){
+		return f.active() && f.filter(face);
+	});
 }
 
 
@@ -353,19 +346,23 @@ class BrushFilterWrapper final : public Filter
 	bool m_invert;
 	BrushFilter& m_filter;
 public:
-	BrushFilterWrapper( BrushFilter& filter, bool invert ) :
-		m_active( false ), // suppress uninitialized warning
-		m_invert( invert ),
-		m_filter( filter ){
+	BrushFilterWrapper(BrushFilter& filter, bool invert) :
+		m_active(false),   // suppress uninitialized warning
+		m_invert(invert),
+		m_filter(filter)
+	{
 	}
-	void setActive( bool active ) override {
+	void setActive(bool active) override
+	{
 		m_active = active;
 	}
-	bool active(){
+	bool active()
+	{
 		return m_active;
 	}
-	bool filter( const Brush& brush ){
-		return m_invert ^ m_filter.filter( brush );
+	bool filter(const Brush& brush)
+	{
+		return m_invert ^ m_filter.filter(brush);
 	}
 };
 
@@ -373,13 +370,17 @@ public:
 typedef std::list<BrushFilterWrapper> BrushFilters;
 BrushFilters g_brushFilters;
 
-void add_brush_filter( BrushFilter& filter, int mask, bool invert ){
-	g_brushFilters.push_back( BrushFilterWrapper( filter, invert ) );
-	GlobalFilterSystem().addFilter( g_brushFilters.back(), mask );
+void add_brush_filter(BrushFilter& filter, int mask, bool invert)
+{
+	g_brushFilters.push_back(BrushFilterWrapper(filter, invert) );
+	GlobalFilterSystem().addFilter(g_brushFilters.back(), mask);
 }
 
-bool brush_filtered( Brush& brush ){
-	return std::ranges::any_of( g_brushFilters, [&brush]( BrushFilterWrapper& f ){ return f.active() && f.filter( brush ); } );
+bool brush_filtered(Brush& brush)
+{
+	return std::ranges::any_of(g_brushFilters, [&brush]( BrushFilterWrapper& f ){
+		return f.active() && f.filter(brush);
+	});
 }
 
 
@@ -390,9 +391,10 @@ public:
 	const Face* m_face;
 	const Brush::VertexModeVertex* const m_v[3];
 	bool m_transformed;
-	VertexModePlane( const Plane3& plane, const Face* face,
-	                 const Brush::VertexModeVertex* v1, const Brush::VertexModeVertex* v2, const Brush::VertexModeVertex* v3,
-	                 bool transformed ) : m_plane( plane ), m_face( face ), m_v{ v1, v2, v3 }, m_transformed( transformed ){
+	VertexModePlane(const Plane3& plane, const Face* face,
+					const Brush::VertexModeVertex* v1, const Brush::VertexModeVertex* v2, const Brush::VertexModeVertex* v3,
+					bool transformed) : m_plane(plane), m_face(face), m_v{v1, v2, v3}, m_transformed(transformed)
+	{
 	}
 };
 
@@ -403,166 +405,187 @@ class VertexModePlanes
 public:
 	typedef Planes::const_iterator const_iterator;
 	typedef Planes::iterator iterator;
-	void push_back( const VertexModePlane& plane ){
-		m_planes.push_back( plane );
+	void push_back(const VertexModePlane& plane)
+	{
+		m_planes.push_back(plane);
 	}
-	iterator find( const Plane3& plane ){
-		return std::ranges::find_if( m_planes, [&plane]( const VertexModePlane& pla ){ return plane3_equal( plane, pla.m_plane ); } );
+	iterator find(const Plane3& plane)
+	{
+		return std::ranges::find_if(m_planes, [&plane]( const VertexModePlane& pla ){
+			return plane3_equal(plane, pla.m_plane);
+		});
 	}
-	const_iterator begin() const {
+	const_iterator begin() const
+	{
 		return m_planes.begin();
 	}
-	const_iterator end() const {
+	const_iterator end() const
+	{
 		return m_planes.end();
 	}
-	iterator begin() {
+	iterator begin()
+	{
 		return m_planes.begin();
 	}
-	iterator end() {
+	iterator end()
+	{
 		return m_planes.end();
 	}
-	std::size_t size() const {
+	std::size_t size() const
+	{
 		return m_planes.size();
 	}
 };
 
-const Face* vertex_mode_find_common_face( const Brush::VertexModeVertex& v1, const Brush::VertexModeVertex& v2, const Brush::VertexModeVertex& v3 ){
-	for( const Face* face : v1.m_faces ){
-		if( std::ranges::find( v2.m_faces, face ) != v2.m_faces.end()
-		 && std::ranges::find( v3.m_faces, face ) != v3.m_faces.end() ){
+const Face* vertex_mode_find_common_face(const Brush::VertexModeVertex& v1, const Brush::VertexModeVertex& v2, const Brush::VertexModeVertex& v3)
+{
+	for ( const Face* face : v1.m_faces )
+		if ( std::ranges::find(v2.m_faces, face) != v2.m_faces.end()
+			 && std::ranges::find(v3.m_faces, face) != v3.m_faces.end() )
 			return face;
-		}
-	}
+
 	return nullptr;
 }
 
 #include "quickhull/QuickHull.hpp"
-void Brush::vertexModeBuildHull( bool allTransformed /*= false*/ ){
+void Brush::vertexModeBuildHull(bool allTransformed /*= false*/)
+{
 	quickhull::QuickHull<double> quickhull;
-	std::vector<quickhull::Vector3<double>> pointCloud;
-	pointCloud.reserve( m_vertexModeVertices.size() );
-	for( auto& i : m_vertexModeVertices ){
-		pointCloud.push_back( quickhull::Vector3<double>( i.m_vertexTransformed.x(),
-		                                                  i.m_vertexTransformed.y(),
-		                                                  i.m_vertexTransformed.z() ) );
-	}
-	auto hull = quickhull.getConvexHull( pointCloud, true, true );
+	std::vector<quickhull::Vector3<double> > pointCloud;
+	pointCloud.reserve(m_vertexModeVertices.size() );
+	for ( auto& i : m_vertexModeVertices )
+		pointCloud.push_back(quickhull::Vector3<double>(i.m_vertexTransformed.x(),
+														i.m_vertexTransformed.y(),
+														i.m_vertexTransformed.z() ) );
+	auto hull = quickhull.getConvexHull(pointCloud, true, true);
 	const auto& indexBuffer = hull.getIndexBuffer();
 	const size_t triangleCount = indexBuffer.size() / 3;
 	VertexModePlanes vertexModePlanes;
-	for( size_t i = 0; i < triangleCount; ++i ) {
+	for ( size_t i = 0; i < triangleCount; ++i )
+	{
 		const Brush::VertexModeVertex* v[3];
 		bool transformed = allTransformed;
-		for( size_t j = 0; j < 3; ++j ){
+		for ( size_t j = 0; j < 3; ++j )
+		{
 			v[j] = &m_vertexModeVertices[indexBuffer[i * 3 + j]];
 			transformed |= v[j]->m_selected;
 		}
-		const Plane3 plane = plane3_for_points( v[0]->m_vertexTransformed, v[1]->m_vertexTransformed, v[2]->m_vertexTransformed );
-		if( plane3_valid( plane ) ){
-			VertexModePlanes::iterator it = vertexModePlanes.find( plane );
-			if( it == vertexModePlanes.end() ){ //not found, add new plane
-				const Face* face = vertex_mode_find_common_face( *v[0], *v[1], *v[2] );
-				if( !face ){ //no common face, use some
+		const Plane3 plane = plane3_for_points(v[0]->m_vertexTransformed, v[1]->m_vertexTransformed, v[2]->m_vertexTransformed);
+		if ( plane3_valid(plane) )
+		{
+			VertexModePlanes::iterator it = vertexModePlanes.find(plane);
+			if ( it == vertexModePlanes.end() ) //not found, add new plane
+			{
+				const Face* face = vertex_mode_find_common_face(*v[0], *v[1], *v[2]);
+				if ( !face ) //no common face, use some
+				{
 					face = v[0]->m_faces[0];
 					transformed = true;
 				}
-				if( vector3_dot( plane.normal(), face->getPlane().plane3().normal() ) < 0 ){ //likely reversed plane
+				if ( vector3_dot(plane.normal(), face->getPlane().plane3().normal() ) < 0 )  //likely reversed plane
 					transformed = true;
-				}
-				vertexModePlanes.push_back( VertexModePlane( plane, face, v[0], v[1], v[2], transformed ) );
+				vertexModePlanes.push_back(VertexModePlane(plane, face, v[0], v[1], v[2], transformed) );
 			}
-			else{
+			else
 				it->m_transformed |= transformed;
-			}
 		}
 	}
 
-	if( vertexModePlanes.size() >= 4 ){ //avoid obvious transform to degenerate
+	if ( vertexModePlanes.size() >= 4 ) //avoid obvious transform to degenerate
+	{
 		const bool isdetail = isDetail();
 		clear();
-		for( const auto& i : vertexModePlanes ){
+		for ( const auto& i : vertexModePlanes )
+		{
 			const Face& face = *i.m_face;
-			if( i.m_transformed ){
-				TextureProjection projection( face.getTexdef().m_projection );
-				if( g_brush_textureVertexlock_enabled ){
+			if ( i.m_transformed )
+			{
+				TextureProjection projection(face.getTexdef().m_projection);
+				if ( g_brush_textureVertexlock_enabled )
+				{
 					Matrix4 local2tex;
-					Texdef_Construct_local2tex( face.getTexdef().m_projection, face.getShader().width(), face.getShader().height(), face.getPlane().plane3().normal(), local2tex );
-					const DoubleVector3 st[3]{ matrix4_transformed_point( local2tex, i.m_v[0]->m_vertex ),
-					                           matrix4_transformed_point( local2tex, i.m_v[1]->m_vertex ),
-					                           matrix4_transformed_point( local2tex, i.m_v[2]->m_vertex ) };
+					Texdef_Construct_local2tex(face.getTexdef().m_projection, face.getShader().width(), face.getShader().height(), face.getPlane().plane3().normal(), local2tex);
+					const DoubleVector3 st[3]{ matrix4_transformed_point(local2tex, i.m_v[0]->m_vertex),
+											   matrix4_transformed_point(local2tex, i.m_v[1]->m_vertex),
+											   matrix4_transformed_point(local2tex, i.m_v[2]->m_vertex) };
 					const PlanePoints points{ i.m_v[0]->m_vertexTransformed, i.m_v[1]->m_vertexTransformed, i.m_v[2]->m_vertexTransformed };
-					Texdef_from_ST( projection, points, st, face.getShader().width(), face.getShader().height() );
+					Texdef_from_ST(projection, points, st, face.getShader().width(), face.getShader().height() );
 				}
-				Face* newFace = addPlane( i.m_v[0]->m_vertexTransformed, i.m_v[1]->m_vertexTransformed, i.m_v[2]->m_vertexTransformed, face.GetShader(), TextureProjection() );
-				if( newFace ){
+				Face* newFace = addPlane(i.m_v[0]->m_vertexTransformed, i.m_v[1]->m_vertexTransformed, i.m_v[2]->m_vertexTransformed, face.GetShader(), TextureProjection() );
+				if ( newFace )
+				{
 					newFace->getTexdef().m_projection = projection; //set TextureProjection later, addPlane() resets Valve220 basis
 					newFace->revertTexdef();
-					newFace->setDetail( isdetail );
+					newFace->setDetail(isdetail);
 				}
 			}
-			else{
-				addFace( face );
-			}
+			else
+				addFace(face);
 		}
 	}
 }
 
 
-void Brush::vertexModeTransform( const Matrix4& matrix ){
-	for( auto& i : m_vertexModeVertices )
-		if( i.m_selected )
-			i.m_vertexTransformed = matrix4_transformed_point( matrix, i.m_vertex );
+void Brush::vertexModeTransform(const Matrix4& matrix)
+{
+	for ( auto& i : m_vertexModeVertices )
+		if ( i.m_selected )
+			i.m_vertexTransformed = matrix4_transformed_point(matrix, i.m_vertex);
 	vertexModeBuildHull();
 }
-void Brush::vertexModeSnap( const float snap, bool all ){
-	for( auto& i : m_vertexModeVertices )
-		if( all || i.m_selected )
-			vector3_snap( i.m_vertexTransformed, snap );
-	vertexModeBuildHull( all );
+void Brush::vertexModeSnap(const float snap, bool all)
+{
+	for ( auto& i : m_vertexModeVertices )
+		if ( all || i.m_selected )
+			vector3_snap(i.m_vertexTransformed, snap);
+	vertexModeBuildHull(all);
 }
 
 #include "grid.h"
-void BrushInstance::transformComponents( const Matrix4& matrix ){
+void BrushInstance::transformComponents(const Matrix4& matrix)
+{
 	auto transform = [this]( const Matrix4& matrix ){
-		for ( auto& fi : m_faceInstances )
-			fi.transformComponents( matrix );
-	};
+						 for ( auto& fi : m_faceInstances )
+							 fi.transformComponents(matrix);
+					 };
 
-	transform( matrix );
+	transform(matrix);
 
-	const Vector3 translation = matrix4_get_translation_vec3( matrix );
-	if( translation != g_vector3_identity ){ //has translation
-		Matrix4 ma( matrix );
+	const Vector3 translation = matrix4_get_translation_vec3(matrix);
+	if ( translation != g_vector3_identity ) //has translation
+	{
+		Matrix4 ma(matrix);
 		Vector3& tra = ma.t().vec3();
 		tra = g_vector3_identity;
-		if( g_matrix4_identity == ma ){ //only translation
-			for ( const auto& fi : m_faceInstances ){
-				if( fi.isSelected() ){ //has faces selected
-					if( !m_brush.contributes() ){ //do binary search of worthy transform
-						for( std::size_t axis = 0; axis < 3; ++axis ){
+		if ( g_matrix4_identity == ma ) //only translation
+			for ( const auto& fi : m_faceInstances )
+				if ( fi.isSelected() ) //has faces selected
+				{
+					if ( !m_brush.contributes() ) //do binary search of worthy transform
+					{
+						for ( std::size_t axis = 0; axis < 3; ++axis )
+						{
 							const float grid = translation[axis] < 0? -GetGridSize() : GetGridSize();
 							int maxI = static_cast<int>( translation[axis] / grid + .5f );
 							int minI = 0;
-							while( maxI > minI ){
+							while ( maxI > minI )
+							{
 								const int curI = minI + ( maxI - minI + 1 ) / 2;
 								tra[axis] = curI * grid;
 								m_brush.revertTransform();
-								transform( ma );
-								if( m_brush.contributes() ){
+								transform(ma);
+								if ( m_brush.contributes() )
 									minI = curI;
-								}
-								else{
+								else
 									maxI = curI - 1;
-								}
 							}
 							tra[axis] = minI * grid;
 						}
 						m_brush.revertTransform();
-						transform( ma );
+						transform(ma);
 					}
 					break;
 				}
-			}
-		}
+
 	}
 }

@@ -21,7 +21,7 @@
 
 #pragma once
 
-class QWidget* LayersBrowser_constructWindow( QWidget* toplevel );
+class QWidget* LayersBrowser_constructWindow(QWidget* toplevel);
 void LayersBrowser_destroyWindow();
 
 void Layers_registerCommands();

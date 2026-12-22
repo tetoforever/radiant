@@ -42,44 +42,49 @@ class RenderableClippedPrimitive : public OpenGLRenderable
 public:
 	Matrix4 m_world;
 
-	void render( RenderStateFlags state ) const override {
+	void render(RenderStateFlags state) const override
+	{
 		for ( std::size_t i = 0; i < m_primitives.size(); ++i )
 		{
-			gl().glColorPointer( 4, GL_UNSIGNED_BYTE, sizeof( PointVertex ), &m_primitives[i].m_points[0].colour );
-			gl().glVertexPointer( 3, GL_FLOAT, sizeof( PointVertex ), &m_primitives[i].m_points[0].vertex );
+			gl().glColorPointer(4, GL_UNSIGNED_BYTE, sizeof( PointVertex ), &m_primitives[i].m_points[0].colour);
+			gl().glVertexPointer(3, GL_FLOAT, sizeof( PointVertex ), &m_primitives[i].m_points[0].vertex);
 			switch ( m_primitives[i].m_count )
 			{
 			case 1: break;
-			case 2: gl().glDrawArrays( GL_LINES, 0, GLsizei( m_primitives[i].m_count ) ); break;
-			default: gl().glDrawArrays( GL_POLYGON, 0, GLsizei( m_primitives[i].m_count ) ); break;
+			case 2: gl().glDrawArrays(GL_LINES, 0, GLsizei(m_primitives[i].m_count) ); break;
+			default: gl().glDrawArrays(GL_POLYGON, 0, GLsizei(m_primitives[i].m_count) ); break;
 			}
 		}
 	}
 
-	void construct( const Matrix4& world2device ){
-		m_inverse = matrix4_full_inverse( world2device );
+	void construct(const Matrix4& world2device)
+	{
+		m_inverse = matrix4_full_inverse(world2device);
 		m_world = g_matrix4_identity;
 	}
 
-	void insert( const Vector4 clipped[9], std::size_t count ){
+	void insert(const Vector4 clipped[9], std::size_t count)
+	{
 		add_one();
 
 		m_primitives.back().m_count = count;
 		for ( std::size_t i = 0; i < count; ++i )
 		{
-			Vector3 world_point( vector4_projected( matrix4_transformed_vector4( m_inverse, clipped[i] ) ) );
-			m_primitives.back().m_points[i].vertex = vertex3f_for_vector3( world_point );
+			Vector3 world_point(vector4_projected(matrix4_transformed_vector4(m_inverse, clipped[i]) ) );
+			m_primitives.back().m_points[i].vertex = vertex3f_for_vector3(world_point);
 		}
 	}
 
-	void destroy(){
+	void destroy()
+	{
 		m_primitives.clear();
 	}
 private:
-	void add_one(){
-		m_primitives.push_back( primitive_t() );
+	void add_one()
+	{
+		m_primitives.push_back(primitive_t() );
 
-		const Colour4b colour_clipped( 255, 127, 0, 255 );
+		const Colour4b colour_clipped(255, 127, 0, 255);
 
 		for ( std::size_t i = 0; i < 9; ++i )
 			m_primitives.back().m_points[i].colour = colour_clipped;

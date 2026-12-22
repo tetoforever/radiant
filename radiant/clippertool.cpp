@@ -42,67 +42,79 @@ bool g_clipper_resetPoints = true;
 bool g_clipper_2pointsIn2d = true;
 int g_clipper_doubleclicked_split = 1;
 
-bool Clipper_get2pointsIn2d(){
+bool Clipper_get2pointsIn2d()
+{
 	return g_clipper_2pointsIn2d;
 }
 
-void ClipperModeQuick(){
+void ClipperModeQuick()
+{
 	g_clipper_quick = true;
 	ClipperMode(); //enable
 }
 
 
-bool Clipper_ok_plane(){
-	return GlobalSelectionSystem().ManipulatorMode() == SelectionSystem::eClip && g_clipper_points._count > 1 && plane3_valid( plane3_for_points( g_clipper_points._points ) );
+bool Clipper_ok_plane()
+{
+	return GlobalSelectionSystem().ManipulatorMode() == SelectionSystem::eClip && g_clipper_points._count > 1 && plane3_valid(plane3_for_points(g_clipper_points._points) );
 }
 
-bool Clipper_ok(){
+bool Clipper_ok()
+{
 	return GlobalSelectionSystem().ManipulatorMode() == SelectionSystem::eClip && g_clipper_points._count > 0;
 }
 
-void Clipper_update(){
-	Scene_BrushSetClipPlane( GlobalSceneGraph(), g_clipper_points, g_clipper_flipped );
+void Clipper_update()
+{
+	Scene_BrushSetClipPlane(GlobalSceneGraph(), g_clipper_points, g_clipper_flipped);
 	SceneChangeNotify();
 }
 
-void Clipper_setPlanePoints( const ClipperPoints& points ){
+void Clipper_setPlanePoints(const ClipperPoints& points)
+{
 	g_clipper_points = points;
 	Clipper_update();
 }
 
-const ClipperPoints& Clipper_getPlanePoints(){
+const ClipperPoints& Clipper_getPlanePoints()
+{
 	return g_clipper_points;
 }
 
 #include "gtkutil/idledraw.h"
-void Clipper_BoundsChanged(){
+void Clipper_BoundsChanged()
+{
 	if ( Clipper_ok_plane() )
 		Clipper_update();
 }
 
-IdleDraw g_idle_clipper_update = IdleDraw( FreeCaller<void(), Clipper_BoundsChanged>() );
+IdleDraw g_idle_clipper_update = IdleDraw(FreeCaller<void(), Clipper_BoundsChanged>() );
 
-void Clipper_BoundsChanged_Queue(){
+void Clipper_BoundsChanged_Queue()
+{
 	g_idle_clipper_update.queueDraw();
 }
 
-void Clipper_SelectionChanged( const Selectable& selectable ){
+void Clipper_SelectionChanged(const Selectable& selectable)
+{
 	Clipper_BoundsChanged_Queue();
 }
 
 
-void Clipper_modeChanged( bool isClipper ){
-	if( g_pParentWnd ){
-		g_pParentWnd->forEachXYWnd( [isClipper]( XYWnd* xywnd ){
-			isClipper? xywnd->GetWidget()->setCursor( Qt::CursorShape::PointingHandCursor ) : xywnd->GetWidget()->unsetCursor();
-		} );
-		if( g_pParentWnd->GetCamWnd() )
-			isClipper? CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->setCursor( Qt::CursorShape::PointingHandCursor ) : CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->unsetCursor();
+void Clipper_modeChanged(bool isClipper)
+{
+	if ( g_pParentWnd )
+	{
+		g_pParentWnd->forEachXYWnd([isClipper]( XYWnd* xywnd ){
+			isClipper? xywnd->GetWidget()->setCursor(Qt::CursorShape::PointingHandCursor) : xywnd->GetWidget()->unsetCursor();
+		});
+		if ( g_pParentWnd->GetCamWnd() )
+			isClipper? CamWnd_getWidget(*g_pParentWnd->GetCamWnd() )->setCursor(Qt::CursorShape::PointingHandCursor) : CamWnd_getWidget(*g_pParentWnd->GetCamWnd() )->unsetCursor();
 	}
 
-	if( g_clipper_resetFlip )
+	if ( g_clipper_resetFlip )
 		g_clipper_flipped = false;
-	if( !isClipper )
+	if ( !isClipper )
 		g_clipper_quick = false;
 }
 
@@ -110,34 +122,42 @@ void Clipper_modeChanged( bool isClipper ){
 
 
 
-void Clipper_do( bool split ){
-	Scene_BrushSplitByPlane( GlobalSceneGraph(), g_clipper_points, g_clipper_flipped, g_clipper_caulk, split );
-	if( g_clipper_resetPoints ){
-		GlobalSelectionSystem().SetManipulatorMode( SelectionSystem::eClip ); /* reset points this way */
-		if( g_clipper_resetFlip )
+void Clipper_do(bool split)
+{
+	Scene_BrushSplitByPlane(GlobalSceneGraph(), g_clipper_points, g_clipper_flipped, g_clipper_caulk, split);
+	if ( g_clipper_resetPoints )
+	{
+		GlobalSelectionSystem().SetManipulatorMode(SelectionSystem::eClip);   /* reset points this way */
+		if ( g_clipper_resetFlip )
 			g_clipper_flipped = false;
 	}
-	if( g_clipper_quick )
+	if ( g_clipper_quick )
 		ClipperMode(); //disable
 }
 
 
-void Clipper_doClip(){
-	if ( Clipper_ok() ) {
-		UndoableCommand undo( "clipperClip" );
-		Clipper_do( false );
+void Clipper_doClip()
+{
+	if ( Clipper_ok() )
+	{
+		UndoableCommand undo("clipperClip");
+		Clipper_do(false);
 	}
 }
 
-void Clipper_doSplit(){
-	if ( Clipper_ok() ) {
-		UndoableCommand undo( "clipperSplit" );
-		Clipper_do( true );
+void Clipper_doSplit()
+{
+	if ( Clipper_ok() )
+	{
+		UndoableCommand undo("clipperSplit");
+		Clipper_do(true);
 	}
 }
 
-void Clipper_doFlip(){
-	if( Clipper_ok_plane() ){
+void Clipper_doFlip()
+{
+	if ( Clipper_ok_plane() )
+	{
 		g_clipper_flipped = !g_clipper_flipped;
 		Clipper_update();
 	}
@@ -148,14 +168,17 @@ Timer g_clipper_timer;
 bool g_clipper_doubleclicked = false;
 std::size_t g_clipper_doubleclicked_point = 0; //monitor clicking the same point twice
 
-void Clipper_tryDoubleclick(){	//onMouseDown
+void Clipper_tryDoubleclick()   //onMouseDown
+{
 	g_clipper_doubleclicked = g_clipper_timer.elapsed_msec() < 200;
 	g_clipper_timer.start();
 	g_clipper_doubleclicked_point = g_clipper_points._count;
 }
 
-void Clipper_tryDoubleclickedCut(){	//onMouseUp
-	if( g_clipper_doubleclicked && g_clipper_doubleclicked_point == g_clipper_points._count ){
+void Clipper_tryDoubleclickedCut()  //onMouseUp
+{
+	if ( g_clipper_doubleclicked && g_clipper_doubleclicked_point == g_clipper_points._count )
+	{
 		g_clipper_doubleclicked = false;
 		return g_clipper_doubleclicked_split? Clipper_doSplit() : Clipper_doClip();
 	}
@@ -166,53 +189,59 @@ void Clipper_tryDoubleclickedCut(){	//onMouseUp
 #include "preferences.h"
 #include "commands.h"
 #include "signal/isignal.h"
-void Clipper_constructPreferences( PreferencesPage& page ){
-	page.appendCheckBox( "", "Caulk Clipper Cuts", g_clipper_caulk );
-	QCheckBox* resetFlip = page.appendCheckBox( "", "Reset Flipped State", g_clipper_resetFlip );
-	QCheckBox* resetPoints = page.appendCheckBox( "", "Reset Points on Split", g_clipper_resetPoints );
-	Widget_connectToggleDependency( resetFlip, resetPoints );
-	page.appendCheckBox( "", "2 Points in 2D Views", g_clipper_2pointsIn2d );
+void Clipper_constructPreferences(PreferencesPage& page)
+{
+	page.appendCheckBox("", "Caulk Clipper Cuts", g_clipper_caulk);
+	QCheckBox* resetFlip = page.appendCheckBox("", "Reset Flipped State", g_clipper_resetFlip);
+	QCheckBox* resetPoints = page.appendCheckBox("", "Reset Points on Split", g_clipper_resetPoints);
+	Widget_connectToggleDependency(resetFlip, resetPoints);
+	page.appendCheckBox("", "2 Points in 2D Views", g_clipper_2pointsIn2d);
 	{
 		const char* dowhat[] = { "Clip    ", "Split", };
 		page.appendRadio(
-		    "On DoubleClick do: ",
-		    StringArrayRange( dowhat ),
-		    IntImportCaller( g_clipper_doubleclicked_split ),
-		    IntExportCaller( g_clipper_doubleclicked_split )
-		);
+			"On DoubleClick do: ",
+			StringArrayRange(dowhat),
+			IntImportCaller(g_clipper_doubleclicked_split),
+			IntExportCaller(g_clipper_doubleclicked_split)
+			);
 	}
 }
-void Clipper_constructPage( PreferenceGroup& group ){
-	PreferencesPage page( group.createPage( "Clipper", "Clipper Tool Settings" ) );
-	Clipper_constructPreferences( page );
+void Clipper_constructPage(PreferenceGroup& group)
+{
+	PreferencesPage page(group.createPage("Clipper", "Clipper Tool Settings") );
+	Clipper_constructPreferences(page);
 }
-void Clipper_registerPreferencesPage(){
-	PreferencesDialog_addSettingsPage( makeCallbackF( Clipper_constructPage ) );
+void Clipper_registerPreferencesPage()
+{
+	PreferencesDialog_addSettingsPage(makeCallbackF(Clipper_constructPage) );
 }
 
-void Clipper_registerCommands(){
-	GlobalCommands_insert( "ClipperClip", makeCallbackF( Clipper_doClip ), QKeySequence( "Return" ) );
-	GlobalCommands_insert( "ClipperSplit", makeCallbackF( Clipper_doSplit ), QKeySequence( "Shift+Return" ) );
-	GlobalCommands_insert( "ClipperFlip", makeCallbackF( Clipper_doFlip ), QKeySequence( "Ctrl+Return" ) );
+void Clipper_registerCommands()
+{
+	GlobalCommands_insert("ClipperClip", makeCallbackF(Clipper_doClip), QKeySequence("Return") );
+	GlobalCommands_insert("ClipperSplit", makeCallbackF(Clipper_doSplit), QKeySequence("Shift+Return") );
+	GlobalCommands_insert("ClipperFlip", makeCallbackF(Clipper_doFlip), QKeySequence("Ctrl+Return") );
 }
 
 SignalHandlerId ClipperTool_boundsChanged;
 
-void Clipper_Construct(){
+void Clipper_Construct()
+{
 	Clipper_registerCommands();
-	GlobalPreferenceSystem().registerPreference( "ClipperCaulk", BoolImportStringCaller( g_clipper_caulk ), BoolExportStringCaller( g_clipper_caulk ) );
-	GlobalPreferenceSystem().registerPreference( "ClipperResetFlip", BoolImportStringCaller( g_clipper_resetFlip ), BoolExportStringCaller( g_clipper_resetFlip ) );
-	GlobalPreferenceSystem().registerPreference( "ClipperResetPoints", BoolImportStringCaller( g_clipper_resetPoints ), BoolExportStringCaller( g_clipper_resetPoints ) );
-	GlobalPreferenceSystem().registerPreference( "Clipper2PointsIn2D", BoolImportStringCaller( g_clipper_2pointsIn2d ), BoolExportStringCaller( g_clipper_2pointsIn2d ) );
-	GlobalPreferenceSystem().registerPreference( "ClipperDoubleclickedSplit", IntImportStringCaller( g_clipper_doubleclicked_split ), IntExportStringCaller( g_clipper_doubleclicked_split ) );
+	GlobalPreferenceSystem().registerPreference("ClipperCaulk", BoolImportStringCaller(g_clipper_caulk), BoolExportStringCaller(g_clipper_caulk) );
+	GlobalPreferenceSystem().registerPreference("ClipperResetFlip", BoolImportStringCaller(g_clipper_resetFlip), BoolExportStringCaller(g_clipper_resetFlip) );
+	GlobalPreferenceSystem().registerPreference("ClipperResetPoints", BoolImportStringCaller(g_clipper_resetPoints), BoolExportStringCaller(g_clipper_resetPoints) );
+	GlobalPreferenceSystem().registerPreference("Clipper2PointsIn2D", BoolImportStringCaller(g_clipper_2pointsIn2d), BoolExportStringCaller(g_clipper_2pointsIn2d) );
+	GlobalPreferenceSystem().registerPreference("ClipperDoubleclickedSplit", IntImportStringCaller(g_clipper_doubleclicked_split), IntExportStringCaller(g_clipper_doubleclicked_split) );
 	Clipper_registerPreferencesPage();
 
-	typedef FreeCaller<void(const Selectable&), Clipper_SelectionChanged> ClipperSelectionChangedCaller;
-	GlobalSelectionSystem().addSelectionChangeCallback( ClipperSelectionChangedCaller() );
+	typedef FreeCaller<void ( const Selectable& ), Clipper_SelectionChanged> ClipperSelectionChangedCaller;
+	GlobalSelectionSystem().addSelectionChangeCallback(ClipperSelectionChangedCaller() );
 
-	ClipperTool_boundsChanged = GlobalSceneGraph().addBoundsChangedCallback( FreeCaller<void(), Clipper_BoundsChanged_Queue>() );
+	ClipperTool_boundsChanged = GlobalSceneGraph().addBoundsChangedCallback(FreeCaller<void(), Clipper_BoundsChanged_Queue>() );
 }
 
-void Clipper_Destroy(){
-	GlobalSceneGraph().removeBoundsChangedCallback( ClipperTool_boundsChanged );
+void Clipper_Destroy()
+{
+	GlobalSceneGraph().removeBoundsChangedCallback(ClipperTool_boundsChanged);
 }

@@ -26,7 +26,7 @@ void ModelBrowser_Construct();
 void ModelBrowser_Destroy();
 
 
-class QWidget* ModelBrowser_constructWindow( QWidget* toplevel );
+class QWidget* ModelBrowser_constructWindow(QWidget* toplevel);
 void ModelBrowser_destroyWindow();
 
 void ModelBrowser_flushReferences();
@@ -34,4 +34,4 @@ void ModelBrowser_flushReferences();
 #include "math/vectorfwd.h"
 
 const Vector3& ModelBrowser_getBackgroundColour();
-void ModelBrowser_setBackgroundColour( const Vector3& colour );
+void ModelBrowser_setBackgroundColour(const Vector3& colour);

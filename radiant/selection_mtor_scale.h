@@ -27,4 +27,4 @@ class ScaleManipulator : public Manipulator
 {
 };
 
-ScaleManipulator* New_ScaleManipulator( Scalable& scalable, std::size_t segments, float length );
+ScaleManipulator* New_ScaleManipulator(Scalable& scalable, std::size_t segments, float length);

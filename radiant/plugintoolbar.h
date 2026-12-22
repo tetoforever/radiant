@@ -21,8 +21,8 @@
 
 #pragma once
 
-void create_plugin_toolbar( class QToolBar *toolbar );
+void create_plugin_toolbar(class QToolBar *toolbar);
 void PluginToolbar_populate();
 void PluginToolbar_clear();
 
-class QIcon new_plugin_icon( const char* filename ); // filename is relative to plugin bitmaps path
+class QIcon new_plugin_icon(const char* filename);   // filename is relative to plugin bitmaps path

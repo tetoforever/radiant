@@ -34,112 +34,118 @@
 #include <stack>
 typedef std::stack<QMenu*> MenuStack;
 
-void PlugInMenu_Add( QMenu* plugin_menu, IPlugIn* pPlugIn ){
+void PlugInMenu_Add(QMenu* plugin_menu, IPlugIn* pPlugIn)
+{
 	QMenu *menu;
 	const char *menuText;
 	MenuStack menuStack;
 
 	std::size_t nCount = pPlugIn->getCommandCount();
 
-	if ( nCount > 1 ) { // create submenu
-		menu = plugin_menu->addMenu( pPlugIn->getMenuName() );
+	if ( nCount > 1 )   // create submenu
+	{
+		menu = plugin_menu->addMenu(pPlugIn->getMenuName() );
 
-		menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		menu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 		while ( nCount > 0 )
 		{
-			menuText = pPlugIn->getCommandTitle( --nCount );
+			menuText = pPlugIn->getCommandTitle(--nCount);
 
-			if ( menuText != 0 && strlen( menuText ) > 0 ) {
-				if ( plugin_menu_separator( menuText ) ) {
+			if ( menuText != 0 && strlen(menuText) > 0 )
+			{
+				if ( plugin_menu_separator(menuText) )
 					menu->addSeparator();
-				}
-				else if ( plugin_submenu_in( menuText ) ) {
-					menuText = pPlugIn->getCommandTitle( --nCount );
-					if ( plugin_menu_special( menuText ) ) {
+				else if ( plugin_submenu_in(menuText) )
+				{
+					menuText = pPlugIn->getCommandTitle(--nCount);
+					if ( plugin_menu_special(menuText) )
+					{
 						globalErrorStream() << pPlugIn->getMenuName() << " Invalid title (" << menuText << ") for submenu.\n";
 						continue;
 					}
-					menuStack.push( menu );
-					menu = menu->addMenu( menuText );
+					menuStack.push(menu);
+					menu = menu->addMenu(menuText);
 
-					menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+					menu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 
 					continue;
 				}
-				else if ( plugin_submenu_out( menuText ) ) {
-					if ( !menuStack.empty() ) {
+				else if ( plugin_submenu_out(menuText) )
+				{
+					if ( !menuStack.empty() )
+					{
 						menu = menuStack.top();
 						menuStack.pop();
 					}
 					else
-					{
 						globalErrorStream() << pPlugIn->getMenuName() << ": Attempt to end non-existent submenu ignored.\n";
-					}
 					continue;
 				}
 				else
-				{
-					create_menu_item_with_mnemonic( menu, menuText, pPlugIn->getGlobalCommand( nCount ) );
-				}
+					create_menu_item_with_mnemonic(menu, menuText, pPlugIn->getGlobalCommand(nCount) );
 			}
 		}
-		if ( !menuStack.empty() ) {
+		if ( !menuStack.empty() )
 			globalErrorStream() << pPlugIn->getMenuName() << " mismatched > <. " << menuStack.size() << " submenu(s) not closed.\n";
-		}
 	}
-	else if ( nCount == 1 ) { // add only command directly
-		menuText = pPlugIn->getCommandTitle( --nCount );
+	else if ( nCount == 1 )   // add only command directly
+	{
+		menuText = pPlugIn->getCommandTitle(--nCount);
 
-		if ( menuText != 0 && strlen( menuText ) > 0 ) {
-			create_menu_item_with_mnemonic( plugin_menu, menuText, pPlugIn->getGlobalCommand( nCount ) );
-		}
+		if ( menuText != 0 && strlen(menuText) > 0 )
+			create_menu_item_with_mnemonic(plugin_menu, menuText, pPlugIn->getGlobalCommand(nCount) );
 	}
 }
 
 QMenu* g_plugins_menu = 0;
 QAction* g_plugins_menu_separator = 0;
 
-void PluginsMenu_populate(){
+void PluginsMenu_populate()
+{
 	class PluginsMenuConstructor : public PluginsVisitor
 	{
 		QMenu* m_menu;
-	public:
-		PluginsMenuConstructor( QMenu* menu ) : m_menu( menu ){
+public:
+		PluginsMenuConstructor(QMenu* menu) : m_menu(menu)
+		{
 		}
-		void visit( IPlugIn& plugin ) override {
-			PlugInMenu_Add( m_menu, &plugin );
+		void visit(IPlugIn& plugin) override
+		{
+			PlugInMenu_Add(m_menu, &plugin);
 		}
 	};
 
-	PluginsMenuConstructor constructor( g_plugins_menu );
-	GetPlugInMgr().constructMenu( constructor );
+	PluginsMenuConstructor constructor(g_plugins_menu);
+	GetPlugInMgr().constructMenu(constructor);
 }
 
-void PluginsMenu_clear(){
+void PluginsMenu_clear()
+{
 #if 0 // unused, intended for "Refresh"
-	GList* lst = g_list_find( gtk_container_get_children( GTK_CONTAINER( g_plugins_menu ) ), GTK_WIDGET( g_plugins_menu_separator ) );
+	GList* lst = g_list_find(gtk_container_get_children(GTK_CONTAINER(g_plugins_menu) ), GTK_WIDGET(g_plugins_menu_separator) );
 	while ( lst->next )
 	{
-		gtk_container_remove( GTK_CONTAINER( g_plugins_menu ), GTK_WIDGET( lst->next->data ) );
-		lst = g_list_find( gtk_container_get_children( GTK_CONTAINER( g_plugins_menu ) ),  GTK_WIDGET( g_plugins_menu_separator ) );
+		gtk_container_remove(GTK_CONTAINER(g_plugins_menu), GTK_WIDGET(lst->next->data) );
+		lst = g_list_find(gtk_container_get_children(GTK_CONTAINER(g_plugins_menu) ),  GTK_WIDGET(g_plugins_menu_separator) );
 	}
 #endif
 }
 
-void create_plugins_menu( QMenuBar *menubar ){
+void create_plugins_menu(QMenuBar *menubar)
+{
 	// Plugins menu
-	QMenu *menu = menubar->addMenu( "&Plugins" );
+	QMenu *menu = menubar->addMenu("&Plugins");
 
-	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+	menu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 
 	g_plugins_menu = menu;
 
 	//TODO: some modules/plugins do not yet support refresh
 #if 0
-	create_menu_item_with_mnemonic( menu, "Refresh", makeCallbackF( Restart ) );
+	create_menu_item_with_mnemonic(menu, "Refresh", makeCallbackF(Restart) );
 
 	// NOTE: the separator is used when doing a refresh of the list, everything past the separator is removed
-	g_plugins_menu_separator = menu_separator( menu );
+	g_plugins_menu_separator = menu_separator(menu);
 #endif
 
 	PluginsMenu_populate();

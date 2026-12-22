@@ -29,10 +29,11 @@
 #include "modulesystem/moduleregistry.h"
 #include "os/path.h"
 
-const char* EClass_GetExtension(){
+const char* EClass_GetExtension()
+{
 	return "def";
 }
-void Eclass_ScanFile( EntityClassCollector& collector, const char *filename );
+void Eclass_ScanFile(EntityClassCollector& collector, const char *filename);
 
 
 #include "modulesystem/singletonmodule.h"
@@ -46,20 +47,22 @@ class EclassDefAPI
 	EntityClassScanner m_eclassdef;
 public:
 	typedef EntityClassScanner Type;
-	STRING_CONSTANT( Name, "def" );
+	STRING_CONSTANT(Name, "def");
 
-	EclassDefAPI(){
+	EclassDefAPI()
+	{
 		m_eclassdef.scanFile = &Eclass_ScanFile;
 		m_eclassdef.getExtension = &EClass_GetExtension;
 	}
-	EntityClassScanner* getTable(){
+	EntityClassScanner* getTable()
+	{
 		return &m_eclassdef;
 	}
 };
 
 typedef SingletonModule<EclassDefAPI, EntityClassDefDependencies> EclassDefModule;
 typedef Static<EclassDefModule> StaticEclassDefModule;
-StaticRegisterModule staticRegisterEclassDef( StaticEclassDefModule::instance() );
+StaticRegisterModule staticRegisterEclassDef(StaticEclassDefModule::instance() );
 
 
 #include "string/string.h"
@@ -76,29 +79,31 @@ char com_token[1024];
    Parse a token out of a string
    ==============
  */
-const char *COM_Parse( const char *data ){
+const char *COM_Parse(const char *data)
+{
 	int c;
 	int len;
 
 	len = 0;
 	com_token[0] = 0;
 
-	if ( !data ) {
+	if ( !data )
 		return 0;
-	}
 
 // skip whitespace
 skipwhite:
 	while ( ( c = *data ) <= ' ' )
 	{
-		if ( c == 0 ) {
+		if ( c == 0 )
+		{
 			return 0;           // end of file;
 		}
 		data++;
 	}
 
 // skip // comments
-	if ( c == '/' && data[1] == '/' ) {
+	if ( c == '/' && data[1] == '/' )
+	{
 		while ( *data && *data != '\n' )
 			data++;
 		goto skipwhite;
@@ -106,12 +111,14 @@ skipwhite:
 
 
 // handle quoted strings specially
-	if ( c == '\"' ) {
+	if ( c == '\"' )
+	{
 		data++;
 		do
 		{
 			c = *data++;
-			if ( c == '\"' ) {
+			if ( c == '\"' )
+			{
 				com_token[len] = 0;
 				return data;
 			}
@@ -121,7 +128,8 @@ skipwhite:
 	}
 
 // parse single characters
-	if ( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ':' ) {
+	if ( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ':' )
+	{
 		com_token[len] = c;
 		len++;
 		com_token[len] = 0;
@@ -135,47 +143,43 @@ skipwhite:
 		data++;
 		len++;
 		c = *data;
-		if ( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ':' ) {
+		if ( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ':' )
 			break;
-		}
 	} while ( c > 32 );
 
 	com_token[len] = 0;
 	return data;
 }
 
-const char* Get_COM_Token(){
+const char* Get_COM_Token()
+{
 	return com_token;
 }
 
 
 const char *debugname;
 
-void setSpecialLoad( EntityClass *e, const char* pWhat, CopiedString& p ){
+void setSpecialLoad(EntityClass *e, const char* pWhat, CopiedString& p)
+{
 	// Hydra: removed some amazingly bad cstring usage, whoever wrote that
 	// needs to be taken out and shot.
 
 	const char *pText = 0;
 	const char *where = 0;
 
-	where = strstr( e->comments(), pWhat );
-	if ( !where ) {
+	where = strstr(e->comments(), pWhat);
+	if ( !where )
 		return;
-	}
 
-	pText = where + strlen( pWhat );
-	if ( *pText == '\"' ) {
+	pText = where + strlen(pWhat);
+	if ( *pText == '\"' )
 		pText++;
-	}
 
-	where = strchr( pText, '\"' );
-	if ( where ) {
-		p = StringRange( pText, where );
-	}
+	where = strchr(pText, '\"');
+	if ( where )
+		p = StringRange(pText, where);
 	else
-	{
 		p = pText;
-	}
 }
 
 #include "eclasslib.h"
@@ -194,50 +198,48 @@ void setSpecialLoad( EntityClass *e, const char* pWhat, CopiedString& p ){
 
  */
 
-EntityClass *Eclass_InitFromText( const char *text ){
+EntityClass *Eclass_InitFromText(const char *text)
+{
 	EntityClass* e = Eclass_Alloc();
 	e->free = &Eclass_Free;
 
 	// grab the name
-	text = COM_Parse( text );
-	e->name_set( Get_COM_Token() );
+	text = COM_Parse(text);
+	e->name_set(Get_COM_Token() );
 	debugname = e->name();
 
 	{
 		// grab the color, reformat as texture name
-		int r = sscanf( text, " (%f %f %f)", &e->color[0], &e->color[1], &e->color[2] );
-		if ( r != 3 ) {
+		int r = sscanf(text, " (%f %f %f)", &e->color[0], &e->color[1], &e->color[2]);
+		if ( r != 3 )
 			return e;
-		}
-		eclass_capture_state( e );
+		eclass_capture_state(e);
 	}
 
 	while ( *text != ')' )
 	{
-		if ( !*text ) {
+		if ( !*text )
 			return 0;
-		}
 		text++;
 	}
 	text++;
 
 	// get the size
-	text = COM_Parse( text );
-	if ( Get_COM_Token()[0] == '(' ) { // parse the size as two vectors
+	text = COM_Parse(text);
+	if ( Get_COM_Token()[0] == '(' )   // parse the size as two vectors
+	{
 		e->fixedsize = true;
-		int r = sscanf( text, "%f %f %f) (%f %f %f)", &e->mins[0], &e->mins[1], &e->mins[2],
-		                                              &e->maxs[0], &e->maxs[1], &e->maxs[2] );
-		if ( r != 6 ) {
+		int r = sscanf(text, "%f %f %f) (%f %f %f)", &e->mins[0], &e->mins[1], &e->mins[2],
+					   &e->maxs[0], &e->maxs[1], &e->maxs[2]);
+		if ( r != 6 )
 			return 0;
-		}
 
 		for ( int i = 0; i < 2; ++i )
 		{
 			while ( *text != ')' )
 			{
-				if ( !*text ) {
+				if ( !*text )
 					return 0;
-				}
 				text++;
 			}
 			text++;
@@ -247,46 +249,46 @@ EntityClass *Eclass_InitFromText( const char *text ){
 	{ // any remaining words on the line are parm flags
 		const char *p = text;
 		// get the flags: advance past the first \n
-		while ( *text && *text++ != '\n' ){};
+		while ( *text && *text++ != '\n' )
+		{
+		}
+		;
 
 		for ( std::size_t i = 0; i < MAX_FLAGS; ++i )
 		{
-			p = COM_Parse( p );
-			if ( p == nullptr || p > text ) {
+			p = COM_Parse(p);
+			if ( p == nullptr || p > text )
 				break;
-			}
-			if( string_equal( Get_COM_Token(), "-" )
-			 || string_equal( Get_COM_Token(), "x" )
-			 || string_equal_prefix_nocase( Get_COM_Token(), "unused" ) ){
+			if ( string_equal(Get_COM_Token(), "-")
+				 || string_equal(Get_COM_Token(), "x")
+				 || string_equal_prefix_nocase(Get_COM_Token(), "unused") )
 				continue;
-			}
-			strncpy( e->flagnames[i], Get_COM_Token(), std::size( e->flagnames[i] ) - 1 );
+			strncpy(e->flagnames[i], Get_COM_Token(), std::size(e->flagnames[i]) - 1);
 		}
 	}
 
 	e->m_comments = text;
 
-	setSpecialLoad( e, "model=", e->m_modelpath );
-	e->m_modelpath = StringStream<64>( PathCleaned( e->m_modelpath.c_str() ) );
+	setSpecialLoad(e, "model=", e->m_modelpath);
+	e->m_modelpath = StringStream<64>(PathCleaned(e->m_modelpath.c_str() ) );
 
-	if ( !e->fixedsize ) {
-		EntityClass_insertAttribute( *e, "angle", EntityClassAttribute( "direction", "Direction" ) );
-	}
+	if ( !e->fixedsize )
+		EntityClass_insertAttribute(*e, "angle", EntityClassAttribute("direction", "Direction") );
 	else
-	{
-		EntityClass_insertAttribute( *e, "angle", EntityClassAttribute( "angle", "Yaw Angle", "0" ) );
-	}
-	EntityClass_insertAttribute( *e, "model", EntityClassAttribute( "model", "Model" ) );
-	EntityClass_insertAttribute( *e, "noise", EntityClassAttribute( "sound", "Sound" ) );
+		EntityClass_insertAttribute(*e, "angle", EntityClassAttribute("angle", "Yaw Angle", "0") );
+	EntityClass_insertAttribute(*e, "model", EntityClassAttribute("model", "Model") );
+	EntityClass_insertAttribute(*e, "noise", EntityClassAttribute("sound", "Sound") );
 
 	return e;
 }
 
-void Eclass_ScanFile( EntityClassCollector& collector, const char *filename ){
+void Eclass_ScanFile(EntityClassCollector& collector, const char *filename)
+{
 	EntityClass *e;
 
-	TextFileInputStream inputFile( filename );
-	if ( inputFile.failed() ) {
+	TextFileInputStream inputFile(filename);
+	if ( inputFile.failed() )
+	{
 		globalErrorStream() << "ScanFile: " << filename << " not found\n";
 		return;
 	}
@@ -304,76 +306,66 @@ void Eclass_ScanFile( EntityClassCollector& collector, const char *filename ){
 	const char* quakeEd = "QUAKED";
 	const char* p = 0;
 	StringBuffer buffer;
-	SingleCharacterInputStream<TextFileInputStream> bufferedInput( inputFile );
+	SingleCharacterInputStream<TextFileInputStream> bufferedInput(inputFile);
 	for (;; )
 	{
 		char c;
-		if ( !bufferedInput.readChar( c ) ) {
+		if ( !bufferedInput.readChar(c) )
 			break;
-		}
 
 		switch ( state )
 		{
 		case eParseDefault:
-			if ( c == '/' ) {
+			if ( c == '/' )
 				state = eParseSolidus;
-			}
 			break;
 		case eParseSolidus:
-			if ( c == '/' ) {
+			if ( c == '/' )
 				state = eParseComment;
-			}
-			else if ( c == '*' ) {
+			else if ( c == '*' )
+			{
 				p = quakeEd;
 				state = eParseQuakeED;
 			}
-			else{
+			else
 				state = eParseDefault;
-			}
 			break;
 		case eParseComment:
-			if ( c == '\n' ) {
+			if ( c == '\n' )
 				state = eParseDefault;
-			}
 			break;
 		case eParseQuakeED:
-			if ( c == *p ) {
-				if ( *( ++p ) == '\0' ) {
+			if ( c == *p )
+			{
+				if ( *( ++p ) == '\0' )
 					state = eParseEntityClass;
-				}
 			}
 			else
-			{
 				state = eParseDefault;
-			}
 			break;
 		case eParseEntityClass:
-			if ( c == '*' ) {
+			if ( c == '*' )
 				state = eParseEntityClassEnd;
-			}
 			else
-			{
-				buffer.push_back( c );
-			}
+				buffer.push_back(c);
 			break;
 		case eParseEntityClassEnd:
-			if ( c == '/' ) {
-				e = Eclass_InitFromText( buffer.c_str() );
+			if ( c == '/' )
+			{
+				e = Eclass_InitFromText(buffer.c_str() );
 				state = eParseDefault;
-				if ( e ) {
-					collector.insert( e );
-				}
-				else{
+				if ( e )
+					collector.insert(e);
+				else
 					globalErrorStream() << "Error parsing: " << debugname << " in " << filename << '\n';
-				}
 
 				buffer.clear();
 				state = eParseDefault;
 			}
 			else
 			{
-				buffer.push_back( '*' );
-				buffer.push_back( c );
+				buffer.push_back('*');
+				buffer.push_back(c);
 				state = eParseEntityClass;
 			}
 			break;

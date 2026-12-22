@@ -24,6 +24,6 @@
 void EntityList_Construct();
 void EntityList_Destroy();
 
-void EntityList_constructWindow( class QWidget* main_window );
+void EntityList_constructWindow(class QWidget* main_window);
 void EntityList_destroyWindow();
 void EntityList_toggleShown();

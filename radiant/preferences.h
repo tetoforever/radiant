@@ -35,92 +35,111 @@
 #include <list>
 #include <map>
 
-void Widget_connectToggleDependency( QWidget* self, QCheckBox* toggleButton );
-void Widget_connectToggleDependency( QCheckBox* self, QCheckBox* toggleButton );
+void Widget_connectToggleDependency(QWidget* self, QCheckBox* toggleButton);
+void Widget_connectToggleDependency(QCheckBox* self, QCheckBox* toggleButton);
 
 class PreferencesPage
 {
 	Dialog& m_dialog;
 	class QGridLayout* m_grid;
 public:
-	PreferencesPage( Dialog& dialog, QGridLayout* grid ) : m_dialog( dialog ), m_grid( grid ){
+	PreferencesPage(Dialog& dialog, QGridLayout* grid) : m_dialog(dialog), m_grid(grid)
+	{
 	}
-	QCheckBox* appendCheckBox( const char* name, const char* flag, bool& data ){
-		return m_dialog.addCheckBox( m_grid, name, flag, data );
+	QCheckBox* appendCheckBox(const char* name, const char* flag, bool& data)
+	{
+		return m_dialog.addCheckBox(m_grid, name, flag, data);
 	}
-	QCheckBox* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ){
-		return m_dialog.addCheckBox( m_grid, name, flag, importCallback, exportCallback );
+	QCheckBox* appendCheckBox(const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback)
+	{
+		return m_dialog.addCheckBox(m_grid, name, flag, importCallback, exportCallback);
 	}
-	QComboBox* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		return m_dialog.addCombo( m_grid, name, values, importCallback, exportCallback );
+	QComboBox* appendCombo(const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback)
+	{
+		return m_dialog.addCombo(m_grid, name, values, importCallback, exportCallback);
 	}
-	QComboBox* appendCombo( const char* name, int& data, StringArrayRange values ){
-		return m_dialog.addCombo( m_grid, name, data, values );
+	QComboBox* appendCombo(const char* name, int& data, StringArrayRange values)
+	{
+		return m_dialog.addCombo(m_grid, name, data, values);
 	}
-	void appendSlider( const char* name, int& data, int lower, int upper, int step_increment, int page_increment ){
-		m_dialog.addSlider( m_grid, name, data, lower, upper, step_increment, page_increment );
+	void appendSlider(const char* name, int& data, int lower, int upper, int step_increment, int page_increment)
+	{
+		m_dialog.addSlider(m_grid, name, data, lower, upper, step_increment, page_increment);
 	}
-	void appendSlider( const char* name, float& data, double lower, double upper, double step_increment, double page_increment ){
-		m_dialog.addSlider( m_grid, name, data, lower, upper, step_increment, page_increment );
+	void appendSlider(const char* name, float& data, double lower, double upper, double step_increment, double page_increment)
+	{
+		m_dialog.addSlider(m_grid, name, data, lower, upper, step_increment, page_increment);
 	}
-	void appendRadio( const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		m_dialog.addRadio( m_grid, name, names, importCallback, exportCallback );
+	void appendRadio(const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback)
+	{
+		m_dialog.addRadio(m_grid, name, names, importCallback, exportCallback);
 	}
-	void appendRadio( const char* name, int& data, StringArrayRange names ){
-		m_dialog.addRadio( m_grid, name, data, names );
+	void appendRadio(const char* name, int& data, StringArrayRange names)
+	{
+		m_dialog.addRadio(m_grid, name, data, names);
 	}
-	void appendRadioIcons( const char* name, StringArrayRange icons, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		m_dialog.addRadioIcons( m_grid, name, icons, importCallback, exportCallback );
+	void appendRadioIcons(const char* name, StringArrayRange icons, const IntImportCallback& importCallback, const IntExportCallback& exportCallback)
+	{
+		m_dialog.addRadioIcons(m_grid, name, icons, importCallback, exportCallback);
 	}
-	void appendRadioIcons( const char* name, int& data, StringArrayRange icons ){
-		m_dialog.addRadioIcons( m_grid, name, data, icons );
+	void appendRadioIcons(const char* name, int& data, StringArrayRange icons)
+	{
+		m_dialog.addRadioIcons(m_grid, name, data, icons);
 	}
-	QWidget* appendEntry( const char* name, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ){
-		return m_dialog.addTextEntry( m_grid, name, importCallback, exportCallback );
+	QWidget* appendEntry(const char* name, const StringImportCallback& importCallback, const StringExportCallback& exportCallback)
+	{
+		return m_dialog.addTextEntry(m_grid, name, importCallback, exportCallback);
 	}
-	QWidget* appendEntry( const char* name, CopiedString& data ){
-		return m_dialog.addEntry( m_grid, name, data );
+	QWidget* appendEntry(const char* name, CopiedString& data)
+	{
+		return m_dialog.addEntry(m_grid, name, data);
 	}
-	void appendPathEntry( const char* name, bool browse_directory, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ){
-		m_dialog.addPathEntry( m_grid, name, browse_directory, importCallback, exportCallback );
+	void appendPathEntry(const char* name, bool browse_directory, const StringImportCallback& importCallback, const StringExportCallback& exportCallback)
+	{
+		m_dialog.addPathEntry(m_grid, name, browse_directory, importCallback, exportCallback);
 	}
-	void appendPathEntry( const char* name, CopiedString& data, bool directory ){
-		m_dialog.addPathEntry( m_grid, name, data, directory );
+	void appendPathEntry(const char* name, CopiedString& data, bool directory)
+	{
+		m_dialog.addPathEntry(m_grid, name, data, directory);
 	}
-	QWidget* appendSpinner( const char* name, int& data, int lower, int upper ){
-		return m_dialog.addSpinner( m_grid, name, data, lower, upper );
+	QWidget* appendSpinner(const char* name, int& data, int lower, int upper)
+	{
+		return m_dialog.addSpinner(m_grid, name, data, lower, upper);
 	}
-	QWidget* appendSpinner( const char* name, int lower, int upper, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		return m_dialog.addSpinner( m_grid, name, lower, upper, importCallback, exportCallback );
+	QWidget* appendSpinner(const char* name, int lower, int upper, const IntImportCallback& importCallback, const IntExportCallback& exportCallback)
+	{
+		return m_dialog.addSpinner(m_grid, name, lower, upper, importCallback, exportCallback);
 	}
-	QWidget* appendSpinner( const char* name, double lower, double upper, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback, int decimals = 2 ){
-		return m_dialog.addSpinner( m_grid, name, lower, upper, importCallback, exportCallback, decimals );
+	QWidget* appendSpinner(const char* name, double lower, double upper, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback, int decimals = 2)
+	{
+		return m_dialog.addSpinner(m_grid, name, lower, upper, importCallback, exportCallback, decimals);
 	}
-	QWidget* appendSpinner( const char* name, float& data, double lower, double upper, int decimals = 2 ){
-		return m_dialog.addSpinner( m_grid, name, data, lower, upper, decimals );
+	QWidget* appendSpinner(const char* name, float& data, double lower, double upper, int decimals = 2)
+	{
+		return m_dialog.addSpinner(m_grid, name, data, lower, upper, decimals);
 	}
 };
 
-typedef Callback<void(PreferencesPage&)> PreferencesPageCallback;
+typedef Callback<void ( PreferencesPage& )> PreferencesPageCallback;
 
 class PreferenceGroup
 {
 public:
-	virtual PreferencesPage createPage( const char* treeName, const char* frameName ) = 0;
+	virtual PreferencesPage createPage(const char* treeName, const char* frameName) = 0;
 };
 
-typedef Callback<void(PreferenceGroup&)> PreferenceGroupCallback;
+typedef Callback<void ( PreferenceGroup& )> PreferenceGroupCallback;
 
-void PreferencesDialog_addGamePreferences( const PreferencesPageCallback& callback );
-void PreferencesDialog_addGamePage( const PreferenceGroupCallback& callback );
-void PreferencesDialog_addInterfacePreferences( const PreferencesPageCallback& callback );
-void PreferencesDialog_addInterfacePage( const PreferenceGroupCallback& callback );
-void PreferencesDialog_addDisplayPreferences( const PreferencesPageCallback& callback );
-void PreferencesDialog_addDisplayPage( const PreferenceGroupCallback& callback );
-void PreferencesDialog_addSettingsPreferences( const PreferencesPageCallback& callback );
-void PreferencesDialog_addSettingsPage( const PreferenceGroupCallback& callback );
+void PreferencesDialog_addGamePreferences(const PreferencesPageCallback& callback);
+void PreferencesDialog_addGamePage(const PreferenceGroupCallback& callback);
+void PreferencesDialog_addInterfacePreferences(const PreferencesPageCallback& callback);
+void PreferencesDialog_addInterfacePage(const PreferenceGroupCallback& callback);
+void PreferencesDialog_addDisplayPreferences(const PreferencesPageCallback& callback);
+void PreferencesDialog_addDisplayPage(const PreferenceGroupCallback& callback);
+void PreferencesDialog_addSettingsPreferences(const PreferencesPageCallback& callback);
+void PreferencesDialog_addSettingsPage(const PreferenceGroupCallback& callback);
 
-void PreferencesDialog_restartRequired( const char* staticName );
+void PreferencesDialog_restartRequired(const char* staticName);
 
 template<typename Value>
 class LatchedValue
@@ -130,30 +149,34 @@ public:
 	Value m_latched;
 	const char* m_description;
 
-	LatchedValue( Value value, const char* description ) : m_value( value ), m_latched( value ), m_description( description ){
+	LatchedValue(Value value, const char* description) : m_value(value), m_latched(value), m_description(description)
+	{
 	}
-	void assign( Value value ){ // assign during initialization
+	void assign(Value value)    // assign during initialization
+	{
 		m_value = m_latched = value;
 	}
-	void import( Value value ){ // import during runtime
+	void import(Value value)    // import during runtime
+	{
 		m_latched = value;
-		if ( m_latched != m_value ) {
-			PreferencesDialog_restartRequired( m_description );
-		}
+		if ( m_latched != m_value )
+			PreferencesDialog_restartRequired(m_description);
 	}
 };
 
 typedef LatchedValue<bool> LatchedBool;
 typedef LatchedValue<int> LatchedInt;
 
-template<typename T, typename R = MemberCaller<LatchedValue<T>, void(T), &LatchedValue<T>::assign>>
-inline R LatchedAssignCaller( LatchedValue<T>& latchedValue ){
-	return R( latchedValue );
+template<typename T, typename R = MemberCaller<LatchedValue<T>, void(T), &LatchedValue<T>::assign> >
+inline R LatchedAssignCaller(LatchedValue<T>& latchedValue)
+{
+	return R(latchedValue);
 }
 
-template<typename T, typename R = MemberCaller<LatchedValue<T>, void(T), &LatchedValue<T>::import>>
-inline R LatchedImportCaller( LatchedValue<T>& latchedValue ){
-	return R( latchedValue );
+template<typename T, typename R = MemberCaller<LatchedValue<T>, void(T), &LatchedValue<T>::import> >
+inline R LatchedImportCaller(LatchedValue<T>& latchedValue)
+{
+	return R(latchedValue);
 }
 
 /*!
@@ -179,23 +202,23 @@ public:
 	CopiedString mGameToolsPath;   ///< the explicit path to the game-dependent modules
 	CopiedString mGameType;   ///< the type of the engine
 
-	const char* getKeyValue( const char* key ) const {
-		GameDescription::const_iterator i = m_gameDescription.find( key );
-		if ( i != m_gameDescription.end() ) {
+	const char* getKeyValue(const char* key) const
+	{
+		GameDescription::const_iterator i = m_gameDescription.find(key);
+		if ( i != m_gameDescription.end() )
 			return ( *i ).second.c_str();
-		}
 		return "";
 	}
-	const char* getRequiredKeyValue( const char* key ) const {
-		GameDescription::const_iterator i = m_gameDescription.find( key );
-		if ( i != m_gameDescription.end() ) {
+	const char* getRequiredKeyValue(const char* key) const
+	{
+		GameDescription::const_iterator i = m_gameDescription.find(key);
+		if ( i != m_gameDescription.end() )
 			return ( *i ).second.c_str();
-		}
-		ERROR_MESSAGE( "game attribute " << Quoted( key ) << " not found in " << Quoted( mGameFile ) );
+		ERROR_MESSAGE("game attribute " << Quoted(key) << " not found in " << Quoted(mGameFile) );
 		return "";
 	}
 
-	CGameDescription( xmlDocPtr pDoc, const CopiedString &GameFile );
+	CGameDescription(xmlDocPtr pDoc, const CopiedString &GameFile);
 
 	void Dump();
 };
@@ -239,12 +262,13 @@ public:
 	std::list<CGameDescription*> mGames;
 
 	CGameDialog() :
-		m_sGameFile( "", "Selected Game" ),
-		m_bGamePrompt( false ){
+		m_sGameFile("", "Selected Game"),
+		m_bGamePrompt(false)
+	{
 	}
 	virtual ~CGameDialog();
 
-	void AddPacksURL( StringOutputStream &URL );
+	void AddPacksURL(StringOutputStream &URL);
 
 	/*!
 	   initialize the game dialog, called at CPrefsDlg::Init
@@ -268,9 +292,9 @@ public:
 	 */
 	void BuildDialog() override;
 
-	void GameFileAssign( int value );
-	void GameFileImport( int value );
-	void GameFileExport( const IntImportCallback& importCallback ) const;
+	void GameFileAssign(int value);
+	void GameFileImport(int value);
+	void GameFileExport(const IntImportCallback& importCallback) const;
 
 	/*!
 	   construction of the dialog frame
@@ -280,7 +304,7 @@ public:
 	   build the frame on-demand (only once)
 	 */
 	/// \brief \p global controls if to use LatchedValue assignment callback (global settings dialog) or import (preferences dialog).
-	void CreateGlobalFrame( PreferencesPage& page, bool global );
+	void CreateGlobalFrame(PreferencesPage& page, bool global);
 
 	/*!
 	   global preferences subsystem
@@ -355,7 +379,7 @@ protected:
 
 	/*! Dialog API */
 	void BuildDialog() override;
-	void PostModal( QDialog::DialogCode code ) override;
+	void PostModal(QDialog::DialogCode code) override;
 };
 
 extern PrefsDlg g_Preferences;
@@ -367,7 +391,7 @@ struct preferences_globals_t
 };
 extern preferences_globals_t g_preferences_globals;
 
-void PreferencesDialog_constructWindow( QWidget* main_window );
+void PreferencesDialog_constructWindow(QWidget* main_window);
 void PreferencesDialog_destroyWindow();
 
 void PreferencesDialog_showDialog();

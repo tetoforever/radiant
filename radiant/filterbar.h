@@ -24,8 +24,8 @@
 //#include "string/string.h"
 #include "string/stringfwd.h"
 
-void create_filter_toolbar( class QToolBar *toolbar );
+void create_filter_toolbar(class QToolBar *toolbar);
 
-CopiedString GetCommonShader( const char* name );
+CopiedString GetCommonShader(const char* name);
 
 const char* GetCaulkShader();

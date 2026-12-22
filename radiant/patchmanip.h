@@ -25,30 +25,30 @@
 #include "math/vectorfwd.h"
 
 void Patch_registerCommands();
-void Patch_constructToolbar( class QToolBar* toolbar );
-void Patch_constructMenu( class QMenu* menu );
+void Patch_constructToolbar(class QToolBar* toolbar);
+void Patch_constructMenu(class QMenu* menu);
 
 namespace scene
 {
-class Graph;
+	class Graph;
 }
 
-void Scene_PatchSetShader_Selected( scene::Graph& graph, const char* name );
-void Scene_PatchGetShader_Selected( scene::Graph& graph, CopiedString& name );
-void Scene_PatchSelectByShader( scene::Graph& graph, const char* name );
-void Scene_PatchFindReplaceShader( scene::Graph& graph, const char* find, const char* replace );
-void Scene_PatchFindReplaceShader_Selected( scene::Graph& graph, const char* find, const char* replace );
+void Scene_PatchSetShader_Selected(scene::Graph& graph, const char* name);
+void Scene_PatchGetShader_Selected(scene::Graph& graph, CopiedString& name);
+void Scene_PatchSelectByShader(scene::Graph& graph, const char* name);
+void Scene_PatchFindReplaceShader(scene::Graph& graph, const char* find, const char* replace);
+void Scene_PatchFindReplaceShader_Selected(scene::Graph& graph, const char* find, const char* replace);
 
-void Scene_PatchGetTexdef_Selected( scene::Graph& graph, class TextureProjection &projection );
-bool Scene_PatchGetShaderTexdef_Selected( scene::Graph& graph, CopiedString& name, TextureProjection &projection );
-void Patch_SetTexdef( const float* hShift, const float* vShift, const float* hScale, const float* vScale, const float* rotation );
+void Scene_PatchGetTexdef_Selected(scene::Graph& graph, class TextureProjection &projection);
+bool Scene_PatchGetShaderTexdef_Selected(scene::Graph& graph, CopiedString& name, TextureProjection &projection);
+void Patch_SetTexdef(const float* hShift, const float* vShift, const float* hScale, const float* vScale, const float* rotation);
 
-void Scene_PatchCapTexture_Selected( scene::Graph& graph );
+void Scene_PatchCapTexture_Selected(scene::Graph& graph);
 
-void Scene_PatchProjectTexture_Selected( scene::Graph& graph, const class texdef_t& texdef, const Vector3* direction );
-void Scene_PatchProjectTexture_Selected( scene::Graph& graph, const TextureProjection& projection, const Vector3& normal );
-void Scene_PatchNaturalTexture_Selected( scene::Graph& graph );
-void Scene_PatchTileTexture_Selected( scene::Graph& graph, float s, float t );
+void Scene_PatchProjectTexture_Selected(scene::Graph& graph, const class texdef_t& texdef, const Vector3* direction);
+void Scene_PatchProjectTexture_Selected(scene::Graph& graph, const TextureProjection& projection, const Vector3& normal);
+void Scene_PatchNaturalTexture_Selected(scene::Graph& graph);
+void Scene_PatchTileTexture_Selected(scene::Graph& graph, float s, float t);
 
 void PatchFilters_construct();
 
@@ -58,7 +58,7 @@ void Patch_registerPreferencesPage();
 
 void Patch_NaturalTexture();
 void Patch_CapTexture();
-void Scene_PatchFlipTexture_Selected( scene::Graph& graph, int axis );
+void Scene_PatchFlipTexture_Selected(scene::Graph& graph, int axis);
 void Patch_FlipTextureX();
 void Patch_FlipTextureY();
 

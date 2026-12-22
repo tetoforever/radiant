@@ -25,22 +25,22 @@
 #include "generic/callback.h"
 #include "rect_t.h"
 
-typedef Callback<void(rect_t)> RectangleCallback;
+typedef Callback<void ( rect_t )> RectangleCallback;
 
 class View;
 
 class SelectionSystemWindowObserver : public WindowObserver
 {
 public:
-	virtual void setView( const View& view ) = 0;
-	virtual void setRectangleDrawCallback( const RectangleCallback& callback ) = 0;
-	virtual void incMouseMove( const WindowVector& delta ) = 0;
+	virtual void setView(const View& view) = 0;
+	virtual void setRectangleDrawCallback(const RectangleCallback& callback) = 0;
+	virtual void incMouseMove(const WindowVector& delta) = 0;
 };
 
 SelectionSystemWindowObserver* NewWindowObserver();
 
-void SelectionSystem_connectTransformsCallbacks( const std::array<Callback<void(const char*)>, 4>& callbacks );
+void SelectionSystem_connectTransformsCallbacks(const std::array<Callback<void(const char*)>, 4>& callbacks);
 
 #include "math/vectorfwd.h"
 
-void Scene_Intersect( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection );
+void Scene_Intersect(const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection);

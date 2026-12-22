@@ -32,8 +32,8 @@ extern Map g_map;
 
 class MapFormat;
 
-void Map_addValidCallback( Map& map, const SignalHandler& handler );
-bool Map_Valid( const Map& map );
+void Map_addValidCallback(Map& map, const SignalHandler& handler);
+bool Map_Valid(const Map& map);
 
 class DeferredDraw
 {
@@ -41,56 +41,54 @@ class DeferredDraw
 	bool m_defer;
 	bool m_deferred;
 public:
-	DeferredDraw( const Callback<void()>& draw ) : m_draw( draw ), m_defer( false ), m_deferred( false ){
+	DeferredDraw(const Callback<void()>& draw) : m_draw(draw), m_defer(false), m_deferred(false)
+	{
 	}
-	void defer(){
+	void defer()
+	{
 		m_defer = true;
 	}
-	void draw(){
-		if ( m_defer ) {
+	void draw()
+	{
+		if ( m_defer )
 			m_deferred = true;
-		}
 		else
-		{
 			m_draw();
-		}
 	}
-	void flush(){
-		if ( m_defer && m_deferred ) {
+	void flush()
+	{
+		if ( m_defer && m_deferred )
 			m_draw();
-		}
 		m_deferred = false;
 		m_defer = false;
 	}
 };
 
-inline void DeferredDraw_onMapValidChanged( DeferredDraw& self ){
-	if ( Map_Valid( g_map ) ) {
+inline void DeferredDraw_onMapValidChanged(DeferredDraw& self)
+{
+	if ( Map_Valid(g_map) )
 		self.flush();
-	}
 	else
-	{
 		self.defer();
-	}
 }
-typedef ReferenceCaller<DeferredDraw, void(), DeferredDraw_onMapValidChanged> DeferredDrawOnMapValidChangedCaller;
+typedef ReferenceCaller<DeferredDraw, void ( ), DeferredDraw_onMapValidChanged> DeferredDrawOnMapValidChangedCaller;
 
 
 
-const char* Map_Name( const Map& map );
-const MapFormat& Map_getFormat( const Map& map );
-bool Map_Unnamed( const Map& map );
+const char* Map_Name(const Map& map);
+const MapFormat& Map_getFormat(const Map& map);
+bool Map_Unnamed(const Map& map);
 
 
 namespace scene
 {
-class Node;
-class Graph;
+	class Node;
+	class Graph;
 }
 
-scene::Node* Map_GetWorldspawn( const Map& map );
-scene::Node* Map_FindWorldspawn( Map& map );
-scene::Node& Map_FindOrInsertWorldspawn( Map& map );
+scene::Node* Map_GetWorldspawn(const Map& map);
+scene::Node* Map_FindWorldspawn(Map& map);
+scene::Node& Map_FindOrInsertWorldspawn(Map& map);
 
 extern Vector3 g_region_mins, g_region_maxs;
 extern bool g_region_active;
@@ -98,31 +96,31 @@ extern bool g_region_active;
 const float g_MaxWorldCoord = 64 * 1024;
 const float g_MinWorldCoord = -64 * 1024;
 
-void Map_LoadFile( const char* filename );
-bool Map_SaveFile( const char* filename );
+void Map_LoadFile(const char* filename);
+bool Map_SaveFile(const char* filename);
 
 void Map_New();
 void Map_Free();
 
 void Map_RegionOff();
 
-bool Map_SaveRegion( const char* filename );
+bool Map_SaveRegion(const char* filename);
 
-void Map_ImportSelected( class TextInputStream& in, const MapFormat& format );
-void Map_ExportSelected( class TextOutputStream& out, const MapFormat& format );
+void Map_ImportSelected(class TextInputStream& in, const MapFormat& format);
+void Map_ExportSelected(class TextOutputStream& out, const MapFormat& format);
 
-bool Map_Modified( const Map& map );
-void Map_SetModified( Map& map, bool modified );
+bool Map_Modified(const Map& map);
+void Map_SetModified(Map& map, bool modified);
 
 bool Map_Save();
 bool Map_SaveAs();
 
-scene::Node& Node_Clone( scene::Node& node );
-scene::Node& Node_Clone_Selected( scene::Node& node );
+scene::Node& Node_Clone(scene::Node& node);
+scene::Node& Node_Clone_Selected(scene::Node& node);
 
-void Scene_parentSelectedBrushesToEntity( scene::Graph& graph, scene::Node& parent );
-void Scene_parentSubgraphSelectedBrushesToEntity( scene::Graph& graph, scene::Node& parent, const scene::Path& start );
-std::size_t Scene_countSelectedBrushes( scene::Graph& graph );
+void Scene_parentSelectedBrushesToEntity(scene::Graph& graph, scene::Node& parent);
+void Scene_parentSubgraphSelectedBrushesToEntity(scene::Graph& graph, scene::Node& parent, const scene::Path& start);
+std::size_t Scene_countSelectedBrushes(scene::Graph& graph);
 
 //void Scene_parentSelected();
 
@@ -131,10 +129,10 @@ void OnUndoSizeChanged();
 void SaveMap();
 
 
-void Map_Traverse( scene::Node& root, const scene::Traversable::Walker& walker );
+void Map_Traverse(scene::Node& root, const scene::Traversable::Walker& walker);
 
 
-void SelectBrush( int entitynum, int brushnum );
+void SelectBrush(int entitynum, int brushnum);
 
 extern CopiedString g_strLastMap;
 extern bool g_bLoadLastMap;
@@ -143,8 +141,8 @@ void Map_Construct();
 void Map_Destroy();
 
 
-void Map_gatherNamespaced( scene::Node& root );
-void Map_mergeClonedNames( bool makeUnique = true );
+void Map_gatherNamespaced(scene::Node& root);
+void Map_mergeClonedNames(bool makeUnique = true);
 
 
 const char* getMapsPath();

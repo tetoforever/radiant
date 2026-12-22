@@ -27,25 +27,26 @@
 #ifdef __linux__
 #include <execinfo.h>
 
-void write_stack_trace( TextOutputStream& outputStream ){
+void write_stack_trace(TextOutputStream& outputStream)
+{
 	const unsigned int MAX_SYMBOLS = 256;
 	void* symbols[MAX_SYMBOLS];
 
 	// get return addresses
-	int symbol_count = backtrace( symbols, MAX_SYMBOLS );
+	int symbol_count = backtrace(symbols, MAX_SYMBOLS);
 
-	if ( !symbol_count ) {
+	if ( !symbol_count )
 		return;
-	}
 
 	// resolve and print names
-	char** symbol_names = backtrace_symbols( symbols, symbol_count );
-	if ( symbol_names ) {
+	char** symbol_names = backtrace_symbols(symbols, symbol_count);
+	if ( symbol_names )
+	{
 		for ( int i = 0; ( i < symbol_count ); ++i )
 			outputStream << symbol_names[i] << '\n';
 
 		// not a memleak, see www.gnu.org/software/libc/manual (Debugging Support, Backtraces)
-		free( symbol_names );
+		free(symbol_names);
 	}
 }
 #elif defined ( WIN32 ) && defined ( _MSC_VER )
@@ -58,16 +59,18 @@ class Address
 {
 public:
 	void* m_value;
-	Address( void* value ) : m_value( value ){
+	Address(void* value) : m_value(value)
+	{
 	}
 };
 
 /// \brief Writes an address \p p to \p ostream in hexadecimal form.
 template<typename TextOutputStreamType>
-inline TextOutputStreamType& ostream_write( TextOutputStreamType& ostream, const Address& p ){
+inline TextOutputStreamType& ostream_write(TextOutputStreamType& ostream, const Address& p)
+{
 	const std::size_t bufferSize = ( sizeof( void* ) * 2 ) + 1;
 	char buf[bufferSize];
-	ostream.write( buf, std::snprintf( buf, bufferSize, "%0p", p.m_value ) );
+	ostream.write(buf, std::snprintf(buf, bufferSize, "%0p", p.m_value) );
 	return ostream;
 }
 
@@ -75,25 +78,28 @@ class Offset
 {
 public:
 	void* m_value;
-	Offset( void* value ) : m_value( value ){
+	Offset(void* value) : m_value(value)
+	{
 	}
 };
 
 /// \brief Writes an address \p p to \p ostream in hexadecimal form.
 template<typename TextOutputStreamType>
-inline TextOutputStreamType& ostream_write( TextOutputStreamType& ostream, const Offset& p ){
+inline TextOutputStreamType& ostream_write(TextOutputStreamType& ostream, const Offset& p)
+{
 	const std::size_t bufferSize = ( sizeof( void* ) * 2 ) + 1;
 	char buf[bufferSize];
-	ostream.write( buf, std::snprintf( buf, bufferSize, "%X", p.m_value ) );
+	ostream.write(buf, std::snprintf(buf, bufferSize, "%X", p.m_value) );
 	return ostream;
 }
 
 /// \brief Writes a WCHAR string \p s to \p ostream.
 template<typename TextOutputStreamType>
-inline TextOutputStreamType& ostream_write( TextOutputStreamType& ostream, const WCHAR* s ){
+inline TextOutputStreamType& ostream_write(TextOutputStreamType& ostream, const WCHAR* s)
+{
 	const std::size_t bufferSize = 1024;
 	char buf[bufferSize];
-	ostream.write( buf, std::snprintf( buf, bufferSize, "%ls", s ) );
+	ostream.write(buf, std::snprintf(buf, bufferSize, "%ls", s) );
 	return ostream;
 }
 
@@ -102,28 +108,30 @@ struct EnumerateSymbolsContext
 	STACKFRAME64& sf;
 	TextOutputStream& outputStream;
 	std::size_t count;
-	EnumerateSymbolsContext( STACKFRAME64& sf, TextOutputStream& outputStream ) : sf( sf ), outputStream( outputStream ), count( 0 ){
+	EnumerateSymbolsContext(STACKFRAME64& sf, TextOutputStream& outputStream) : sf(sf), outputStream(outputStream), count(0)
+	{
 	}
 };
 
-void write_symbol( PSYMBOL_INFO pSym, STACKFRAME64& sf, TextOutputStream& outputStream, std::size_t& count ){
+void write_symbol(PSYMBOL_INFO pSym, STACKFRAME64& sf, TextOutputStream& outputStream, std::size_t& count)
+{
 #if 0
-	if ( pSym->Flags & SYMFLAG_PARAMETER ) {
+	if ( pSym->Flags & SYMFLAG_PARAMETER )
+	{
 
 		DWORD basicType;
-		if ( SymGetTypeInfo( GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
-		                     TI_GET_BASETYPE, &basicType ) ) {
+		if ( SymGetTypeInfo(GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
+							TI_GET_BASETYPE, &basicType) )
 			int bleh = 0;
-		}
 		else
 		{
 			DWORD typeId;
-			if ( SymGetTypeInfo( GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
-			                     TI_GET_TYPEID, &typeId ) ) {
-				if ( SymGetTypeInfo( GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
-				                     TI_GET_BASETYPE, &basicType ) ) {
+			if ( SymGetTypeInfo(GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
+								TI_GET_TYPEID, &typeId) )
+			{
+				if ( SymGetTypeInfo(GetCurrentProcess(), pSym->ModBase, pSym->TypeIndex,
+									TI_GET_BASETYPE, &basicType) )
 					int bleh = 0;
-				}
 				else
 				{
 					const char* FormatGetLastError();
@@ -131,10 +139,11 @@ void write_symbol( PSYMBOL_INFO pSym, STACKFRAME64& sf, TextOutputStream& output
 					int bleh = 0;
 
 					WCHAR* name;
-					if ( SymGetTypeInfo( GetCurrentProcess(), pSym->ModBase, typeId,
-					                     TI_GET_SYMNAME, &name ) ) {
+					if ( SymGetTypeInfo(GetCurrentProcess(), pSym->ModBase, typeId,
+										TI_GET_SYMNAME, &name) )
+					{
 						outputStream << name << ' ';
-						LocalFree( name );
+						LocalFree(name);
 						int bleh = 0;
 					}
 					else
@@ -152,9 +161,8 @@ void write_symbol( PSYMBOL_INFO pSym, STACKFRAME64& sf, TextOutputStream& output
 				int bleh = 0;
 			}
 		}
-		if ( count != 0 ) {
+		if ( count != 0 )
 			outputStream << ", ";
-		}
 		outputStream << pSym->Name;
 		++count;
 	}
@@ -163,28 +171,29 @@ void write_symbol( PSYMBOL_INFO pSym, STACKFRAME64& sf, TextOutputStream& output
 
 BOOL CALLBACK
 EnumerateSymbolsCallback(
-    PSYMBOL_INFO pSymInfo,
-    ULONG SymbolSize,
-    PVOID UserContext ){
-	write_symbol( pSymInfo, ( (EnumerateSymbolsContext*)UserContext )->sf, ( (EnumerateSymbolsContext*)UserContext )->outputStream, ( (EnumerateSymbolsContext*)UserContext )->count );
+	PSYMBOL_INFO pSymInfo,
+	ULONG SymbolSize,
+	PVOID UserContext)
+{
+	write_symbol(pSymInfo, ( (EnumerateSymbolsContext*)UserContext )->sf, ( (EnumerateSymbolsContext*)UserContext )->outputStream, ( (EnumerateSymbolsContext*)UserContext )->count);
 
 
 	return TRUE;
 }
 
-void write_stack_trace( PCONTEXT pContext, TextOutputStream& outputStream ){
+void write_stack_trace(PCONTEXT pContext, TextOutputStream& outputStream)
+{
 	HANDLE m_hProcess = GetCurrentProcess();
 	DWORD dwMachineType = 0;
 
 	CONTEXT context = *pContext;
 
 	// Could use SymSetOptions here to add the SYMOPT_DEFERRED_LOADS flag
-	if ( !SymInitialize( m_hProcess, (PSTR)environment_get_app_path(), TRUE ) ) {
+	if ( !SymInitialize(m_hProcess, (PSTR)environment_get_app_path(), TRUE) )
 		return;
-	}
 
 	STACKFRAME64 sf;
-	memset( &sf, 0, sizeof( sf ) );
+	memset(&sf, 0, sizeof( sf ) );
 	sf.AddrPC.Mode         = AddrModeFlat;
 	sf.AddrStack.Mode      = AddrModeFlat;
 	sf.AddrFrame.Mode      = AddrModeFlat;
@@ -213,19 +222,19 @@ void write_stack_trace( PCONTEXT pContext, TextOutputStream& outputStream ){
 	while ( true )
 	{
 		// Get the next stack frame
-		if ( !StackWalk64( dwMachineType,
-		                   m_hProcess,
-		                   GetCurrentThread(),
-		                   &sf,
-		                   &context,
-		                   0,
-		                   SymFunctionTableAccess64,
-		                   SymGetModuleBase64,
-		                   0 ) ) {
+		if ( !StackWalk64(dwMachineType,
+						  m_hProcess,
+						  GetCurrentThread(),
+						  &sf,
+						  &context,
+						  0,
+						  SymFunctionTableAccess64,
+						  SymGetModuleBase64,
+						  0) )
 			break;
-		}
 
-		if ( 0 == sf.AddrFrame.Offset ) { // Basic sanity check to make sure
+		if ( 0 == sf.AddrFrame.Offset )   // Basic sanity check to make sure
+		{
 			break;                // the frame is OK.  Bail if not.
 		}
 		// Get the name of the function for this stack frame entry
@@ -238,12 +247,14 @@ void write_stack_trace( PCONTEXT pContext, TextOutputStream& outputStream ){
 		// relative to the start of the symbol
 
 		IMAGEHLP_MODULE64 module = { sizeof( IMAGEHLP_MODULE64 ) };
-		if ( SymGetModuleInfo64( m_hProcess, sf.AddrPC.Offset, &module ) ) {
+		if ( SymGetModuleInfo64(m_hProcess, sf.AddrPC.Offset, &module) )
+		{
 			outputStream << module.ModuleName << '!';
 
-			if ( SymFromAddr( m_hProcess, sf.AddrPC.Offset, &symDisplacement, pSymbol ) ) {
+			if ( SymFromAddr(m_hProcess, sf.AddrPC.Offset, &symDisplacement, pSymbol) )
+			{
 				char undecoratedName[max_sym_name];
-				UnDecorateSymbolName( pSymbol->Name, undecoratedName, max_sym_name, UNDNAME_COMPLETE );
+				UnDecorateSymbolName(pSymbol->Name, undecoratedName, max_sym_name, UNDNAME_COMPLETE);
 
 				outputStream << undecoratedName;
 
@@ -251,51 +262,51 @@ void write_stack_trace( PCONTEXT pContext, TextOutputStream& outputStream ){
 				// Use SymSetContext to get just the locals/params for this frame
 				IMAGEHLP_STACK_FRAME imagehlpStackFrame;
 				imagehlpStackFrame.InstructionOffset = sf.AddrPC.Offset;
-				SymSetContext( m_hProcess, &imagehlpStackFrame, 0 );
+				SymSetContext(m_hProcess, &imagehlpStackFrame, 0);
 
 				// Enumerate the locals/parameters
-				EnumerateSymbolsContext context( sf, outputStream );
-				SymEnumSymbols( m_hProcess, 0, 0, EnumerateSymbolsCallback, &context );
+				EnumerateSymbolsContext context(sf, outputStream);
+				SymEnumSymbols(m_hProcess, 0, 0, EnumerateSymbolsCallback, &context);
 				outputStream << ')';
 
-				outputStream << " + " << Offset( reinterpret_cast<void*>( symDisplacement ) );
+				outputStream << " + " << Offset(reinterpret_cast<void*>( symDisplacement ) );
 
 				// Get the source line for this stack frame entry
 				IMAGEHLP_LINE64 lineInfo = { sizeof( IMAGEHLP_LINE64 ) };
 				DWORD dwLineDisplacement;
-				if ( SymGetLineFromAddr64( m_hProcess, sf.AddrPC.Offset,
-				                           &dwLineDisplacement, &lineInfo ) ) {
+				if ( SymGetLineFromAddr64(m_hProcess, sf.AddrPC.Offset,
+										  &dwLineDisplacement, &lineInfo) )
 					outputStream << ' ' << lineInfo.FileName << " line " << lineInfo.LineNumber;
-				}
 			}
 			else
-			{
-				outputStream << Address( reinterpret_cast<void*>( sf.AddrPC.Offset ) );
-			}
+				outputStream << Address(reinterpret_cast<void*>( sf.AddrPC.Offset ) );
 		}
 
 		outputStream << '\n';
 	}
 
-	SymCleanup( m_hProcess );
+	SymCleanup(m_hProcess);
 
 	return;
 }
 
-void write_stack_trace( TextOutputStream& outputStream ){
+void write_stack_trace(TextOutputStream& outputStream)
+{
 	__try {
-		RaiseException( 0, 0, 0, 0 );
+		RaiseException(0, 0, 0, 0);
 	}
-	__except( write_stack_trace( ( GetExceptionInformation() )->ContextRecord, outputStream ), EXCEPTION_CONTINUE_EXECUTION ) {
+	__except ( write_stack_trace( ( GetExceptionInformation() )->ContextRecord, outputStream ), EXCEPTION_CONTINUE_EXECUTION ) {
 	}
 }
 
 #elif defined ( WIN32 )
-void write_stack_trace( TextOutputStream& outputStream ){
+void write_stack_trace(TextOutputStream& outputStream)
+{
 	outputStream << "\nStacktrace is disabled on this compiler\n";
 }
 #else
-void write_stack_trace( TextOutputStream& outputStream ){
+void write_stack_trace(TextOutputStream& outputStream)
+{
 	outputStream << "\nStacktrace is disabled on this platform\n";
 }
 #endif

@@ -24,16 +24,16 @@
 #include <vector>
 #include "string/string.h"
 
-void build_set_variable( const char* name, const char* value );
+void build_set_variable(const char* name, const char* value);
 
-std::vector<CopiedString> build_construct_commands( size_t buildIdx );
+std::vector<CopiedString> build_construct_commands(size_t buildIdx);
 
 void DoBuildMenu();
 
 void BuildMenu_Construct();
 void BuildMenu_Destroy();
 
-void Build_constructMenu( class QMenu* menu );
+void Build_constructMenu(class QMenu* menu);
 extern QMenu* g_bsp_menu;
 
 void Build_runRecentExecutedBuild();

@@ -27,16 +27,16 @@
 //
 // system functions
 //
-void    Sys_SetTitle( const char *text, bool modified );
+void    Sys_SetTitle(const char *text, bool modified);
 
-void RunBSP( size_t buildIdx );
-void RunBatch( const std::vector<CopiedString>& commands );
+void RunBSP(size_t buildIdx);
+void RunBatch(const std::vector<CopiedString>& commands);
 
 void QE_InitVFS();
 
 void QE_brushCountChanged();
 
-bool ConfirmModified( const char* title );
+bool ConfirmModified(const char* title);
 
 
 // most of the QE globals are stored in this structure

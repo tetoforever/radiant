@@ -25,11 +25,12 @@
 
 #include <Qt>
 
-void GlobalWindowObservers_add( class WindowObserver* observer );
-void GlobalWindowObservers_connectWidget( class QWidget* widget );
-void GlobalWindowObservers_connectTopLevel( class QWidget* window );
+void GlobalWindowObservers_add(class WindowObserver* observer);
+void GlobalWindowObservers_connectWidget(class QWidget* widget);
+void GlobalWindowObservers_connectTopLevel(class QWidget* window);
 
-inline ButtonIdentifier button_for_button( Qt::MouseButton button ){
+inline ButtonIdentifier button_for_button(Qt::MouseButton button)
+{
 	switch ( button )
 	{
 	case Qt::MouseButton::LeftButton:
@@ -43,16 +44,14 @@ inline ButtonIdentifier button_for_button( Qt::MouseButton button ){
 	}
 }
 
-inline ModifierFlags modifiers_for_state( Qt::KeyboardModifiers state ){
+inline ModifierFlags modifiers_for_state(Qt::KeyboardModifiers state)
+{
 	ModifierFlags modifiers = c_modifierNone;
-	if ( state & Qt::KeyboardModifier::ShiftModifier ) {
+	if ( state & Qt::KeyboardModifier::ShiftModifier )
 		modifiers |= c_modifierShift;
-	}
-	if ( state & Qt::KeyboardModifier::ControlModifier ) {
+	if ( state & Qt::KeyboardModifier::ControlModifier )
 		modifiers |= c_modifierControl;
-	}
-	if ( state & Qt::KeyboardModifier::AltModifier ) {
+	if ( state & Qt::KeyboardModifier::AltModifier )
 		modifiers |= c_modifierAlt;
-	}
 	return modifiers;
 }

@@ -41,57 +41,65 @@ class EntryCompletion : public QObject
 	QStringListModel* m_model{};
 	bool m_invalid = true;
 public:
-	~EntryCompletion(){
+	~EntryCompletion()
+	{
 		delete m_completer;
 	}
 
-	void connect( QLineEdit* entry ){
-		if ( m_completer == nullptr ) {
+	void connect(QLineEdit* entry)
+	{
+		if ( m_completer == nullptr )
+		{
 			m_completer = new QCompleter;
-			m_model = new QStringListModel( m_completer );
-			m_completer->setModel( m_model );
-			m_completer->setCaseSensitivity( Qt::CaseSensitivity::CaseInsensitive );
+			m_model = new QStringListModel(m_completer);
+			m_completer->setModel(m_model);
+			m_completer->setCaseSensitivity(Qt::CaseSensitivity::CaseInsensitive);
 
-			StringList().connect( InvalidateCaller( *this ) );
+			StringList().connect(InvalidateCaller(*this) );
 		}
 
-		entry->setCompleter( m_completer );
-		entry->installEventFilter( this );
+		entry->setCompleter(m_completer);
+		entry->installEventFilter(this);
 	}
 
-	void append( const char* string ){
-		if( m_model->insertRow( m_model->rowCount() ) ){
-			m_model->setData( m_model->index( m_model->rowCount() - 1 ), string );
-		}
+	void append(const char* string)
+	{
+		if ( m_model->insertRow(m_model->rowCount() ) )
+			m_model->setData(m_model->index(m_model->rowCount() - 1), string);
 	}
-	typedef MemberCaller<EntryCompletion, void(const char*), &EntryCompletion::append> AppendCaller;
+	typedef MemberCaller<EntryCompletion, void ( const char* ), &EntryCompletion::append> AppendCaller;
 
-	void fill(){
-		StringList().forEach( AppendCaller( *this ) );
+	void fill()
+	{
+		StringList().forEach(AppendCaller(*this) );
 		m_invalid = false;
 	}
 
-	void clear(){
-		m_model->removeRows( 0, m_model->rowCount() );
+	void clear()
+	{
+		m_model->removeRows(0, m_model->rowCount() );
 	}
 
-	void update(){
-		if( m_invalid ){
+	void update()
+	{
+		if ( m_invalid )
+		{
 			clear();
 			fill();
 		}
 	}
 
-	void invalidate(){
+	void invalidate()
+	{
 		m_invalid = true;
 	}
-	typedef MemberCaller<EntryCompletion, void(), &EntryCompletion::invalidate> InvalidateCaller;
+	typedef MemberCaller<EntryCompletion, void ( ), &EntryCompletion::invalidate> InvalidateCaller;
 protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::FocusIn ) {
+	bool eventFilter(QObject *obj, QEvent *event) override
+	{
+		if ( event->type() == QEvent::FocusIn )
 			update();
-		}
-		return QObject::eventFilter( obj, event ); // standard event processing
+		return QObject::eventFilter(obj, event);   // standard event processing
 	}
 };
 
@@ -99,18 +107,19 @@ protected:
 class TextureNameList
 {
 public:
-	void forEach( const ShaderNameCallback& callback ) const {
+	void forEach(const ShaderNameCallback& callback) const
+	{
 		for ( QERApp_ActiveShaders_IteratorBegin(); !QERApp_ActiveShaders_IteratorAtEnd(); QERApp_ActiveShaders_IteratorIncrement() )
 		{
 			const IShader *shader = QERApp_ActiveShaders_IteratorCurrent();
 
-			if ( shader_equal_prefix( shader->getName(), "textures/" ) ) {
-				callback( shader->getName() + 9 );
-			}
+			if ( shader_equal_prefix(shader->getName(), "textures/") )
+				callback(shader->getName() + 9);
 		}
 	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addActiveShadersChangedCallback( update );
+	void connect(const SignalHandler& update) const
+	{
+		TextureBrowser_addActiveShadersChangedCallback(update);
 	}
 };
 
@@ -120,11 +129,13 @@ typedef Static< EntryCompletion<TextureNameList> > GlobalTextureEntryCompletion;
 class AllShadersNameList
 {
 public:
-	void forEach( const ShaderNameCallback& callback ) const {
-		GlobalShaderSystem().foreachShaderName( callback );
+	void forEach(const ShaderNameCallback& callback) const
+	{
+		GlobalShaderSystem().foreachShaderName(callback);
 	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addActiveShadersChangedCallback( update );
+	void connect(const SignalHandler& update) const
+	{
+		TextureBrowser_addActiveShadersChangedCallback(update);
 	}
 };
 
@@ -134,11 +145,13 @@ typedef Static< EntryCompletion<AllShadersNameList> > GlobalAllShadersEntryCompl
 class ShaderList
 {
 public:
-	void forEach( const ShaderNameCallback& callback ) const {
-		GlobalShaderSystem().foreachShaderName( callback );
+	void forEach(const ShaderNameCallback& callback) const
+	{
+		GlobalShaderSystem().foreachShaderName(callback);
 	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addShadersRealiseCallback( update );
+	void connect(const SignalHandler& update) const
+	{
+		TextureBrowser_addShadersRealiseCallback(update);
 	}
 };
 

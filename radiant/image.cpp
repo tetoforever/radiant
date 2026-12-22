@@ -33,28 +33,33 @@ typedef Modules<_QERPlugImageTable> ImageModules;
 ImageModules& Textures_getImageModules();
 
 /// \brief Returns a new image for the first file matching \p name in one of the available texture formats, or 0 if no file is found.
-Image* QERApp_LoadImage( void* environment, const char* name ){
+Image* QERApp_LoadImage(void* environment, const char* name)
+{
 	Image* image = 0;
 	class LoadImageVisitor : public ImageModules::Visitor
 	{
 		const char* m_name;
 		Image*& m_image;
-	public:
-		LoadImageVisitor( const char* name, Image*& image )
-			: m_name( name ), m_image( image ){
+public:
+		LoadImageVisitor(const char* name, Image*& image)
+			: m_name(name), m_image(image)
+		{
 		}
-		void visit( const char* name, const _QERPlugImageTable& table ) const override {
-			if ( m_image == 0 ) {
-				ArchiveFile* file = GlobalFileSystem().openFile( StringStream( m_name, '.', name ) );
-				if ( file != 0 ) {
-					m_image = table.loadImage( *file );
+		void visit(const char* name, const _QERPlugImageTable& table) const override
+		{
+			if ( m_image == 0 )
+			{
+				ArchiveFile* file = GlobalFileSystem().openFile(StringStream(m_name, '.', name) );
+				if ( file != 0 )
+				{
+					m_image = table.loadImage(*file);
 					file->release();
 				}
 			}
 		}
 	};
 
-	Textures_getImageModules().foreachModule( LoadImageVisitor( name, image ) );
+	Textures_getImageModules().foreachModule(LoadImageVisitor(name, image) );
 
 	return image;
 }

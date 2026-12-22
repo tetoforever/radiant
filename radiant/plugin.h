@@ -22,7 +22,7 @@
 #pragma once
 
 class ModuleServer;
-bool Radiant_Construct( ModuleServer& server );
+bool Radiant_Construct(ModuleServer& server);
 void Radiant_Destroy();
 
 

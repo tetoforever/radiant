@@ -37,22 +37,26 @@
 static byte *row1 = nullptr, *row2 = nullptr;
 static int rowsize = 0;
 
-void R_ResampleTextureLerpLine( const byte *in, byte *out, int inwidth, int outwidth, int bytesperpixel ){
+void R_ResampleTextureLerpLine(const byte *in, byte *out, int inwidth, int outwidth, int bytesperpixel)
+{
 	int j, xi, oldx = 0, f, fstep, endx, lerp;
-#define LERPBYTE( i ) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
+#define LERPBYTE(i) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
 
 	fstep = inwidth * 65536.0f / outwidth;
 	endx = ( inwidth - 1 );
-	if ( bytesperpixel == 4 ) {
+	if ( bytesperpixel == 4 )
+	{
 		for ( j = 0, f = 0; j < outwidth; ++j, f += fstep )
 		{
 			xi = f >> 16;
-			if ( xi != oldx ) {
+			if ( xi != oldx )
+			{
 				in += ( xi - oldx ) * 4;
 				oldx = xi;
 			}
 
-			if ( xi < endx ) {
+			if ( xi < endx )
+			{
 				lerp = f & 0xFFFF;
 				*out++ = (byte) ( ( ( ( in[4] - in[0] ) * lerp ) >> 16 ) + in[0] );
 				*out++ = (byte) ( ( ( ( in[5] - in[1] ) * lerp ) >> 16 ) + in[1] );
@@ -68,16 +72,19 @@ void R_ResampleTextureLerpLine( const byte *in, byte *out, int inwidth, int outw
 			}
 		}
 	}
-	else if ( bytesperpixel == 3 ) {
+	else if ( bytesperpixel == 3 )
+	{
 		for ( j = 0, f = 0; j < outwidth; ++j, f += fstep )
 		{
 			xi = f >> 16;
-			if ( xi != oldx ) {
+			if ( xi != oldx )
+			{
 				in += ( xi - oldx ) * 3;
 				oldx = xi;
 			}
 
-			if ( xi < endx ) {
+			if ( xi < endx )
+			{
 				lerp = f & 0xFFFF;
 				*out++ = (byte) ( ( ( ( in[3] - in[0] ) * lerp ) >> 16 ) + in[0] );
 				*out++ = (byte) ( ( ( ( in[4] - in[1] ) * lerp ) >> 16 ) + in[1] );
@@ -92,9 +99,7 @@ void R_ResampleTextureLerpLine( const byte *in, byte *out, int inwidth, int outw
 		}
 	}
 	else
-	{
 		globalWarningStream() << "R_ResampleTextureLerpLine: unsupported bytesperpixel " << bytesperpixel << '\n';
-	}
 }
 
 /*
@@ -102,92 +107,95 @@ void R_ResampleTextureLerpLine( const byte *in, byte *out, int inwidth, int outw
    R_ResampleTexture
    ================
  */
-void R_ResampleTexture( const void *indata, int inwidth, int inheight, void *outdata,  int outwidth, int outheight, int bytesperpixel ){
-	if ( rowsize < outwidth * bytesperpixel ) {
-		if ( row1 ) {
-			free( row1 );
-		}
-		if ( row2 ) {
-			free( row2 );
-		}
+void R_ResampleTexture(const void *indata, int inwidth, int inheight, void *outdata,  int outwidth, int outheight, int bytesperpixel)
+{
+	if ( rowsize < outwidth * bytesperpixel )
+	{
+		if ( row1 )
+			free(row1);
+		if ( row2 )
+			free(row2);
 
 		rowsize = outwidth * bytesperpixel;
-		row1 = (byte *)malloc( rowsize );
-		row2 = (byte *)malloc( rowsize );
+		row1 = (byte *)malloc(rowsize);
+		row2 = (byte *)malloc(rowsize);
 	}
 
-	if ( bytesperpixel == 4 ) {
+	if ( bytesperpixel == 4 )
+	{
 		int i, j, yi, oldy, f, fstep, lerp, endy = ( inheight - 1 ), inwidth4 = inwidth * 4, outwidth4 = outwidth * 4;
 		const byte *inrow;
 		byte *out;
 		out = (byte *)outdata;
 		fstep = inheight * 65536.0f / outheight;
-#define LERPBYTE( i ) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
+#define LERPBYTE(i) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
 
 		inrow = (const byte *)indata;
 		oldy = 0;
-		R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-		R_ResampleTextureLerpLine( inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel );
+		R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
+		R_ResampleTextureLerpLine(inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel);
 
 		for ( i = 0, f = 0; i < outheight; ++i, f += fstep )
 		{
 			yi = f >> 16;
-			if ( yi < endy ) {
+			if ( yi < endy )
+			{
 				lerp = f & 0xFFFF;
-				if ( yi != oldy ) {
+				if ( yi != oldy )
+				{
 					inrow = (const byte *)indata + inwidth4 * yi;
-					if ( yi == oldy + 1 ) {
-						memcpy( row1, row2, outwidth4 );
-					}
-					else{
-						R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-					}
+					if ( yi == oldy + 1 )
+						memcpy(row1, row2, outwidth4);
+					else
+						R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
 
-					R_ResampleTextureLerpLine( inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel );
+					R_ResampleTextureLerpLine(inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel);
 					oldy = yi;
 				}
 				j = outwidth - 4;
 				while ( j >= 0 )
 				{
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
-					LERPBYTE( 3 );
-					LERPBYTE( 4 );
-					LERPBYTE( 5 );
-					LERPBYTE( 6 );
-					LERPBYTE( 7 );
-					LERPBYTE( 8 );
-					LERPBYTE( 9 );
-					LERPBYTE( 10 );
-					LERPBYTE( 11 );
-					LERPBYTE( 12 );
-					LERPBYTE( 13 );
-					LERPBYTE( 14 );
-					LERPBYTE( 15 );
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
+					LERPBYTE(3);
+					LERPBYTE(4);
+					LERPBYTE(5);
+					LERPBYTE(6);
+					LERPBYTE(7);
+					LERPBYTE(8);
+					LERPBYTE(9);
+					LERPBYTE(10);
+					LERPBYTE(11);
+					LERPBYTE(12);
+					LERPBYTE(13);
+					LERPBYTE(14);
+					LERPBYTE(15);
 					out += 16;
 					row1 += 16;
 					row2 += 16;
 					j -= 4;
 				}
-				if ( j & 2 ) {
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
-					LERPBYTE( 3 );
-					LERPBYTE( 4 );
-					LERPBYTE( 5 );
-					LERPBYTE( 6 );
-					LERPBYTE( 7 );
+				if ( j & 2 )
+				{
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
+					LERPBYTE(3);
+					LERPBYTE(4);
+					LERPBYTE(5);
+					LERPBYTE(6);
+					LERPBYTE(7);
 					out += 8;
 					row1 += 8;
 					row2 += 8;
 				}
-				if ( j & 1 ) {
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
-					LERPBYTE( 3 );
+				if ( j & 1 )
+				{
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
+					LERPBYTE(3);
 					out += 4;
 					row1 += 4;
 					row2 += 4;
@@ -197,86 +205,88 @@ void R_ResampleTexture( const void *indata, int inwidth, int inheight, void *out
 			}
 			else
 			{
-				if ( yi != oldy ) {
+				if ( yi != oldy )
+				{
 					inrow = (const byte *)indata + inwidth4 * yi;
-					if ( yi == oldy + 1 ) {
-						memcpy( row1, row2, outwidth4 );
-					}
-					else{
-						R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-					}
+					if ( yi == oldy + 1 )
+						memcpy(row1, row2, outwidth4);
+					else
+						R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
 
 					oldy = yi;
 				}
-				memcpy( out, row1, outwidth4 );
+				memcpy(out, row1, outwidth4);
 				out += outwidth4;
 			}
 		}
 	}
-	else if ( bytesperpixel == 3 ) {
+	else if ( bytesperpixel == 3 )
+	{
 		int i, j, yi, oldy, f, fstep, lerp, endy = ( inheight - 1 ), inwidth3 = inwidth * 3, outwidth3 = outwidth * 3;
 		const byte *inrow;
 		byte *out;
 		out = (byte *)outdata;
 		fstep = inheight * 65536.0f / outheight;
-#define LERPBYTE( i ) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
+#define LERPBYTE(i) out[i] = (byte) ( ( ( ( row2[i] - row1[i] ) * lerp ) >> 16 ) + row1[i] )
 
 		inrow = (const byte *)indata;
 		oldy = 0;
-		R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-		R_ResampleTextureLerpLine( inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel );
+		R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
+		R_ResampleTextureLerpLine(inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel);
 		for ( i = 0, f = 0; i < outheight; ++i, f += fstep )
 		{
 			yi = f >> 16;
-			if ( yi < endy ) {
+			if ( yi < endy )
+			{
 				lerp = f & 0xFFFF;
-				if ( yi != oldy ) {
+				if ( yi != oldy )
+				{
 					inrow = (const byte *)indata + inwidth3 * yi;
-					if ( yi == oldy + 1 ) {
-						memcpy( row1, row2, outwidth3 );
-					}
-					else{
-						R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-					}
+					if ( yi == oldy + 1 )
+						memcpy(row1, row2, outwidth3);
+					else
+						R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
 
-					R_ResampleTextureLerpLine( inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel );
+					R_ResampleTextureLerpLine(inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel);
 					oldy = yi;
 				}
 				j = outwidth - 4;
 				while ( j >= 0 )
 				{
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
-					LERPBYTE( 3 );
-					LERPBYTE( 4 );
-					LERPBYTE( 5 );
-					LERPBYTE( 6 );
-					LERPBYTE( 7 );
-					LERPBYTE( 8 );
-					LERPBYTE( 9 );
-					LERPBYTE( 10 );
-					LERPBYTE( 11 );
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
+					LERPBYTE(3);
+					LERPBYTE(4);
+					LERPBYTE(5);
+					LERPBYTE(6);
+					LERPBYTE(7);
+					LERPBYTE(8);
+					LERPBYTE(9);
+					LERPBYTE(10);
+					LERPBYTE(11);
 					out += 12;
 					row1 += 12;
 					row2 += 12;
 					j -= 4;
 				}
-				if ( j & 2 ) {
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
-					LERPBYTE( 3 );
-					LERPBYTE( 4 );
-					LERPBYTE( 5 );
+				if ( j & 2 )
+				{
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
+					LERPBYTE(3);
+					LERPBYTE(4);
+					LERPBYTE(5);
 					out += 6;
 					row1 += 6;
 					row2 += 6;
 				}
-				if ( j & 1 ) {
-					LERPBYTE( 0 );
-					LERPBYTE( 1 );
-					LERPBYTE( 2 );
+				if ( j & 1 )
+				{
+					LERPBYTE(0);
+					LERPBYTE(1);
+					LERPBYTE(2);
 					out += 3;
 					row1 += 3;
 					row2 += 3;
@@ -286,33 +296,33 @@ void R_ResampleTexture( const void *indata, int inwidth, int inheight, void *out
 			}
 			else
 			{
-				if ( yi != oldy ) {
+				if ( yi != oldy )
+				{
 					inrow = (const byte *)indata + inwidth3 * yi;
-					if ( yi == oldy + 1 ) {
-						memcpy( row1, row2, outwidth3 );
-					}
-					else{
-						R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-					}
+					if ( yi == oldy + 1 )
+						memcpy(row1, row2, outwidth3);
+					else
+						R_ResampleTextureLerpLine(inrow, row1, inwidth, outwidth, bytesperpixel);
 
 					oldy = yi;
 				}
-				memcpy( out, row1, outwidth3 );
+				memcpy(out, row1, outwidth3);
 				out += outwidth3;
 			}
 		}
 	}
 	else
-	{
 		globalWarningStream() << "R_ResampleTexture: unsupported bytesperpixel " << bytesperpixel << '\n';
-	}
 }
 
 // in can be the same as out
-void GL_MipReduce( byte *in, byte *out, int width, int height, int destwidth, int destheight ){
+void GL_MipReduce(byte *in, byte *out, int width, int height, int destwidth, int destheight)
+{
 	int x, y, width2, height2, nextrow;
-	if ( width > destwidth ) {
-		if ( height > destheight ) {
+	if ( width > destwidth )
+	{
+		if ( height > destheight )
+		{
 			// reduce both
 			width2 = width >> 1;
 			height2 = height >> 1;
@@ -336,7 +346,6 @@ void GL_MipReduce( byte *in, byte *out, int width, int height, int destwidth, in
 			// reduce width
 			width2 = width >> 1;
 			for ( y = 0; y < height; ++y )
-			{
 				for ( x = 0; x < width2; ++x )
 				{
 					out[0] = (byte) ( ( in[0] + in[4] ) >> 1 );
@@ -346,12 +355,12 @@ void GL_MipReduce( byte *in, byte *out, int width, int height, int destwidth, in
 					out += 4;
 					in += 8;
 				}
-			}
 		}
 	}
 	else
 	{
-		if ( height > destheight ) {
+		if ( height > destheight )
+		{
 			// reduce height
 			height2 = height >> 1;
 			nextrow = width << 2;
@@ -370,8 +379,6 @@ void GL_MipReduce( byte *in, byte *out, int width, int height, int destwidth, in
 			}
 		}
 		else
-		{
 			globalOutputStream() << "GL_MipReduce: desired size already achieved\n";
-		}
 	}
 }

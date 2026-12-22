@@ -22,7 +22,7 @@
 #pragma once
 
 struct OpenGLBinding;
-void QGL_sharedContextCreated( OpenGLBinding& table );
-void QGL_sharedContextDestroyed( OpenGLBinding& table );
+void QGL_sharedContextCreated(OpenGLBinding& table);
+void QGL_sharedContextDestroyed(OpenGLBinding& table);
 
 float QGL_maxTextureAnisotropy();

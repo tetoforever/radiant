@@ -23,4 +23,4 @@
 
 class IFileTypeRegistry;
 IFileTypeRegistry* GetFileTypeRegistry();
-const char* findModuleName( IFileTypeRegistry* registry, const char* moduleType, const char* extension );
+const char* findModuleName(IFileTypeRegistry* registry, const char* moduleType, const char* extension);

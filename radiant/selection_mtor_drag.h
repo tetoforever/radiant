@@ -29,7 +29,7 @@ public:
 	inline static Shader* m_state_wire;
 };
 
-DragManipulator* New_DragManipulator( Translatable& translatable, AllTransformable& transformable );
+DragManipulator* New_DragManipulator(Translatable& translatable, AllTransformable& transformable);
 
 inline bool g_bTmpComponentMode = false;
 inline bool g_3DCreateBrushes = true;
