@@ -32,7 +32,8 @@ extern Map g_map;
 
 class MapFormat;
 
-void Map_addValidCallback(Map& map, const SignalHandler& handler);
+SignalHandlerId Map_addValidCallback(Map& map, const SignalHandler& handler);
+void Map_removeValidCallback(Map& map, const SignalHandler& handler);
 bool Map_Valid(const Map& map);
 
 class DeferredDraw

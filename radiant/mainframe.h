@@ -44,17 +44,12 @@ const int c_status_texture = 5;
 const int c_status_grid = 6;
 const int c_status__count = 7;
 
+void MainFrame_forEachXYWnd(const std::function<void(class XYWnd*)>& func);
+void MainFrame_forEachCamWnd(const std::function<void(class CamWnd*)>& func);
+
 class MainFrame
 {
 public:
-	enum EViewStyle
-	{
-		eRegular = 0,
-		eFloating = 1,
-		eSplit = 2,
-		eRegularLeft = 3,
-	};
-
 	MainFrame();
 	~MainFrame();
 
@@ -84,9 +79,6 @@ private:
 	CopiedString m_status[c_status__count];
 	QLabel *m_statusLabel[c_status__count]{};
 
-
-	EViewStyle m_nCurrentStyle;
-
 	IdleDraw m_idleRedrawStatusText;
 
 public:
@@ -100,46 +92,29 @@ public:
 	typedef MemberCaller<MainFrame, void ( ), &MainFrame::SetGridStatus> SetGridStatusCaller;
 
 	void SetActiveXY(XYWnd* p);
-	XYWnd* ActiveXY()
-	{
-		return m_pActiveXY;
-	}
-	XYWnd* GetXYWnd()
-	{
-		return m_pXYWnd;
-	}
-	XYWnd* GetXZWnd()
-	{
-		return m_pXZWnd;
-	}
-	XYWnd* GetYZWnd()
-	{
-		return m_pYZWnd;
-	}
-	ZWnd* GetZWnd()
-	{
-		return m_pZWnd;
-	}
-	CamWnd* GetCamWnd()
-	{
-		return m_pCamWnd;
-	}
+	XYWnd* ActiveXY() const;
+	CamWnd* GetCamWnd() const;
+	XYWnd* GetXYWnd() const;
+	XYWnd* GetYZWnd() const;
+	XYWnd* GetXZWnd() const;
+	XYWnd* GetZWnd() { return nullptr; } // z wnd was removed
 
-	template<typename Functor>
+	template<class Functor>
 	void forEachXYWnd(const Functor& functor)
 	{
-		for ( XYWnd* xywnd : { GetXYWnd(), GetXZWnd(), GetYZWnd() } )
-			if ( xywnd )
+		MainFrame_forEachXYWnd([&functor](XYWnd* xywnd) 
+		{
 				functor(xywnd);
+		});
 	}
 
-	EViewStyle CurrentStyle()
+	template<class Functor>
+	void forEachCamWnd(const Functor& functor)
 	{
-		return m_nCurrentStyle;
-	}
-	bool FloatingGroupDialog()
+		MainFrame_forEachCamWnd([&functor](CamWnd* camwnd) 
 	{
-		return CurrentStyle() == eFloating || CurrentStyle() == eSplit;
+			functor(camwnd);
+		});
 	}
 };
 
@@ -259,3 +234,9 @@ void XYWindowMouseDown_disconnect(MouseEventHandlerId id);
 extern QWidget* g_page_entity;
 
 void FocusAllViews();
+
+void Console_ToggleShow();
+void EntityInspector_ToggleShow();
+void ModelBrowser_ToggleShow();
+void LayersBrowser_ToggleShow();
+void TextureBrowser_ToggleShow();

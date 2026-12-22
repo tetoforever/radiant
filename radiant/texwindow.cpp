@@ -399,6 +399,7 @@ void TextureBrowser_SetStatus(const char* name)
 
 void TextureBrowser_Focus(TextureBrowser& textureBrowser, const char* name);
 void TextureBrowser_tagsSetCheckboxesForShader(const char *shader);
+void TextureBrowser_ToggleShow();
 
 void TextureBrowser_SetSelectedShader(TextureBrowser& textureBrowser, const char* shader)
 {
@@ -652,11 +653,6 @@ public:
 void TextureBrowser_SetHideUnused(TextureBrowser& textureBrowser, bool hideUnused);
 
 QWidget* g_page_textures;
-
-void TextureBrowser_toggleShow()
-{
-	GroupDialog_showPage(g_page_textures);
-}
 
 void TextureBrowser_show()
 {
@@ -2205,7 +2201,7 @@ void TextureBrowser_Construct()
 	GlobalCommands_insert("RefreshShaders", makeCallbackF(RefreshShaders) );
 	GlobalToggles_insert("ShowInUse", makeCallbackF(TextureBrowser_ToggleHideUnused), ToggleItem::AddCallbackCaller(g_TexBro.m_hideunused_item), QKeySequence("U") );
 	GlobalCommands_insert("ShowAllTextures", makeCallbackF(TextureBrowser_showAll), QKeySequence("Ctrl+A") );
-	GlobalCommands_insert("ToggleTextures", makeCallbackF(TextureBrowser_toggleShow), QKeySequence("T") );
+	GlobalCommands_insert("ToggleTextures", makeCallbackF(TextureBrowser_ToggleShow), QKeySequence("T") );
 	GlobalToggles_insert("ToggleShowShaders", makeCallbackF(TextureBrowser_ToggleShowShaders), ToggleItem::AddCallbackCaller(g_TexBro.m_showshaders_item) );
 	GlobalToggles_insert("ToggleShowTextures", makeCallbackF(TextureBrowser_ToggleShowTextures), ToggleItem::AddCallbackCaller(g_TexBro.m_showtextures_item) );
 	GlobalToggles_insert("ToggleShowShaderlistOnly", makeCallbackF(TextureBrowser_ToggleShowShaderListOnly), ToggleItem::AddCallbackCaller(g_TexBro.m_showshaderlistonly_item) );

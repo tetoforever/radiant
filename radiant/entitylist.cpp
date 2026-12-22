@@ -23,6 +23,7 @@
 
 #include "iselection.h"
 
+#include <QWidget>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QTreeView>
@@ -192,11 +193,6 @@ void EntityList_SetShown(bool shown)
 	}
 }
 
-void EntityList_toggleShown()
-{
-	EntityList_SetShown(!getEntityList().visible() );
-}
-
 class Filter_QLineEdit : public QLineEdit
 {
 protected:
@@ -292,11 +288,12 @@ void DetachEntityTreeModel()
 	getEntityList().m_tree_view->setModel(nullptr);
 }
 
-void EntityList_constructWindow(QWidget* main_window)
+QWidget* EntityList_constructWindow(QWidget* main_window)
 {
 	ASSERT_MESSAGE(getEntityList().m_window == 0, "error");
 
-	auto *window = getEntityList().m_window = new QWidget(main_window, Qt::Dialog | Qt::WindowCloseButtonHint);
+	//auto *window = getEntityList().m_window = new QWidget(main_window, Qt::Dialog | Qt::WindowCloseButtonHint);
+	QWidget* window = new QWidget(main_window);
 	window->setWindowTitle("Entity List");
 
 	g_guiSettings.addWindow(window, "EntityList/geometry", 350, 500);
@@ -345,6 +342,8 @@ void EntityList_constructWindow(QWidget* main_window)
 	}
 
 	AttachEntityTreeModel();
+	getEntityList().m_window = window;
+	return window;
 }
 
 void EntityList_destroyWindow()

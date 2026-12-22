@@ -41,6 +41,7 @@
 #include <QOpenGLWidget>
 #include <QMouseEvent>
 #include <QTimer>
+#include <QPointer>
 
 #include "generic/callback.h"
 #include "string/string.h"
@@ -374,12 +375,7 @@ void XYWnd::overlayDraw()
 		gl().glMatrixMode(GL_MODELVIEW);
 		gl().glLoadIdentity();
 
-		// four view mode doesn't colorize
-		( g_pParentWnd->CurrentStyle() == MainFrame::eSplit )
-			? gl().glColor3fv(vector3_to_array(g_xywindow_globals.color_viewname) )
-			: gl().glColor3ubv(m_viewType == YZ? &g_colour_x.r
-							  : m_viewType == XZ? &g_colour_y.r
-							  :                   &g_colour_z.r);
+		gl().glColor3ubv(m_viewType == YZ ? &g_colour_x.r : m_viewType == XZ ? &g_colour_y.r: &g_colour_z.r);
 		gl().glBegin(GL_LINE_LOOP);
 		gl().glVertex2f(0.5, 0.5);
 		gl().glVertex2f(m_nWidth - 0.5, 0.5);
@@ -547,6 +543,31 @@ protected:
 	}
 };
 
+// stupid hack because no RemoveSceneChangeCallback.
+struct SafeXYWnd
+{
+	QPointer<QWidget> widget;
+	XYWnd* xywnd;
+
+	void onSceneChange()
+	{
+		if ( widget && xywnd )
+			XYWnd_Update(*xywnd);
+	}
+
+	void onCameraMoved()
+	{
+		if ( widget && xywnd )
+			xywnd->queueDraw();
+	}
+	
+	void onMapValidChanged() 
+	{ 
+		if ( widget && xywnd ) 
+			xywnd->onMapValidChanged();
+	}
+};
+
 XYWnd::XYWnd() :
 	m_gl_widget(new XYGLWidget(*this) ),
 	m_deferredDraw(WidgetQueueDrawCaller(*m_gl_widget) ),
@@ -577,21 +598,30 @@ XYWnd::XYWnd() :
 	m_window_observer->setRectangleDrawCallback(ReferenceCaller<XYWnd, void(rect_t), xy_update_xor_rectangle>(*this) );
 	m_window_observer->setView(m_view);
 
-	Map_addValidCallback(g_map, DeferredDrawOnMapValidChangedCaller(m_deferredDraw) );    //. correct would be m_drawRequired = true here
+	// so we can add callbacks to possibly null ptrs
+	SafeXYWnd* safeThis = new SafeXYWnd{ m_gl_widget, this };
+	
+	Map_addValidCallback(g_map, MemberCaller<SafeXYWnd, void(), &SafeXYWnd::onMapValidChanged>(*safeThis) ); //. correct would be m_drawRequired = true here
 
 	updateProjection();
 	updateModelview();
 
-	AddSceneChangeCallback(ReferenceCaller<XYWnd, void(), &XYWnd_Update>(*this) );
-	AddCameraMovedCallback(MemberCaller<XYWnd, void(), &XYWnd::queueDraw>(*this) );
+	AddSceneChangeCallback(MemberCaller<SafeXYWnd, void(), &SafeXYWnd::onSceneChange>(*safeThis) );
+	AddCameraMovedCallback(MemberCaller<SafeXYWnd, void(), &SafeXYWnd::onCameraMoved>(*safeThis) );
 
 	onMouseDown.connectLast(makeSignalHandler3(MouseDownCaller(), *this) );
 }
 
 XYWnd::~XYWnd()
 {
-	onDestroyed();
+	if ( m_gl_widget != nullptr )
+	{
+		delete m_gl_widget;
+		m_gl_widget = nullptr;
+	}
 
+	onDestroyed();
+	GlobalWindowObservers_remove(m_window_observer);
 	m_window_observer->release();
 }
 
@@ -993,7 +1023,14 @@ void XYWnd::SetViewType(VIEWTYPE viewType)
 	updateModelview();
 
 	if ( m_parent != 0 )
-		m_parent->setWindowTitle(ViewType_getTitle(m_viewType) );
+	{
+		const QString oldTitle = m_parent->windowTitle();
+		const int hashIdx = oldTitle.lastIndexOf(" #");
+		if ( hashIdx != -1 )
+			m_parent->setWindowTitle(QString(ViewType_getTitle(m_viewType)) + oldTitle.mid(hashIdx));
+		else
+			m_parent->setWindowTitle(ViewType_getTitle(m_viewType));
+	}
 }
 
 
@@ -2040,16 +2077,12 @@ void XY_Focus()
 
 void XY_SetViewType(VIEWTYPE viewtype)
 {
-	if ( g_pParentWnd->CurrentStyle() != MainFrame::eSplit )   // do not want this in a split window
-	{
 		XYWnd* xywnd = g_pParentWnd->ActiveXY();
+	if ( !xywnd )
+		return;
+
 		xywnd->SetViewType(viewtype);
 		XYWnd_Centralize(xywnd);
-	}
-	else
-	{
-		XY_Centralize(); // do something else that the user may want here
-	}
 }
 
 void XY_Top()

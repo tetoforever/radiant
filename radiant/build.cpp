@@ -389,8 +389,9 @@ public:
 	{
 		if ( string_equal(element.name(), "var") )
 		{
-			Tools::iterator i = m_tools.insert(Tools::value_type(element.attribute("name"), Tool() ) ).first;
-			m_tool = new ToolXMLConstructor( ( *i ).second);
+			Tool& tool = m_tools[element.attribute("name")];
+			tool = Tool();
+			m_tool = new ToolXMLConstructor(tool);
 			return *m_tool;
 		}
 		else if ( string_equal(element.name(), "build") )
@@ -568,11 +569,18 @@ public:
 
 constexpr char BUILDMENU_VERSION[] = "2.0";
 
+void build_commands_clear()
+{
+	g_build_project.clear();
+	g_build_tools.clear();
+}
+
 bool build_commands_parse(const char* filename)
 {
 	TextFileInputStream projectFile(filename);
 	if ( !projectFile.failed() )
 	{
+		build_commands_clear();
 		ProjectXMLConstructor projectConstructor(g_build_project, g_build_tools);
 		RootXMLConstructor rootConstructor("project", projectConstructor, BUILDMENU_VERSION);
 		XMLParser importer(rootConstructor);
@@ -588,12 +596,6 @@ bool build_commands_parse(const char* filename)
 		globalErrorStream() << "failed to parse build menu: " << Quoted(filename) << '\n';
 	}
 	return false;
-}
-
-void build_commands_clear()
-{
-	g_build_project.clear();
-	g_build_tools.clear();
 }
 
 class BuildXMLExporter
@@ -1075,21 +1077,19 @@ public:
 			   ? nullptr // disable editing of special field
 			   : QStyledItemDelegate::createEditor(parent, option, index);
 	}
-	// Set the editor's data (xml from Qt::UserRole)
+// Set the editor's data (xml from Qt::UserRole)
 	void setEditorData(QWidget *editor, const QModelIndex &index) const override
 	{
 		if ( QLineEdit *lineEdit = qobject_cast<QLineEdit*>(editor) )
 			lineEdit->setText(index.data(Qt::ItemDataRole::UserRole).toString() );
 	}
-	// Save the edited data back to Qt::UserRole and update Qt::DisplayRole
+// Save the edited data back to Qt::UserRole and update Qt::DisplayRole
 	void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const override
 	{
 		if ( QLineEdit *lineEdit = qobject_cast<QLineEdit*>(editor) )
 		{
-			model->setData(index, lineEdit->text(), Qt::ItemDataRole::UserRole);
-			// Optionally update display text based on edit text
 			const auto text = ( "<var name=\"DUMMY\">" + lineEdit->text() + "</var>" ).toLatin1();
-			BufferInputStream projectLine(text, text.length() );
+			BufferInputStream projectLine(text.constData(), text.length() );
 			XMLStreamParser parser(projectLine);
 			Project project;
 			Tools tools;
@@ -1098,23 +1098,36 @@ public:
 
 			parser.exportXML(importer);
 
+			if ( !tools.empty() )
+			{
 			build_init_variables();
 			const auto thisname = index.siblingAtColumn(0).data().toString().toLatin1();
 			for ( const auto& [ name, tool ] : g_build_tools )
 			{
-				if ( string_equal(name.c_str(), thisname.constData() ) ) // preceding tools are usable inside current one
+					if ( string_equal(name.c_str(), thisname.constData() ) )
 					break;
 				build_set_variable(name.c_str(), tool.evaluate().c_str() );
 			}
 
 			Tool& newtool = tools.begin()->second;
 			model->setData(index, newtool.evaluate().c_str(), Qt::ItemDataRole::DisplayRole);
+
+				StringOutputStream stream(256);
+				{
+					XMLStreamWriter writer(stream);
+					newtool.exportXML(writer);
+				}
+				if ( const char* xmlBody = strchr(stream.c_str(), '>') )
+					model->setData(index, xmlBody + 1, Qt::ItemDataRole::UserRole);
+
 			g_build_tools[ thisname.constData() ] = std::move(newtool);
 			g_tools_changed = true;
 			build_clear_variables();
 		}
 	}
+	}
 };
+
 
 EMessageBoxReturn BuildMenuDialog_construct(ProjectList& projectList)
 {
@@ -1269,6 +1282,7 @@ EMessageBoxReturn BuildMenuDialog_construct(ProjectList& projectList)
 }
 
 void LoadBuildMenu();
+void SaveBuildMenu();
 
 void DoBuildMenu()
 {
@@ -1286,18 +1300,28 @@ void DoBuildMenu()
 			g_build_project.swap(bakProj);
 			g_lastExecutedBuild = std::next(g_build_project.cbegin(), bakLastIdx);
 			g_build_tools.swap(bakTools);
+			g_build_changed = false;
+			g_tools_changed = false;
 			Build_refreshMenu(g_bsp_menu);
 		}
 	}
-	else if ( ret == eIDNO )//RESET
+	else if ( ret == eIDNO ) // RESET
 	{
 		build_commands_clear();
 		LoadBuildMenu();
-
+		g_build_changed = true;
+		g_tools_changed = true;
+		SaveBuildMenu();
 		Build_refreshMenu(g_bsp_menu);
 	}
-	else if ( projectList.m_changed || g_tools_changed )
+	else // OK
+	{
+		if ( projectList.m_changed || g_build_changed || g_tools_changed )
+		{
 		g_build_changed = true;
+			SaveBuildMenu();
+		}
+	}
 }
 
 
@@ -1308,7 +1332,7 @@ void DoBuildMenu()
 
 class BuildMenuItem
 {
-	/* using build index to pass build reference: it is okay for now, as we rebuild g_BuildMenuItems entirely on any modification
+/* using build index to pass build reference: it is okay for now, as we rebuild g_BuildMenuItems entirely on any modification
 	   using build name before was faulty design, as builds may have equal names */
 	const size_t m_buildIdx;
 public:
@@ -1384,26 +1408,27 @@ namespace
 
 void LoadBuildMenu()
 {
-	if ( g_buildMenu.empty() || !build_commands_parse(g_buildMenuFullPah() ) )
+	if ( !g_buildMenu.empty() && build_commands_parse(g_buildMenuFullPah() ) )
+		return;
+
 		if ( !string_equal_nocase(g_buildMenu.c_str(), "build_menu.xml") )
 		{
 			g_buildMenu = "build_menu.xml";
 			if ( build_commands_parse(g_buildMenuFullPah() ) )
 				return;
 		}
-		{
-			const auto buffer = StringStream(GameToolsPath_get(), "default_build_menu.xml");
 
+	const auto buffer = StringStream(GameToolsPath_get(), "default_build_menu.xml");
 			const bool success = build_commands_parse(buffer);
 			ASSERT_MESSAGE(success, "failed to parse default build commands: " << buffer);
-		}
 }
 
 void SaveBuildMenu()
 {
-	if ( g_build_changed )
+	if ( g_build_changed || g_tools_changed )
 	{
 		g_build_changed = false;
+		g_tools_changed = false;
 		build_commands_write(g_buildMenuFullPah() );
 	}
 }

@@ -31,6 +31,8 @@
 
 #include <map>
 #include <set>
+#include <vector>
+#include <algorithm>
 
 #include <gtkutil/guisettings.h>
 #include <QSplitter>
@@ -797,7 +799,7 @@ namespace
 {
 	bool g_entityInspector_windowConstructed = false;
 
-	QTreeWidget* g_entityClassList;
+	QComboBox* g_entityClassList;
 	QPlainTextEdit* g_entityClassComment;
 
 	QCheckBox* g_entitySpawnflagsCheck[MAX_FLAGS];
@@ -812,12 +814,25 @@ namespace
 	const EntityClass* g_current_comment = 0;
 	const EntityClass* g_current_attributes = 0;
 
-// the number of active spawnflags
+	enum class EntityClassFilter
+	{
+		All,
+		PointOnly,
+		BrushOnly
+	};
+
+	static std::vector<EntityClass*> g_allEntityClasses;
+	static EntityClassFilter g_currentClassFilter = EntityClassFilter::All;
+
+
+	// the number of active spawnflags
 	int g_spawnflag_count;
-// table: index, match spawnflag item to the spawnflag index (i.e. which bit)
+
+	// table: index, match spawnflag item to the spawnflag index (i.e. which bit)
 	int spawn_table[MAX_FLAGS];
-// we change the layout depending on how many spawn flags we need to display
-// the table is a 4x4 in which we need to put the comment box g_entityClassComment and the spawn flags..
+
+	// we change the layout depending on how many spawn flags we need to display
+	// the table is a 4x4 in which we need to put the comment box g_entityClassComment and the spawn flags..
 	QGridLayout* g_spawnflagsTable;
 
 	QGridLayout* g_attributeBox = nullptr;
@@ -893,27 +908,88 @@ const char* keyvalues_valueforkey(KeyValues& keyvalues, const char* key)
 Q_DECLARE_METATYPE(EntityClass*)
 class EntityClassListStoreAppend : public EntityClassVisitor
 {
-	QTreeWidget* tree;
 public:
-	EntityClassListStoreAppend(QTreeWidget* tree_) : tree(tree_)
-	{
-	}
 	void visit(EntityClass* e) override
 	{
-		auto *item = new QTreeWidgetItem(tree);
-		item->setData(0, Qt::ItemDataRole::DisplayRole, e->name() );
-		item->setData(0, Qt::ItemDataRole::UserRole, QVariant::fromValue(e) );
+		g_allEntityClasses.push_back(e);
 	}
 };
 
+void EntityClassList_applyFilters()
+{
+	const QSignalBlocker blocker(g_entityClassList);
+	g_entityClassList->clear();
+
+	for ( EntityClass* e : g_allEntityClasses )
+	{
+		// never allow worldspawn into the list, it cannot be selected
+		if ( string_equal_nocase(e->name(), "worldspawn") )
+			continue;
+		
+		if ( g_currentClassFilter == EntityClassFilter::PointOnly && !e->fixedsize )
+			continue;
+
+		if ( g_currentClassFilter == EntityClassFilter::BrushOnly && e->fixedsize )
+			continue;
+
+		g_entityClassList->addItem(e->name(), QVariant::fromValue(e));
+	}
+
+	g_entityClassList->model()->sort(0, Qt::AscendingOrder);
+	g_entityClassList->setCurrentIndex(-1);
+}
+
+EntityClassFilter EntityClassList_getSelectedEntityClassFilter()
+{
+	bool hasBrush = false;
+	bool hasPoint = false;
+
+	class SelectionFilterVisitor : public SelectionSystem::Visitor
+	{
+		bool& m_hasBrush;
+		bool& m_hasPoint;
+	public:
+		SelectionFilterVisitor(bool& hasBrush, bool& hasPoint)
+			: m_hasBrush(hasBrush), m_hasPoint(hasPoint) {}
+
+		void visit(scene::Instance& instance) const override
+		{
+			Entity* entity = Node_getEntity(instance.path().top());
+			if ( entity == nullptr && instance.path().size() != 1 )
+				m_hasBrush = true;
+			
+			else if ( entity != nullptr )
+			{
+				if ( entity->getEntityClass().fixedsize )
+					m_hasPoint = true;
+				else
+					m_hasBrush = true;
+			}
+		}
+	} visitor(hasBrush, hasPoint);
+
+	GlobalSelectionSystem().foreachSelected(visitor);
+
+	if ( hasBrush && !hasPoint )
+		return EntityClassFilter::BrushOnly;
+	if ( hasPoint && !hasBrush )
+		return EntityClassFilter::PointOnly;
+
+	return EntityClassFilter::All;
+}
+
 void EntityClassList_fill()
 {
-	EntityClassListStoreAppend append(g_entityClassList);
+	g_allEntityClasses.clear();
+	EntityClassListStoreAppend append;
 	GlobalEntityClassManager().forEach(append);
+
+	EntityClassList_applyFilters();
 }
 
 void EntityClassList_clear()
 {
+	g_allEntityClasses.clear();
 	g_entityClassList->clear();
 }
 
@@ -993,15 +1069,47 @@ void SpawnFlags_setEntityClass(EntityClass* eclass)
 	}
 }
 
+static void EntityClassList_selection_changed(int index);
 void EntityClassList_selectEntityClass(EntityClass* eclass)
 {
-	const auto list = g_entityClassList->findItems(eclass->name(), Qt::MatchFlag::MatchFixedString);
-	g_entityClassList->setCurrentItem(!list.isEmpty()
-									   ? list.first()
-									   : nullptr);
+	const QSignalBlocker blocker(g_entityClassList);
+	const bool isWorldspawn = ( eclass != nullptr ) && string_equal_nocase(eclass->name(), "worldspawn");
+	const int index = ( eclass && !isWorldspawn ) ? g_entityClassList->findText(eclass->name(), Qt::MatchFixedString) : -1;
+
+	g_entityClassList->setCurrentIndex(index);
+
 	// g_entityClassComment is only updated via g_entityClassList selection change
-	// using special nullprt case to also update it on selection of unknown entity added during runtime
+	// using special nullptr case to also update it on selection of unknown entity added during runtime
 	// hence this->EntityClassList_selection_changed()->SetComment() must handle nullptr
+	if ( QLineEdit* edit = g_entityClassList->lineEdit() )
+	{
+		edit->setReadOnly(isWorldspawn);
+
+		// show worldspawn as italic because its *special*
+		QFont f = edit->font();
+		f.setItalic(isWorldspawn);
+		edit->setFont(f);
+
+		if ( isWorldspawn )
+		{
+			edit->setStyleSheet("color: palette(placeholder-text);");
+			edit->setText("worldspawn");
+		}
+		else
+		{
+			edit->setStyleSheet("");
+			if ( index == -1 )
+				edit->clear();
+		}
+	}
+
+	else if ( index == -1 )
+		g_entityClassList->clearEditText();
+
+	if ( isWorldspawn )
+		SetComment(eclass);
+	else
+		EntityClassList_selection_changed(index);
 }
 
 void EntityInspector_appendAttribute(const EntityClassAttributePair& attributePair, EntityAttribute& attribute)
@@ -1145,6 +1253,13 @@ void EntityInspector_updateKeyValues()
 	g_selectedDefaultKeyValues.clear();
 	Entity_GetKeyValues_Selected(g_selectedKeyValues, g_selectedDefaultKeyValues);
 
+	const EntityClassFilter newFilter = EntityClassList_getSelectedEntityClassFilter();
+	if ( newFilter != g_currentClassFilter )
+	{
+		g_currentClassFilter = newFilter;
+		EntityClassList_applyFilters();
+	}
+
 	EntityInspector_setEntityClass(GlobalEntityClassManager().findOrInsert(keyvalues_valueforkey(g_selectedKeyValues, "classname"), false) );
 
 	EntityInspector_updateSpawnflags();
@@ -1254,11 +1369,9 @@ void EntityInspector_clearAllKeyValues()
 // =============================================================================
 // callbacks
 
-static void EntityClassList_selection_changed(QTreeWidgetItem *current, QTreeWidgetItem *previous)
+static void EntityClassList_selection_changed(int index)
 {
-	SetComment(current != nullptr
-				? current->data(0, Qt::ItemDataRole::UserRole).value<EntityClass*>()
-				: nullptr);
+	SetComment(index >= 0 ? g_entityClassList->itemData(index, Qt::ItemDataRole::UserRole).value<EntityClass*>() : nullptr);
 }
 
 static void EntityProperties_selection_changed(QTreeWidgetItem *item, int column)
@@ -1306,36 +1419,88 @@ void EntityInspector_destroyWindow()
 	GlobalEntityAttributes_clear();
 }
 
+class ComboBoxEventFilter : public QObject
+{
+public:
+	using QObject::QObject;
+protected:
+	bool eventFilter(QObject* obj, QEvent* event) override
+	{
+		if (event->type() == QEvent::ShortcutOverride) 
+		{
+			auto *keyEvent = static_cast<QKeyEvent*>(event);
+			if (keyEvent->key() != Qt::Key_Escape) 
+			{
+				event->accept();
+				return true;
+			}
+		}
+
+		return QObject::eventFilter(obj, event);
+	}
+};
+
 QWidget* EntityInspector_constructWindow(QWidget* toplevel)
 {
-	auto *splitter = new QSplitter(Qt::Vertical);
+	QWidget *mainWidget = new QWidget();
 
-	QObject::connect(splitter, &QObject::destroyed, EntityInspector_destroyWindow);
-	splitter->installEventFilter(&g_pressedKeysFilter);
+	QVBoxLayout *vbox = new QVBoxLayout(mainWidget);
+	vbox->installEventFilter(&g_pressedKeysFilter);
 
 	{
+		ComboBoxEventFilter* comboBoxEventFilter = new ComboBoxEventFilter();
+	
 		// class list
-		auto *tree = g_entityClassList = new QTreeWidget;
-		tree->setColumnCount(1);
-		tree->setSortingEnabled(true);
-		tree->sortByColumn(0, Qt::SortOrder::AscendingOrder);
-		tree->setUniformRowHeights(true);   // optimization
-		tree->setHorizontalScrollBarPolicy(Qt::ScrollBarPolicy::ScrollBarAlwaysOff);
-		tree->setSizeAdjustPolicy(QAbstractScrollArea::SizeAdjustPolicy::AdjustToContents);   // scroll area will inherit column size
-		tree->header()->setStretchLastSection(false);   // non greedy column sizing
-		tree->header()->setSectionResizeMode(QHeaderView::ResizeMode::ResizeToContents);   // no text elision
-		tree->setHeaderHidden(true);
-		tree->setRootIsDecorated(false);
-		tree->setEditTriggers(QAbstractItemView::EditTrigger::NoEditTriggers);
-		tree->setAutoScroll(true);
+		QComboBox *comboBox = g_entityClassList = new QComboBox;
+		comboBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // no text elision
+		comboBox->setInsertPolicy(QComboBox::NoInsert);
+		comboBox->setEditable(true);
+		comboBox->setStyleSheet("QComboBox { combobox-popup: 0; }");
+		comboBox->setMaxVisibleItems(10);
 
-		QObject::connect(tree, &QTreeWidget::itemActivated, []( QTreeWidgetItem *item, int column ){
-			Scene_EntitySetClassname_Selected(item->text(0).toLatin1().constData() );
+		// need our own event filter so Radiant's viewports don't eat them
+		comboBox->installEventFilter(comboBoxEventFilter);
+
+		if ( comboBox->lineEdit() )
+			comboBox->lineEdit()->installEventFilter(comboBoxEventFilter);
+
+		if ( comboBox->view() )
+			comboBox->view()->installEventFilter(comboBoxEventFilter);
+
+		// allow auto-complete on the combobox
+		QCompleter *completer = new QCompleter(comboBox->model(), comboBox);
+		completer->setFilterMode(Qt::MatchContains);
+		completer->setCaseSensitivity(Qt::CaseInsensitive);
+		completer->setCompletionMode(QCompleter::PopupCompletion);
+		comboBox->setCompleter(completer);
+
+		QObject::connect(g_entityClassList, QOverload<int>::of(&QComboBox::activated), [](int index) 
+		{
+			if ( index < 0 )
+				return;
+
+			const QByteArray className = g_entityClassList->itemText(index).toLatin1();
+
+			if ( className.isEmpty() || string_equal(className.constData(), "worldspawn") )
+				return;
+
+			g_entityClassList->clearFocus();
+			QTimer::singleShot(0, [className]() 
+			{
+				Scene_EntitySetClassname_Selected(className.constData());
+			});
 		});
-		QObject::connect(tree, &QTreeWidget::currentItemChanged, EntityClassList_selection_changed);
 
-		splitter->addWidget(tree);
+		QObject::connect(comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), EntityClassList_selection_changed);
+
+		vbox->addWidget(comboBox);
 	}
+
+
+	QSplitter *splitter = new QSplitter(Qt::Vertical);
+	QObject::connect(splitter, &QObject::destroyed, EntityInspector_destroyWindow);
+	vbox->addWidget(splitter);
+
 	{
 		auto *text = g_entityClassComment = new QPlainTextEdit;
 		text->setReadOnly(true);
@@ -1509,9 +1674,9 @@ QWidget* EntityInspector_constructWindow(QWidget* toplevel)
 	GlobalSelectionSystem().addSelectionChangeCallback(EntityInspectorSelectionChangedCaller() );
 	GlobalEntityCreator().setKeyValueChangedFunc(EntityInspector_keyValueChanged);
 
-	g_guiSettings.addSplitter(splitter, "EntityInspector/splitter", { 55, 175, 255, 255 });
+	g_guiSettings.addSplitter(splitter, "EntityInspector/splitter", { 175, 255, 255 });
 
-	return splitter;
+	return mainWidget;
 }
 
 class EntityInspector : public ModuleObserver

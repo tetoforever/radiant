@@ -60,6 +60,7 @@
 
 #include <QOpenGLWidget>
 
+#include <QPointer>
 #include <QApplication>
 
 // https://stackoverflow.com/questions/42566421/how-to-queue-lambda-function-into-qts-event-loop/42566867#42566867
@@ -209,16 +210,6 @@ struct MotionDeltaValues {
 	}
 };
 
-enum camera_draw_mode
-{
-	cd_wire = 0,
-	cd_solid = 1,
-	cd_texture = 2,
-	cd_texture_plus_wire = 3,
-	cd_lighting = 4
-};
-const int camera_draw_mode_count = 5;
-
 struct camera_t
 {
 	int width, height;
@@ -312,6 +303,9 @@ float Camera_getFarClipPlane(camera_t& camera)
 
 void Camera_updateProjection(camera_t& camera)
 {
+	if ( camera.m_view == nullptr )
+		return;
+
 	float farClip = Camera_getFarClipPlane(camera);
 	//~near_z = farClip / 4096.0f
 	camera.projection = projection_for_camera(camera_t::near_z, farClip, camera_t::fieldOfView, camera.width, camera.height);
@@ -986,10 +980,6 @@ public:
 	}
 };
 
-
-
-
-
 class CamWnd
 {
 	View m_view;
@@ -1013,7 +1003,7 @@ class CamWnd
 	RenderableCamWorkzone m_draw_workzone;
 
 public:
-	QWidget* m_gl_widget;
+	QPointer<QWidget> m_gl_widget;
 	QWidget* m_parent;
 
 	SelectionSystemWindowObserver* m_window_observer;
@@ -1027,6 +1017,8 @@ public:
 
 	CamWnd();
 	~CamWnd();
+
+	void onMapValidChanged() { (DeferredDrawOnMapValidChangedCaller(m_deferredDraw)()); }
 
 	bool m_drawing;
 	void queue_draw()
@@ -1118,10 +1110,19 @@ void CamWnd_reconstructStatic()
 	CamWnd_constructStatic();
 }
 
+// FIXME: Need to stop this global camwnd being used since we can have more than one now
 static CamWnd* g_camwnd = 0;
 
 void GlobalCamera_setCamWnd(CamWnd& camwnd)
 {
+	if ( g_camwnd && g_camwnd != &camwnd )
+	{
+		if ( g_camwnd->m_bFreeMove )
+			g_camwnd->DisableFreeMove();
+
+		Camera_clearMovementFlags(g_camwnd->getCamera(), MOVE_ALL);
+	}
+
 	g_camwnd = &camwnd;
 }
 
@@ -1236,9 +1237,12 @@ static void enable_freelook_button_press(const QMouseEvent& event, CamWnd& camwn
 		{
 			if ( m2alt )
 				camera_orbit_init(camwnd.getCamera(), Vector2(event.x(), event.y() ) );
+
 			camwnd.EnableFreeMove();
 			camwnd.m_rightClickTimer.start();
 			camwnd.m_rightClickMove = 0;
+
+			GlobalCamera_setCamWnd(camwnd);
 		}
 	}
 }
@@ -1448,108 +1452,79 @@ void KeyEvent_disconnect(const char* name)
 	keyup_accelerators_remove(keyEvent.m_accelerator);
 }
 
+// these will forward to the current global camwnd instance...
+static void CamWnd_MoveForward_KeyDown()  { if ( g_camwnd ) Camera_MoveForward_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveForward_KeyUp()    { if ( g_camwnd ) Camera_MoveForward_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_MoveBack_KeyDown()     { if ( g_camwnd ) Camera_MoveBack_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveBack_KeyUp()       { if ( g_camwnd ) Camera_MoveBack_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_MoveLeft_KeyDown()     { if ( g_camwnd ) Camera_MoveLeft_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveLeft_KeyUp()       { if ( g_camwnd ) Camera_MoveLeft_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_MoveRight_KeyDown()    { if ( g_camwnd ) Camera_MoveRight_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveRight_KeyUp()      { if ( g_camwnd ) Camera_MoveRight_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_MoveUp_KeyDown()       { if ( g_camwnd ) Camera_MoveUp_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveUp_KeyUp()         { if ( g_camwnd ) Camera_MoveUp_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_MoveDown_KeyDown()     { if ( g_camwnd ) Camera_MoveDown_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_MoveDown_KeyUp()       { if ( g_camwnd ) Camera_MoveDown_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_PitchUp_KeyDown()      { if ( g_camwnd ) Camera_PitchUp_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_PitchUp_KeyUp()        { if ( g_camwnd ) Camera_PitchUp_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_PitchDown_KeyDown()    { if ( g_camwnd ) Camera_PitchDown_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_PitchDown_KeyUp()      { if ( g_camwnd ) Camera_PitchDown_KeyUp(g_camwnd->getCamera()); }
+static void CamWnd_Focus_KeyDown()        { if ( g_camwnd ) Camera_Focus_KeyDown(g_camwnd->getCamera()); }
+static void CamWnd_Focus_KeyUp()          { if ( g_camwnd ) Camera_Focus_KeyUp(g_camwnd->getCamera()); }
+
+static void CamWnd_MoveForward_Discrete() { if ( g_camwnd ) Camera_MoveForward_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_MoveBack_Discrete()    { if ( g_camwnd ) Camera_MoveBack_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_RotateLeft_Discrete()  { if ( g_camwnd ) Camera_RotateLeft_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_RotateRight_Discrete() { if ( g_camwnd ) Camera_RotateRight_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_MoveRight_Discrete()   { if ( g_camwnd ) Camera_MoveRight_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_MoveLeft_Discrete()    { if ( g_camwnd ) Camera_MoveLeft_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_MoveUp_Discrete()      { if ( g_camwnd ) Camera_MoveUp_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_MoveDown_Discrete()    { if ( g_camwnd ) Camera_MoveDown_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_PitchUp_Discrete()     { if ( g_camwnd ) Camera_PitchUp_Discrete(g_camwnd->getCamera()); }
+static void CamWnd_PitchDown_Discrete()   { if ( g_camwnd ) Camera_PitchDown_Discrete(g_camwnd->getCamera()); }
+
+
+static bool camCommandsRegistered = false;
 void CamWnd_registerCommands(CamWnd& camwnd)
 {
-	GlobalKeyEvents_insert("CameraForward",
-						   ReferenceCaller<camera_t, void(), Camera_MoveForward_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveForward_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraBack",
-						   ReferenceCaller<camera_t, void(), Camera_MoveBack_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveBack_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraLeft",
-						   ReferenceCaller<camera_t, void(), Camera_RotateLeft_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_RotateLeft_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraRight",
-						   ReferenceCaller<camera_t, void(), Camera_RotateRight_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_RotateRight_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraStrafeRight",
-						   ReferenceCaller<camera_t, void(), Camera_MoveRight_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveRight_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraStrafeLeft",
-						   ReferenceCaller<camera_t, void(), Camera_MoveLeft_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveLeft_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraUp",
-						   ReferenceCaller<camera_t, void(), Camera_MoveUp_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveUp_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraDown",
-						   ReferenceCaller<camera_t, void(), Camera_MoveDown_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_MoveDown_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraAngleUp",
-						   ReferenceCaller<camera_t, void(), Camera_PitchUp_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_PitchUp_KeyUp>(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraAngleDown",
-						   ReferenceCaller<camera_t, void(), Camera_PitchDown_KeyDown>(camwnd.getCamera() ),
-						   ReferenceCaller<camera_t, void(), Camera_PitchDown_KeyUp>(camwnd.getCamera() )
-						   );
+	// don't do this more than once
+	if ( camCommandsRegistered )
+		return;
 
-	GlobalKeyEvents_insert("CameraFreeMoveForward",
-						   FreeMoveCameraMoveForwardKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveForwardKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveBack",
-						   FreeMoveCameraMoveBackKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveBackKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveLeft",
-						   FreeMoveCameraMoveLeftKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveLeftKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveRight",
-						   FreeMoveCameraMoveRightKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveRightKeyUpCaller(camwnd.getCamera() )
-						   );
+	GlobalKeyEvents_insert("CameraForward",   makeCallbackF(CamWnd_MoveForward_KeyDown), makeCallbackF(CamWnd_MoveForward_KeyUp));
+	GlobalKeyEvents_insert("CameraBack",      makeCallbackF(CamWnd_MoveBack_KeyDown),    makeCallbackF(CamWnd_MoveBack_KeyUp));
+	GlobalKeyEvents_insert("CameraLeft",      makeCallbackF(CamWnd_MoveLeft_KeyDown),    makeCallbackF(CamWnd_MoveLeft_KeyUp));
+	GlobalKeyEvents_insert("CameraRight",     makeCallbackF(CamWnd_MoveRight_KeyDown),   makeCallbackF(CamWnd_MoveRight_KeyUp));
+	GlobalKeyEvents_insert("CameraUp",        makeCallbackF(CamWnd_MoveUp_KeyDown),      makeCallbackF(CamWnd_MoveUp_KeyUp));
+	GlobalKeyEvents_insert("CameraDown",      makeCallbackF(CamWnd_MoveDown_KeyDown),    makeCallbackF(CamWnd_MoveDown_KeyUp));
+	GlobalKeyEvents_insert("CameraAngleUp",   makeCallbackF(CamWnd_PitchUp_KeyDown),     makeCallbackF(CamWnd_PitchUp_KeyUp));
+	GlobalKeyEvents_insert("CameraAngleDown", makeCallbackF(CamWnd_PitchDown_KeyDown),   makeCallbackF(CamWnd_PitchDown_KeyUp));
 
-	GlobalKeyEvents_insert("CameraFreeMoveForward2",
-						   FreeMoveCameraMoveForwardKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveForwardKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveBack2",
-						   FreeMoveCameraMoveBackKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveBackKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveLeft2",
-						   FreeMoveCameraMoveLeftKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveLeftKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveRight2",
-						   FreeMoveCameraMoveRightKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveRightKeyUpCaller(camwnd.getCamera() )
-						   );
+	GlobalKeyEvents_insert("CameraFreeMoveForward",  makeCallbackF(CamWnd_MoveForward_KeyDown), makeCallbackF(CamWnd_MoveForward_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveBack",     makeCallbackF(CamWnd_MoveBack_KeyDown),    makeCallbackF(CamWnd_MoveBack_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveLeft",     makeCallbackF(CamWnd_MoveLeft_KeyDown),    makeCallbackF(CamWnd_MoveLeft_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveRight",    makeCallbackF(CamWnd_MoveRight_KeyDown),   makeCallbackF(CamWnd_MoveRight_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveForward2", makeCallbackF(CamWnd_MoveForward_KeyDown), makeCallbackF(CamWnd_MoveForward_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveBack2",    makeCallbackF(CamWnd_MoveBack_KeyDown),    makeCallbackF(CamWnd_MoveBack_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveLeft2",    makeCallbackF(CamWnd_MoveLeft_KeyDown),    makeCallbackF(CamWnd_MoveLeft_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveRight2",   makeCallbackF(CamWnd_MoveRight_KeyDown),   makeCallbackF(CamWnd_MoveRight_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveUp",       makeCallbackF(CamWnd_MoveUp_KeyDown),      makeCallbackF(CamWnd_MoveUp_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeMoveDown",     makeCallbackF(CamWnd_MoveDown_KeyDown),    makeCallbackF(CamWnd_MoveDown_KeyUp));
+	GlobalKeyEvents_insert("CameraFreeFocus",        makeCallbackF(CamWnd_Focus_KeyDown),       makeCallbackF(CamWnd_Focus_KeyUp));
 
-	GlobalKeyEvents_insert("CameraFreeMoveUp",
-						   FreeMoveCameraMoveUpKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveUpKeyUpCaller(camwnd.getCamera() )
-						   );
-	GlobalKeyEvents_insert("CameraFreeMoveDown",
-						   FreeMoveCameraMoveDownKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraMoveDownKeyUpCaller(camwnd.getCamera() )
-						   );
+	GlobalCommands_insert("CameraForward",     makeCallbackF(CamWnd_MoveForward_Discrete));
+	GlobalCommands_insert("CameraBack",        makeCallbackF(CamWnd_MoveBack_Discrete));
+	GlobalCommands_insert("CameraLeft",        makeCallbackF(CamWnd_RotateLeft_Discrete));
+	GlobalCommands_insert("CameraRight",       makeCallbackF(CamWnd_RotateRight_Discrete));
+	GlobalCommands_insert("CameraStrafeRight", makeCallbackF(CamWnd_MoveRight_Discrete));
+	GlobalCommands_insert("CameraStrafeLeft",  makeCallbackF(CamWnd_MoveLeft_Discrete));
+	GlobalCommands_insert("CameraUp",          makeCallbackF(CamWnd_MoveUp_Discrete));
+	GlobalCommands_insert("CameraDown",        makeCallbackF(CamWnd_MoveDown_Discrete));
+	GlobalCommands_insert("CameraAngleUp",     makeCallbackF(CamWnd_PitchUp_Discrete));
+	GlobalCommands_insert("CameraAngleDown",   makeCallbackF(CamWnd_PitchDown_Discrete));
 
-	GlobalKeyEvents_insert("CameraFreeFocus",
-						   FreeMoveCameraFocusKeyDownCaller(camwnd.getCamera() ),
-						   FreeMoveCameraFocusKeyUpCaller(camwnd.getCamera() )
-						   );
 
-	GlobalCommands_insert("CameraForward", ReferenceCaller<camera_t, void(), Camera_MoveForward_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraBack", ReferenceCaller<camera_t, void(), Camera_MoveBack_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraLeft", ReferenceCaller<camera_t, void(), Camera_RotateLeft_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraRight", ReferenceCaller<camera_t, void(), Camera_RotateRight_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraStrafeRight", ReferenceCaller<camera_t, void(), Camera_MoveRight_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraStrafeLeft", ReferenceCaller<camera_t, void(), Camera_MoveLeft_Discrete>(camwnd.getCamera() ) );
-
-	GlobalCommands_insert("CameraUp", ReferenceCaller<camera_t, void(), Camera_MoveUp_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraDown", ReferenceCaller<camera_t, void(), Camera_MoveDown_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraAngleUp", ReferenceCaller<camera_t, void(), Camera_PitchUp_Discrete>(camwnd.getCamera() ) );
-	GlobalCommands_insert("CameraAngleDown", ReferenceCaller<camera_t, void(), Camera_PitchDown_Discrete>(camwnd.getCamera() ) );
+	camCommandsRegistered = true;
 }
 
 void CamWnd_Move_Enable(CamWnd& camwnd)
@@ -1797,6 +1772,25 @@ private:
 	}
 };
 
+// stupid hack because no RemoveSceneChangeCallback.
+struct SafeCamWnd
+{
+	QPointer<QWidget> widget;
+	CamWnd* camwnd;
+
+	void onMapValidChanged()
+	{
+		if ( widget && camwnd )
+			camwnd->onMapValidChanged();
+	}
+
+	void onSceneChange()
+	{
+		if ( widget && camwnd )
+			CamWnd_Update(*camwnd);
+	}
+};
+
 CamWnd::CamWnd() :
 	m_view(true),
 	m_Camera(&m_view, ReferenceCaller<CamWnd, void(), CamWnd_Update>(*this), CamWnd_selection_motion_freemove(*this) ),
@@ -1814,16 +1808,21 @@ CamWnd::CamWnd() :
 	GlobalWindowObservers_add(m_window_observer);
 	GlobalWindowObservers_connectWidget(m_gl_widget);
 
+	SafeCamWnd* safeThis = new SafeCamWnd{ m_gl_widget, this };
+
 	m_window_observer->setRectangleDrawCallback(ReferenceCaller<CamWnd, void(rect_t), camwnd_update_xor_rectangle>(*this) );
 	m_window_observer->setView(m_view);
 
-	Map_addValidCallback(g_map, DeferredDrawOnMapValidChangedCaller(m_deferredDraw) );    //. correct would be m_drawRequired = true here
+	Map_addValidCallback(g_map, MemberCaller<SafeCamWnd, void(), &SafeCamWnd::onMapValidChanged>(*safeThis) );    //. correct would be m_drawRequired = true here
 
 	CamWnd_registerCommands(*this);
 
 	CamWnd_Add_Handlers_Move(*this);
 
-	AddSceneChangeCallback(ReferenceCaller<CamWnd, void(), CamWnd_Update>(*this) );
+	AddSceneChangeCallback(MemberCaller<SafeCamWnd, void(), &SafeCamWnd::onSceneChange>(*safeThis) );
+
+	// mode switch
+	
 }
 
 CamWnd::~CamWnd()
@@ -1831,9 +1830,32 @@ CamWnd::~CamWnd()
 	if ( m_bFreeMove )
 		DisableFreeMove();
 
+	bool hasValidContext = false;
+	if ( QOpenGLWidget* glWidget = qobject_cast<QOpenGLWidget*>(m_gl_widget) )
+	{
+		if ( glWidget->context() && glWidget->context()->isValid() )
+		{
+			glWidget->makeCurrent();
+			hasValidContext = ( QOpenGLContext::currentContext() != nullptr );
+		}
+	}
+
+	const bool prevContextValid = GlobalOpenGL().contextValid;
+	if ( !hasValidContext )
+		GlobalOpenGL().contextValid = false;
+
 	CamWnd_Remove_Handlers_Move(*this);
 
+	GlobalWindowObservers_remove(m_window_observer);
 	m_window_observer->release();
+
+	if ( m_gl_widget )
+	{
+		//delete m_gl_widget;
+		m_gl_widget->setParent(nullptr);
+		m_gl_widget->deleteLater();
+		m_gl_widget = nullptr;
+	}
 }
 
 class FloorHeightWalker : public scene::Graph::Walker
@@ -2446,10 +2468,19 @@ camera_draw_mode CamWnd_GetMode()
 {
 	return camera_t::draw_mode;
 }
+
+camera_draw_mode CamWnd_GetMode(CamWnd& camwnd)
+{
+	return camwnd.getCamera().draw_mode;
+}
+
 void CamWnd_SetMode(camera_draw_mode mode)
 {
 	// workaround cd_lighting not being correctly applied on start (fixme?)
 	camera_t::draw_mode = ( g_camwnd == 0 && mode == cd_lighting )? cd_texture : mode;
+
+	if ( g_camwnd != 0 && g_camwnd->m_parent != 0 )
+		g_camwnd->m_parent->setWindowTitle( CameraDrawMode_getTitle(camera_t::draw_mode) );
 
 	ShaderCache_setBumpEnabled(camera_t::draw_mode == cd_lighting);
 	if ( g_camwnd != 0 )

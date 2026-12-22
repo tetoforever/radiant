@@ -329,9 +329,14 @@ public:
 Map g_map;
 Map* g_currentMap = 0;
 
-void Map_addValidCallback(Map& map, const SignalHandler& handler)
+SignalHandlerId Map_addValidCallback(Map& map, const SignalHandler& handler)
 {
-	map.m_mapValidCallbacks.connectLast(handler);
+	return map.m_mapValidCallbacks.connectLast(handler);
+}
+
+void Map_removeValidCallback(Map& map, SignalHandlerId id)
+{
+	map.m_mapValidCallbacks.disconnect(id);
 }
 
 bool Map_Valid(const Map& map)
@@ -486,14 +491,17 @@ Entity *Scene_FindPlayerStart()
 
 void FocusViews(const Vector3& point, float angle)
 {
-	CamWnd& camwnd = *g_pParentWnd->GetCamWnd();
-	Camera_setOrigin(camwnd, point);
-	Vector3 angles(Camera_getAngles(camwnd) );
+	g_pParentWnd->forEachCamWnd([&point, angle]( CamWnd* camwnd )
+	{
+		Camera_setOrigin(*camwnd, point);
+		Vector3 angles(Camera_getAngles(*camwnd) );
 	angles[CAMERA_PITCH] = 0;
 	angles[CAMERA_YAW] = angle;
-	Camera_setAngles(camwnd, angles);
+		Camera_setAngles(*camwnd, angles);
+	});
 
-	g_pParentWnd->forEachXYWnd([&point]( XYWnd* xywnd ){
+	g_pParentWnd->forEachXYWnd([&point]( XYWnd* xywnd )
+	{
 		xywnd->SetOrigin(point);
 	});
 }
@@ -1499,7 +1507,7 @@ public:
 	}
 	bool pre(const scene::Path& path, scene::Instance& instance) const override
 	{
-		if ( !path.top().get().isRoot() )/* don't touch model node: disabling one will disable all instances! */
+		if ( !path.top().get().isRoot() ) /* don't touch model node: disabling one will disable all instances! */
 			exclude_node(path.top(), ( instance.isSelected() || instance.childSelected() || instance.parentSelected() ) == m_exclude);
 		return true;
 	}

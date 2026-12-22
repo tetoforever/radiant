@@ -48,6 +48,7 @@
 #include <QSplitter>
 #include <QMenuBar>
 #include <QApplication>
+#include <QScreen>
 #include <QToolBar>
 #include <QStatusBar>
 #include <QBoxLayout>
@@ -56,6 +57,12 @@
 #include <QGroupBox>
 #include <QDialogButtonBox>
 #include <QPushButton>
+#include <QPointer>
+#include "DockManager.h"
+#include "DockWidget.h"
+#include "DockAreaWidget.h"
+#include "DockContainerWidget.h"
+#include "DockSplitter.h"
 
 #include "commandlib.h"
 #include "scenelib.h"
@@ -623,6 +630,7 @@ WorldspawnColourEntityClassObserver g_WorldspawnColourEntityClassObserver;
 
 ModuleObservers g_gameToolsPathObservers;
 
+
 void Radiant_attachGameToolsPathObserver(ModuleObserver& observer)
 {
 	g_gameToolsPathObservers.attach(observer);
@@ -753,33 +761,253 @@ void OpenBugReportURL()
 	OpenURL("https://github.com/Garux/netradiant-custom/issues");
 }
 
+// Docks
+ads::CDockManager* g_dockManager  = nullptr;
+ads::CDockWidget* g_dock_console  = nullptr;
+ads::CDockWidget* g_dock_entity   = nullptr;
+ads::CDockWidget* g_dock_entlist  = nullptr;
+ads::CDockWidget* g_dock_textures = nullptr;
+ads::CDockWidget* g_dock_models   = nullptr;
+ads::CDockWidget* g_dock_layers   = nullptr;
 
-QWidget* g_page_console;
-
-void Console_ToggleShow()
+static void DockWidget_toggleShow(ads::CDockWidget* dock)
 {
-	GroupDialog_showPage(g_page_console);
+	if ( !dock )
+		return;
+
+	if ( dock->isClosed() )
+		dock->toggleView(true);
+	else if ( dock->isCurrentTab() && dock->dockContainer()->isVisible() )
+		dock->toggleView(false);
+	else
+		dock->raise();
 }
 
-QWidget* g_page_entity;
+void Console_ToggleShow()         { DockWidget_toggleShow(g_dock_console); }
+void EntityInspector_ToggleShow() { DockWidget_toggleShow(g_dock_entity); }
+void EntityList_ToggleShow()      { DockWidget_toggleShow(g_dock_entlist); }
+void ModelBrowser_ToggleShow()    { DockWidget_toggleShow(g_dock_models); }
+void LayersBrowser_ToggleShow()   { DockWidget_toggleShow(g_dock_layers); }
+void TextureBrowser_ToggleShow()  { DockWidget_toggleShow(g_dock_textures); }
 
-void EntityInspector_ToggleShow()
+
+enum RadiantViewportType
 {
-	GroupDialog_showPage(g_page_entity);
+	RADIANT_VIEWPORT_TYPE_XY,
+	RADIANT_VIEWPORT_TYPE_XZ,
+	RADIANT_VIEWPORT_TYPE_YZ,
+	RADIANT_VIEWPORT_TYPE_CAMERA
+};
+
+// Viewports
+struct RadiantViewport
+{
+	QString objectName;
+	RadiantViewportType type;
+	ads::CDockWidget* dock = nullptr;
+	XYWnd* xyWnd = nullptr;
+	CamWnd* camWnd = nullptr;
+};
+
+static std::vector<RadiantViewport> g_Viewports;
+static int g_iViewportCounter = 0;
+
+class CamWndFocusFilter : public QObject
+{
+	CamWnd* m_cam;
+public:
+	CamWndFocusFilter(CamWnd* cam, QObject* parent)
+		: QObject(parent), m_cam(cam)
+	{
+	}
+
+protected:
+	bool eventFilter(QObject* obj, QEvent* event) override
+	{
+		if ( m_cam && ( event->type() == QEvent::MouseButtonPress || event->type() == QEvent::FocusIn ) )
+		{
+			GlobalCamera_setCamWnd(*m_cam);
+		}
+		return QObject::eventFilter(obj, event);
+	}
+};
+
+void CamWnd_attachFocusFilter(CamWnd* cam)
+{
+	if ( !cam )
+		return;
+
+	QWidget* w = CamWnd_getWidget(*cam);
+	if ( !w )
+		return;
+
+	auto* filter = new CamWndFocusFilter(cam, w);
+	w->installEventFilter(filter);
+
+	const auto children = w->findChildren<QWidget*>();
+	for ( QWidget* child : children )
+	{
+		child->installEventFilter(filter);
+	}
 }
 
-QWidget* g_page_models;
-
-void ModelBrowser_ToggleShow()
+XYWnd* MainFrame_findFirstXYWnd(int viewType = -1)
 {
-	GroupDialog_showPage(g_page_models);
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.xyWnd && ( viewType < 0 || vp.xyWnd->GetViewType() == static_cast<VIEWTYPE>(viewType) ) )
+			return vp.xyWnd;
+	}
+	return nullptr;
 }
 
-QWidget* g_page_layers;
-
-void LayersBrowser_ToggleShow()
+CamWnd* MainFrame_findFirstCamWnd()
 {
-	GroupDialog_showPage(g_page_layers);
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.camWnd )
+			return vp.camWnd;
+	}
+	return nullptr;
+}
+
+ads::CDockWidget* MainFrame_createViewport(
+	const RadiantViewportType type,
+	const QString& forcedObjectName = QString(),
+	ads::DockWidgetArea area = ads::NoDockWidgetArea,
+	ads::CDockAreaWidget* targetArea = nullptr)
+{
+	if ( !g_dockManager )
+		return nullptr;
+
+	const int id = ++g_iViewportCounter;
+	const QString objName = forcedObjectName.isEmpty() ? QString("Viewport_%1_%2").arg(type).arg(id) : forcedObjectName;
+
+	RadiantViewport entry;
+	entry.objectName = objName;
+	entry.type = type;
+
+	QString title;
+	QWidget* content = nullptr;
+
+	if ( type == RADIANT_VIEWPORT_TYPE_CAMERA )
+	{
+		entry.camWnd = NewCamWnd();
+		//QWidget* parentWindow = g_pParentWnd ? g_pParentWnd->m_window : g_dockManager->parentWidget();
+		//CamWnd_setParent(*entry.camWnd, parentWindow);
+		CamWnd_attachFocusFilter(entry.camWnd);
+		content = CamWnd_getWidget(*entry.camWnd);
+		title = CameraDrawMode_getTitle(CamWnd_GetMode(*entry.camWnd));
+	}
+	else
+	{
+		VIEWTYPE vt = XY;
+		if ( type == RADIANT_VIEWPORT_TYPE_XZ )
+			vt = XZ;
+		else if ( type == RADIANT_VIEWPORT_TYPE_YZ ) 
+			vt = YZ;
+		else
+			vt = XY;
+
+		title = ViewType_getTitle(vt);
+
+		entry.xyWnd = new XYWnd();
+		entry.xyWnd->SetViewType(vt);
+		content = entry.xyWnd->GetWidget();
+		if ( content )
+		{
+			content->setMinimumSize(0, 0);
+			content->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+		}
+	}
+
+	ads::CDockWidget* dock = g_dockManager->createDockWidget(title);
+	dock->setObjectName(objName);
+	dock->setWidget(content);
+	dock->setFeature(ads::CDockWidget::DockWidgetDeleteOnClose, false);
+	dock->setFeature(ads::CDockWidget::CustomCloseHandling, true); // for maximizing stuff
+	entry.dock = dock;
+
+	if ( entry.xyWnd )
+		entry.xyWnd->m_parent = (dock);
+	else if ( entry.camWnd )
+		CamWnd_setParent(*entry.camWnd, dock);
+
+	// handle closing
+	QObject::connect(dock, &ads::CDockWidget::closeRequested, [dock, objName]()
+	{
+		auto it = std::find_if(g_Viewports.begin(), g_Viewports.end(),
+			[&](const RadiantViewport& v) { return v.objectName == objName; });
+
+		if ( it != g_Viewports.end() )
+		{
+			XYWnd* xyToDelete = it->xyWnd;
+			CamWnd* camToDelete = it->camWnd;
+			g_Viewports.erase(it);
+
+			if ( xyToDelete && g_pParentWnd && g_pParentWnd->ActiveXY() == xyToDelete )
+				g_pParentWnd->SetActiveXY(g_pParentWnd->GetXYWnd());
+
+			if ( camToDelete && g_pParentWnd && g_pParentWnd->GetCamWnd() )
+				GlobalCamera_setCamWnd(*g_pParentWnd->GetCamWnd());
+
+			if ( QWidget* w = dock->takeWidget() )
+				w->setParent(nullptr);
+
+			if ( g_dockManager )
+				g_dockManager->removeDockWidget(dock);
+
+			dock->deleteLater();
+
+			delete xyToDelete;
+			if ( camToDelete )
+				DeleteCamWnd(camToDelete);
+		}
+	});
+
+	g_Viewports.push_back(entry);
+	
+	
+
+	// dock automatically if we can
+	
+	if ( area != ads::NoDockWidgetArea )
+		g_dockManager->addDockWidget(area, dock, targetArea);
+	else if ( auto* focused = g_dockManager->focusedDockWidget() )
+		g_dockManager->addDockWidgetTabToArea(dock, focused->dockAreaWidget());
+	else
+		g_dockManager->addDockWidgetFloating(dock);
+
+	dock->raise();
+
+	// draw
+	if ( entry.camWnd )
+	{
+		CamWnd* cam = entry.camWnd;
+		GlobalCamera_setCamWnd(*cam);
+		QTimer::singleShot(0, dock, [cam]()
+		{
+			CamWnd_Update(*cam);
+
+			if ( QWidget* w = CamWnd_getWidget(*cam) )
+				w->update();
+		});
+	}
+	else if ( entry.xyWnd )
+	{
+		XYWnd* xy = entry.xyWnd;
+		if ( g_pParentWnd )
+			g_pParentWnd->SetActiveXY(xy);
+		QTimer::singleShot(0, dock, [xy]()
+		{
+			xy->queueDraw();
+
+			if ( QWidget* w = xy->GetWidget() )
+				w->update();
+		});
+	}
+
+	return dock;
 }
 
 
@@ -907,7 +1135,51 @@ void ScreenUpdates_Enable()
 	}
 }
 
+XYWnd* MainFrame::ActiveXY() const
+{
+	return m_pActiveXY ? m_pActiveXY : MainFrame_findFirstXYWnd();
+}
 
+CamWnd* MainFrame::GetCamWnd() const
+{
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.camWnd )
+			return vp.camWnd;
+	}
+	return nullptr;
+}
+
+XYWnd* MainFrame::GetXYWnd() const
+{
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.xyWnd && vp.xyWnd->GetViewType() == XY )
+			return vp.xyWnd;
+	}
+
+	return nullptr;
+}
+
+XYWnd* MainFrame::GetYZWnd() const
+{
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.xyWnd && vp.xyWnd->GetViewType() == YZ )
+			return vp.xyWnd;
+	}
+	return nullptr;
+}
+
+XYWnd* MainFrame::GetXZWnd() const
+{
+	for ( const auto& vp : g_Viewports )
+	{
+		if ( vp.xyWnd && vp.xyWnd->GetViewType() == XZ )
+			return vp.xyWnd;
+	}
+	return nullptr;
+}
 
 void GlobalCamera_UpdateWindow()
 {
@@ -923,6 +1195,24 @@ void XY_UpdateAllWindows()
 		});
 }
 
+void MainFrame_forEachXYWnd(const std::function<void(XYWnd*)>& func)
+{
+	for ( const RadiantViewport& vp : g_Viewports )
+	{
+		if ( vp.xyWnd )
+			func(vp.xyWnd);
+	}
+}
+
+void MainFrame_forEachCamWnd(const std::function<void(CamWnd*)>& func)
+{
+	for ( const RadiantViewport& vp : g_Viewports )
+	{
+		if ( vp.camWnd )
+			func(vp.camWnd);
+	}
+}
+
 void UpdateAllWindows()
 {
 	GlobalCamera_UpdateWindow();
@@ -930,7 +1220,6 @@ void UpdateAllWindows()
 }
 
 
-LatchedInt g_Layout_viewStyle(0, "Window Layout");
 LatchedBool g_Layout_enableDetachableMenus(true, "Detachable Menus");
 LatchedBool g_Layout_builtInGroupDialog(false, "Built-In Group Dialog");
 
@@ -1000,23 +1289,21 @@ void create_edit_menu(QMenuBar *menubar)
 	create_menu_item_with_mnemonic(menu, "Pre&ferences...", "Preferences");
 }
 
-void create_view_menu(QMenuBar *menubar, MainFrame::EViewStyle style)
+void create_view_menu(QMenuBar *menubar)
 {
 	// View menu
 	QMenu *menu = menubar->addMenu("Vie&w");
 
 	menu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 
-	if ( style == MainFrame::eFloating )
-	{
-		create_check_menu_item_with_mnemonic(menu, "Camera View", "ToggleCamera");
-		create_check_menu_item_with_mnemonic(menu, "XY (Top) View", "ToggleView");
-		create_check_menu_item_with_mnemonic(menu, "XZ (Front) View", "ToggleFrontView");
-		create_check_menu_item_with_mnemonic(menu, "YZ (Side) View", "ToggleSideView");
-	}
-	if ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft )
+	// create new viewports
+	QMenu* newViewportMenu = menu->addMenu("New Viewport");
+	create_menu_item_with_mnemonic(newViewportMenu, "New XY (Top) View", "NewXYView");
+	create_menu_item_with_mnemonic(newViewportMenu, "New XZ (Front) View", "NewXZView");
+	create_menu_item_with_mnemonic(newViewportMenu, "New YZ (Side) View", "NewYZView");
+	create_menu_item_with_mnemonic(newViewportMenu, "New Camera View", "NewCamView");
+
 		create_menu_item_with_mnemonic(menu, "Console", "ToggleConsole");
-	if ( ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft ) || g_Layout_builtInGroupDialog.m_value )
 		create_menu_item_with_mnemonic(menu, "Texture Browser", "ToggleTextures");
 	create_menu_item_with_mnemonic(menu, "Model Browser", "ToggleModelBrowser");
 	create_menu_item_with_mnemonic(menu, "Entity Inspector", "ToggleEntityInspector");
@@ -1051,16 +1338,11 @@ void create_view_menu(QMenuBar *menubar, MainFrame::EViewStyle style)
 
 		submenu->setTearOffEnabled(g_Layout_enableDetachableMenus.m_value);
 
-		if ( style == MainFrame::eRegular || style == MainFrame::eRegularLeft || style == MainFrame::eFloating )
-		{
 			create_menu_item_with_mnemonic(submenu, "&Next (XY, XZ, YZ)", "NextView");
 			create_menu_item_with_mnemonic(submenu, "XY (Top)", "ViewTop");
 			create_menu_item_with_mnemonic(submenu, "XZ (Front)", "ViewFront");
 			create_menu_item_with_mnemonic(submenu, "YZ (Side)", "ViewSide");
 			submenu->addSeparator();
-		}
-		else
-			create_menu_item_with_mnemonic(submenu, "Center on Selected", "NextView");
 
 		create_menu_item_with_mnemonic(submenu, "Focus on Selected", "XYFocusOnSelected");
 		create_menu_item_with_mnemonic(submenu, "Center on Selected", "CenterXYView");
@@ -1300,14 +1582,14 @@ void create_help_menu(QMenuBar *menubar)
 
 	create_menu_item_with_mnemonic(menu, "Bug report", makeCallbackF(OpenBugReportURL) );
 	create_menu_item_with_mnemonic(menu, "Check for NetRadiant update", "CheckForUpdate");   // FIXME
-	create_menu_item_with_mnemonic(menu, "&About", makeCallbackF(DoAbout) );
+	create_menu_item_with_mnemonic(menu, "&About Radiant", makeCallbackF(DoAbout) );
 }
 
-void create_main_menu(QMenuBar *menubar, MainFrame::EViewStyle style)
+void create_main_menu(QMenuBar *menubar)
 {
 	create_file_menu(menubar);
 	create_edit_menu(menubar);
-	create_view_menu(menubar, style);
+	create_view_menu(menubar);
 	create_selection_menu(menubar);
 	create_bsp_menu(menubar);
 	create_grid_menu(menubar);
@@ -1484,7 +1766,7 @@ void Manipulators_constructToolbar(QToolBar* toolbar)
 extern CopiedString g_toolbarHiddenButtons;
 
 #include <QSvgGenerator>
-void create_main_toolbar(QToolBar *toolbar,  MainFrame::EViewStyle style)
+void create_main_toolbar(QToolBar *toolbar)
 {
 	QSvgGenerator dummy; // reference symbol, so that Qt5Svg.dll required dependency is explicit, also install-dlls-msys2-mingw.sh will find it
 
@@ -1506,11 +1788,8 @@ void create_main_toolbar(QToolBar *toolbar,  MainFrame::EViewStyle style)
 	ComponentModes_constructToolbar(toolbar);
 	toolbar_append_separator(toolbar);
 
-	if ( style != MainFrame::eSplit )
-	{
 		XYWnd_constructToolbar(toolbar);
 		toolbar_append_separator(toolbar);
-	}
 
 	CamWnd_constructToolbar(toolbar);
 	toolbar_append_separator(toolbar);
@@ -1529,10 +1808,7 @@ void create_main_toolbar(QToolBar *toolbar,  MainFrame::EViewStyle style)
 	toolbar_append_separator(toolbar);
 
 	toolbar_append_button(toolbar, "Entities", "entities.png", "ToggleEntityInspector");
-	// disable the console and texture button in the regular layouts
-	if ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft )
 		toolbar_append_button(toolbar, "Console", "console.png", "ToggleConsole");
-	if ( ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft ) || g_Layout_builtInGroupDialog.m_value )
 		toolbar_append_button(toolbar, "Texture Browser", "texture_browser.png", "ToggleTextures");
 
 	// TODO: call light inspector
@@ -1662,49 +1938,121 @@ void MainFrame_toggleFullscreen()
 
 class MaximizeView
 {
-	bool m_maximized{};
-	QList<int> m_vSplitSizes;
-	QList<int> m_vSplit2Sizes;
-	QList<int> m_hSplitSizes;
-
-	void maximize()
+	struct SavedSplitterState
 	{
-		m_maximized = true;
-		m_vSplitSizes = g_pParentWnd->m_vSplit->sizes();
-		m_vSplit2Sizes = g_pParentWnd->m_vSplit2->sizes();
-		m_hSplitSizes = g_pParentWnd->m_hSplit->sizes();
+		QPointer<ads::CDockSplitter> splitter;
+		QList<int> sizes;
+	};
 
-		const QPoint cursor = g_pParentWnd->m_hSplit->mapFromGlobal(QCursor::pos() );
+	std::vector<SavedSplitterState> m_savedSplitters;
+	QPointer<ads::CDockWidget> m_maximizedDock;
 
-		if ( cursor.y() < m_vSplitSizes[0] )
-			g_pParentWnd->m_vSplit->setSizes({ 9999, 0 });
-		else
-			g_pParentWnd->m_vSplit->setSizes({ 0, 9999 });
-
-		if ( cursor.y() < m_vSplit2Sizes[0] )
-			g_pParentWnd->m_vSplit2->setSizes({ 9999, 0 });
-		else
-			g_pParentWnd->m_vSplit2->setSizes({ 0, 9999 });
-
-		if ( cursor.x() < m_hSplitSizes[0] )
-			g_pParentWnd->m_hSplit->setSizes({ 9999, 0 });
-		else
-			g_pParentWnd->m_hSplit->setSizes({ 0, 9999 });
-	}
-public:
-	void unmaximize()
+	ads::CDockWidget* findTargetDock() const
 	{
-		if ( m_maximized )
+		if ( !g_dockManager )
+			return nullptr;
+
+		if ( ads::CDockWidget* focused = g_dockManager->focusedDockWidget() )
+			return focused;
+
+		QWidget* hovered = QApplication::widgetAt(QCursor::pos());
+		while ( hovered )
 		{
-			m_maximized = false;
-			g_pParentWnd->m_vSplit->setSizes(m_vSplitSizes);
-			g_pParentWnd->m_vSplit2->setSizes(m_vSplit2Sizes);
-			g_pParentWnd->m_hSplit->setSizes(m_hSplitSizes);
+			if ( auto* dock = qobject_cast<ads::CDockWidget*>(hovered) )
+				return dock;
+			hovered = hovered->parentWidget();
 		}
+
+		if ( g_pParentWnd && g_pParentWnd->ActiveXY() )
+		{
+			QWidget* w = g_pParentWnd->ActiveXY()->GetWidget();
+			while ( w )
+			{
+				if ( auto* dock = qobject_cast<ads::CDockWidget*>(w) )
+					return dock;
+				w = w->parentWidget();
+			}
 	}
+
+		return nullptr;
+	}
+
+public:
 	void toggle()
 	{
-		m_maximized ? unmaximize() : maximize();
+		if ( !g_dockManager )
+			return;
+
+		if ( m_maximizedDock )
+		{
+			unmaximize();
+			return;
+		}
+
+		ads::CDockWidget* target = findTargetDock();
+		if ( !target || !target->dockAreaWidget() )
+			return;
+
+		ads::CDockAreaWidget* targetArea = target->dockAreaWidget();
+		ads::CDockContainerWidget* container = targetArea->dockContainer();
+		if ( !container )
+			return;
+
+		m_savedSplitters.clear();
+
+		QWidget* child = targetArea;
+		QWidget* parent = child->parentWidget();
+		while ( parent && parent != container->parentWidget() )
+		{
+			if ( auto* splitter = qobject_cast<ads::CDockSplitter*>(parent) )
+			{
+				const QList<int> oldSizes = splitter->sizes();
+				m_savedSplitters.push_back({ splitter, oldSizes });
+
+				int total = 0;
+				for ( int s : oldSizes )
+					total += s;
+				if ( total <= 0 )
+					total = (splitter->orientation() == Qt::Horizontal) ? splitter->width() : splitter->height();
+
+				const int targetIdx = splitter->indexOf(child);
+				QList<int> newSizes;
+				newSizes.reserve(oldSizes.size());
+				for ( int i = 0; i < oldSizes.size(); ++i )
+					newSizes.append(i == targetIdx ? total : 0);
+
+				splitter->setSizes(newSizes);
+			}
+			child = parent;
+			parent = parent->parentWidget();
+		}
+
+		m_maximizedDock = target;
+		target->raise();
+		if ( target->widget() )
+			target->widget()->setFocus();
+	}
+
+	void unmaximize()
+	{
+		if ( !m_maximizedDock )
+		{
+			m_savedSplitters.clear();
+			return;
+		}
+
+		for ( auto it = m_savedSplitters.rbegin(); it != m_savedSplitters.rend(); ++it )
+		{
+			if ( it->splitter && it->splitter->count() == it->sizes.size() )
+				it->splitter->setSizes(it->sizes);
+	}
+		m_savedSplitters.clear();
+
+		if ( m_maximizedDock )
+	{
+			m_maximizedDock->raise();
+			m_maximizedDock = nullptr;
+		}
 	}
 };
 
@@ -1712,7 +2060,7 @@ MaximizeView g_maximizeview;
 
 void Maximize_View()
 {
-	if ( g_pParentWnd != 0 && g_pParentWnd->m_vSplit != 0 && g_pParentWnd->m_vSplit2 != 0 && g_pParentWnd->m_hSplit != 0 )
+	if ( g_dockManager != nullptr )
 		g_maximizeview.toggle();
 }
 
@@ -1784,12 +2132,16 @@ void user_shortcuts_save()
 	SaveCommandMap(path);
 }
 
-
 void MainFrame::Create()
 {
-	QMainWindow *window = m_window = new RadiantQMainWindow();
+	ads::CDockManager::setConfigFlag(ads::CDockManager::DefaultOpaqueConfig, true);
+	ads::CDockManager::setConfigFlag(ads::CDockManager::OpaqueSplitterResize, true);
+	ads::CDockManager::setConfigFlag(ads::CDockManager::FocusHighlighting, true);
+	ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasCloseButton, true);
 
-	GlobalWindowObservers_connectTopLevel(window);
+	ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::AutoHideFeatureEnabled, true);
+
+	QMainWindow *window = m_window = new RadiantQMainWindow();
 
 	/* GlobalCommands_insert plugins commands */
 	GetPlugInMgr().Init(window);
@@ -1800,206 +2152,84 @@ void MainFrame::Create()
 	GlobalShortcuts_setWidget(window);
 	register_shortcuts();
 
-	m_nCurrentStyle = (EViewStyle)g_Layout_viewStyle.m_value;
+	create_main_menu(window->menuBar());
 
-	create_main_menu(window->menuBar(), CurrentStyle() );
+	QToolBar *mainToolbar = new QToolBar("Main Toolbar");
+	mainToolbar->setObjectName("Main_Toolbar");   // required for proper state save/restore
+	window->addToolBar(Qt::ToolBarArea::TopToolBarArea, mainToolbar);
+	create_main_toolbar(mainToolbar);
 
-	{
-		{
-			auto *toolbar = new QToolBar("Main Toolbar");
-			toolbar->setObjectName("Main_Toolbar");   // required for proper state save/restore
-			window->addToolBar(Qt::ToolBarArea::TopToolBarArea, toolbar);
-			create_main_toolbar(toolbar, CurrentStyle() );
-		}
-		{
-			auto *toolbar = new QToolBar("Filter Toolbar");
-			toolbar->setObjectName("Filter_Toolbar");   // required for proper state save/restore
-			window->addToolBar(Qt::ToolBarArea::RightToolBarArea, toolbar);
-			create_filter_toolbar(toolbar);
-		}
-		{
-			auto *toolbar = new QToolBar("Plugin Toolbar");
-			toolbar->setObjectName("Plugin_Toolbar");   // required for proper state save/restore
-			window->addToolBar(Qt::ToolBarArea::RightToolBarArea, toolbar);
-			create_plugin_toolbar(toolbar);
-		}
-	}
+	QToolBar *filterToolbar = new QToolBar("Filter Toolbar");
+	filterToolbar->setObjectName("Filter_Toolbar");   // required for proper state save/restore
+	window->addToolBar(Qt::ToolBarArea::RightToolBarArea, filterToolbar);
+	create_filter_toolbar(filterToolbar);
+
+	QToolBar *pluginToolbar = new QToolBar("Plugin Toolbar");
+	pluginToolbar->setObjectName("Plugin_Toolbar");   // required for proper state save/restore
+	window->addToolBar(Qt::ToolBarArea::RightToolBarArea, pluginToolbar);
+	create_plugin_toolbar(pluginToolbar);
 
 	create_main_statusbar(window->statusBar(), m_statusLabel);
 
-	GroupDialog_constructWindow(window);
+	// Initialize the dock
+	g_dockManager = new ads::CDockManager(window);
 
-	g_page_entity = GroupDialog_addPage("Entities", EntityInspector_constructWindow(GroupDialog_getWindow() ), RawStringExportCaller("Entities") );
+	QObject::connect(g_dockManager, &ads::CDockManager::focusedDockWidgetChanged,
+		[this](ads::CDockWidget*, ads::CDockWidget* now)
+			{
+			if ( !now )
+				return;
 
-	if ( FloatingGroupDialog() )
+			for ( const auto& vp : g_Viewports )
+		{
+				if ( vp.dock == now )
+			{
+					if ( vp.camWnd )
+						GlobalCamera_setCamWnd(*vp.camWnd);
+					else if ( vp.xyWnd )
+						SetActiveXY(vp.xyWnd);
+					break;
+			}
+		}
+		});
+
+	auto createDock = [](const char *title, const char *objectName, QWidget* content) -> ads::CDockWidget*
 	{
-		g_page_console = GroupDialog_addPage("Console", Console_constructWindow(), RawStringExportCaller("Console") );
-		g_page_textures = GroupDialog_addPage("Textures", TextureBrowser_constructWindow(GroupDialog_getWindow() ), TextureBrowserExportTitleCaller() );
-	}
+		auto *dock = g_dockManager->createDockWidget(title);
+		dock->setObjectName(objectName); // required for saveState/restoreState
+		dock->setWidget(content);
+		dock->setFeature(ads::CDockWidget::DockWidgetDeleteOnClose, false);
+		dock->setMinimumSizeHintMode(ads::CDockWidget::MinimumSizeHintFromDockWidgetMinimumSize);
+		return dock;
+	};
 
-	g_page_models = GroupDialog_addPage("Models", ModelBrowser_constructWindow(GroupDialog_getWindow() ), RawStringExportCaller("Models") );
+	// Tool Panels
+	g_dock_console  = createDock("Console", "Dock_Console", Console_constructWindow());
+	g_dock_entity   = createDock("Entities", "Dock_Entities", EntityInspector_constructWindow(window));
+	g_dock_entlist  = createDock("Entity List", "Dock_Entity_list", EntityList_constructWindow(window));
+	g_dock_textures = createDock("Textures", "Dock_Textures", TextureBrowser_constructWindow(window));
+	g_dock_models   = createDock("Models", "Dock_Models", ModelBrowser_constructWindow(window));
+	g_dock_layers   = createDock("Layers", "Dock_Layers", LayersBrowser_constructWindow(window));
 
-	g_page_layers = GroupDialog_addPage("Layers", LayersBrowser_constructWindow(GroupDialog_getWindow() ), RawStringExportCaller("Layers") );
+	QObject::connect(g_dock_entlist, &ads::CDockWidget::visibilityChanged, [](bool visible) { EntityList_SetShown(visible); });
+
+	// Arrange Tool Tabs
+	auto* bottomArea = g_dockManager->addDockWidget(ads::BottomDockWidgetArea, g_dock_textures);
+	g_dockManager->addDockWidgetTabToArea(g_dock_console, bottomArea);
+
+	auto* inspectorArea = g_dockManager->addDockWidget(ads::RightDockWidgetArea, g_dock_entity);
+	g_dockManager->addDockWidgetTabToArea(g_dock_models, inspectorArea);
+	g_dockManager->addDockWidgetTabToArea(g_dock_layers, inspectorArea);
+	g_dockManager->addDockWidgetTabToArea(g_dock_entlist, inspectorArea);
+	g_dock_entity->raise(); // select Entities tab by default
+
+	GlobalWindowObservers_connectTopLevel(g_dock_layers->widget());
+
+	GroupDialog_constructWindow(window);
+	GlobalWindowObservers_connectTopLevel(GroupDialog_getWindow());
 
 	window->show();
 
-	if ( CurrentStyle() == eRegular || CurrentStyle() == eRegularLeft )
-	{
-		window->setCentralWidget(m_hSplit = new QSplitter() );
-		{
-			m_vSplit = new QSplitter(Qt::Vertical);
-			m_vSplit2 = new QSplitter(Qt::Vertical);
-			if ( CurrentStyle() == eRegular )
-			{
-				m_hSplit->addWidget(m_vSplit);
-				m_hSplit->addWidget(m_vSplit2);
-			}
-			else
-			{
-				m_hSplit->addWidget(m_vSplit2);
-				m_hSplit->addWidget(m_vSplit);
-			}
-			// console
-			m_vSplit->addWidget(Console_constructWindow() );
-
-			// xy
-			m_pXYWnd = new XYWnd();
-			m_pXYWnd->SetViewType(XY);
-			m_vSplit->insertWidget(0, m_pXYWnd->GetWidget() );
-			{
-				// camera
-				m_pCamWnd = NewCamWnd();
-				GlobalCamera_setCamWnd(*m_pCamWnd);
-				CamWnd_setParent(*m_pCamWnd, window);
-				m_vSplit2->addWidget(CamWnd_getWidget(*m_pCamWnd) );
-
-				// textures
-				if ( g_Layout_builtInGroupDialog.m_value )
-					g_page_textures = GroupDialog_addPage("Textures", TextureBrowser_constructWindow(GroupDialog_getWindow() ), TextureBrowserExportTitleCaller() );
-				else
-					m_vSplit2->addWidget(TextureBrowser_constructWindow(window) );
-			}
-		}
-	}
-	else if ( CurrentStyle() == eFloating )
-	{
-		{
-			auto *window = new QWidget(m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
-			window->setWindowTitle("Camera");
-			g_guiSettings.addWindow(window, "floating/cam", 400, 300, 50, 100);
-
-			m_pCamWnd = NewCamWnd();
-			GlobalCamera_setCamWnd(*m_pCamWnd);
-
-			{
-				auto *box = new QHBoxLayout(window);
-				box->setContentsMargins(1, 1, 1, 1);
-				box->addWidget(CamWnd_getWidget(*m_pCamWnd) );
-			}
-
-			CamWnd_setParent(*m_pCamWnd, window);
-			GlobalPressedKeys_connect(window);
-			GlobalWindowObservers_connectTopLevel(window);
-			CamWnd_Shown_Construct(window);
-		}
-
-		{
-			auto *window = new QWidget(m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
-			g_guiSettings.addWindow(window, "floating/xy", 400, 300, 500, 100);
-
-			m_pXYWnd = new XYWnd();
-			m_pXYWnd->m_parent = window;
-			m_pXYWnd->SetViewType(XY);
-
-			{
-				auto *box = new QHBoxLayout(window);
-				box->setContentsMargins(1, 1, 1, 1);
-				box->addWidget(m_pXYWnd->GetWidget() );
-			}
-
-			GlobalWindowObservers_connectTopLevel(window);
-			XY_Top_Shown_Construct(window);
-		}
-
-		{
-			auto *window = new QWidget(m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
-			g_guiSettings.addWindow(window, "floating/xz", 400, 300, 500, 450);
-
-			m_pXZWnd = new XYWnd();
-			m_pXZWnd->m_parent = window;
-			m_pXZWnd->SetViewType(XZ);
-
-			{
-				auto *box = new QHBoxLayout(window);
-				box->setContentsMargins(1, 1, 1, 1);
-				box->addWidget(m_pXZWnd->GetWidget() );
-			}
-
-			GlobalWindowObservers_connectTopLevel(window);
-			XZ_Front_Shown_Construct(window);
-		}
-
-		{
-			auto *window = new QWidget(m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
-			g_guiSettings.addWindow(window, "floating/yz", 400, 300, 50, 450);
-
-			m_pYZWnd = new XYWnd();
-			m_pYZWnd->m_parent = window;
-			m_pYZWnd->SetViewType(YZ);
-
-			{
-				auto *box = new QHBoxLayout(window);
-				box->setContentsMargins(1, 1, 1, 1);
-				box->addWidget(m_pYZWnd->GetWidget() );
-			}
-
-			GlobalWindowObservers_connectTopLevel(window);
-			YZ_Side_Shown_Construct(window);
-		}
-
-		GroupDialog_show();
-	}
-	else // 4 way
-	{
-		window->setCentralWidget(m_hSplit = new QSplitter() );
-		m_hSplit->addWidget(m_vSplit = new QSplitter(Qt::Vertical) );
-		m_hSplit->addWidget(m_vSplit2 = new QSplitter(Qt::Vertical) );
-
-		m_pCamWnd = NewCamWnd();
-		GlobalCamera_setCamWnd(*m_pCamWnd);
-		CamWnd_setParent(*m_pCamWnd, window);
-
-		m_vSplit->addWidget(CamWnd_getWidget(*m_pCamWnd) );
-
-		m_pYZWnd = new XYWnd();
-		m_pYZWnd->SetViewType(YZ);
-
-		m_vSplit->addWidget(m_pYZWnd->GetWidget() );
-
-		m_pXYWnd = new XYWnd();
-		m_pXYWnd->SetViewType(XY);
-
-		m_vSplit2->addWidget(m_pXYWnd->GetWidget() );
-
-		m_pXZWnd = new XYWnd();
-		m_pXZWnd->SetViewType(XZ);
-
-		m_vSplit2->addWidget(m_pXZWnd->GetWidget() );
-	}
-
-	if ( g_Layout_builtInGroupDialog.m_value && CurrentStyle() != eFloating )
-	{
-		m_hSplit->addWidget(GroupDialog_getWindow() );
-		m_hSplit->setStretchFactor(0, 2222);   // set relative splitter sizes for eSplit (no sizes are restored)
-		m_hSplit->setStretchFactor(1, 2222);
-		m_hSplit->setStretchFactor(2, 0);
-	}
-	else  // floating group dialog
-	{
-		GlobalWindowObservers_connectTopLevel(GroupDialog_getWindow() );  // for layers browser icons toggle
-	}
-
-	EntityList_constructWindow(window);
 	PreferencesDialog_constructWindow(window);
 	FindTextureDialog_constructWindow(window);
 	SurfaceInspector_constructWindow(window);
@@ -2014,8 +2244,10 @@ void MainFrame::Create()
 	toolbar_importState(g_toolbarHiddenButtons.c_str() );
 	RestoreGuiState();
 
-	//GlobalShortcuts_reportUnregistered();
+	if ( g_dock_entlist )
+		EntityList_SetShown(g_dock_entlist->isVisible());
 }
+
 
 void MainFrame::SaveGuiState()
 {
@@ -2023,6 +2255,21 @@ void MainFrame::SaveGuiState()
 	g_maximizeview.unmaximize();
 
 	g_guiSettings.save();
+
+	// save the dock too
+	if ( g_dockManager != nullptr )
+	{
+		QSettings settings(QString(SettingsPath_get()) + "dock.ini", QSettings::IniFormat);
+		settings.beginWriteArray("dock/viewports");
+		for ( int i = 0; i < static_cast<int>(g_Viewports.size()); ++i )
+		{
+			settings.setArrayIndex(i);
+			settings.setValue("objectName", g_Viewports[i].objectName);
+			settings.setValue("type", g_Viewports[i].type);
+		}
+		settings.endArray();
+		settings.setValue("dock/state", g_dockManager->saveState());
+	}
 }
 
 void MainFrame::RestoreGuiState()
@@ -2030,11 +2277,41 @@ void MainFrame::RestoreGuiState()
 	g_guiSettings.addWindow(m_window, "MainFrame/geometry", 962, 480);
 	g_guiSettings.addMainWindow(m_window, "MainFrame/state");
 
-	if ( !FloatingGroupDialog() && m_hSplit != nullptr && m_vSplit != nullptr && m_vSplit2 != nullptr )
+	// restore the dock too
+	if ( g_dockManager != nullptr )
 	{
-		g_guiSettings.addSplitter(m_hSplit, "MainFrame/m_hSplit", { 384, 576 });
-		g_guiSettings.addSplitter(m_vSplit, "MainFrame/m_vSplit", { 377, 20 });
-		g_guiSettings.addSplitter(m_vSplit2, "MainFrame/m_vSplit2", { 250, 150 });
+		QSettings settings(StringStream(SettingsPath_get(), "dock.ini").c_str(), QSettings::IniFormat);
+
+		// create any saved viewports
+		const int count = settings.beginReadArray("dock/viewports");
+		for ( int i = 0; i < count; ++i )
+	{
+			settings.setArrayIndex(i);
+			const QString objName = settings.value("objectName").toString();
+			int type = settings.value("type", -1).toInt();
+
+			if ( !objName.isEmpty() && type != -1 )
+				MainFrame_createViewport(static_cast<RadiantViewportType>(type), objName);
+		}
+		settings.endArray();
+
+		// if there are no viewports we need to make some viewports
+		if ( g_Viewports.empty() )
+		{
+			// by default we'll just do the 2-viewport split
+			auto* dockXY  = MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_XY, "XYDefault", ads::LeftDockWidgetArea);
+			auto* dockCam = MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_CAMERA, "CamDefault", ads::RightDockWidgetArea, dockXY->dockAreaWidget());
+		}
+
+		const QByteArray state = settings.value("dock/state").toByteArray();
+		if ( !state.isEmpty() )
+			g_dockManager->restoreState(state);
+
+		if ( XYWnd* firstXY = MainFrame_findFirstXYWnd() )
+			SetActiveXY(firstXY);
+
+		if ( CamWnd* firstCam = MainFrame_findFirstCamWnd() )
+			GlobalCamera_setCamWnd(*firstCam);
 	}
 }
 
@@ -2042,18 +2319,29 @@ void MainFrame::Shutdown()
 {
 	s_qe_every_second_timer.disable();
 
-	EntityList_destroyWindow();
+
+	// free viewports
+	for ( RadiantViewport& v : g_Viewports )
+	{
+		delete v.xyWnd;
+		if ( v.camWnd )
+			DeleteCamWnd(v.camWnd);
+	}
+	g_Viewports.clear();
 
 	delete std::exchange(m_pXYWnd, nullptr);
 	delete std::exchange(m_pYZWnd, nullptr);
 	delete std::exchange(m_pXZWnd, nullptr);
 
+	DeleteCamWnd(m_pCamWnd);
+	m_pCamWnd = 0;
+
+	delete std::exchange(g_dockManager, nullptr);
+
 	ModelBrowser_destroyWindow();
 	LayersBrowser_destroyWindow();
 	TextureBrowser_destroyWindow();
-
-	DeleteCamWnd(m_pCamWnd);
-	m_pCamWnd = 0;
+	EntityList_destroyWindow();
 
 	PreferencesDialog_destroyWindow();
 	SurfaceInspector_destroyWindow();
@@ -2129,6 +2417,7 @@ void GridStatus_changed()
 
 CopiedString g_OpenGLFont("Myriad Pro");
 int g_OpenGLFontSize = 8;
+bool g_OpenGLFontScaleByDPI = true;
 
 void OpenGLFont_select()
 {
@@ -2140,7 +2429,14 @@ void OpenGLFont_select()
 			delete GlobalOpenGL().m_font;
 			g_OpenGLFont = newfont;
 			g_OpenGLFontSize = newsize;
-			GlobalOpenGL().m_font = glfont_create(g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str() );
+
+		int scaledSize;
+		if ( g_OpenGLFontScaleByDPI )
+			scaledSize = (int)( (float)g_OpenGLFontSize * QApplication::primaryScreen()->devicePixelRatio() );
+		else
+			scaledSize = g_OpenGLFontSize;
+
+		GlobalOpenGL().m_font = glfont_create(g_OpenGLFont.c_str(), scaledSize, g_strAppPath.c_str() );
 		}
 		UpdateAllWindows();
 }
@@ -2161,7 +2457,13 @@ void GlobalGL_sharedContextCreated()
 	GlobalShaderCache().realise();
 	Textures_Realise();
 
-	GlobalOpenGL().m_font = glfont_create(g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str() );
+	int scaledSize;
+	if ( g_OpenGLFontScaleByDPI )
+		scaledSize = (int)( (float)g_OpenGLFontSize * QApplication::primaryScreen()->devicePixelRatio() );
+	else
+		scaledSize = g_OpenGLFontSize;
+
+	GlobalOpenGL().m_font = glfont_create(g_OpenGLFont.c_str(), scaledSize, g_strAppPath.c_str() );
 }
 
 void GlobalGL_sharedContextDestroyed()
@@ -2175,15 +2477,6 @@ void GlobalGL_sharedContextDestroyed()
 
 void Layout_constructPreferences(PreferencesPage& page)
 {
-	{
-		const char* layouts[] = { "window1.png", "window2.png", "window3.png", "window4.png" };
-		page.appendRadioIcons(
-			"Window Layout",
-			StringArrayRange(layouts),
-			LatchedImportCaller(g_Layout_viewStyle),
-			IntExportCaller(g_Layout_viewStyle.m_latched)
-			);
-	}
 	page.appendCheckBox(
 		"", "Detachable Menus",
 		LatchedImportCaller(g_Layout_enableDetachableMenus),
@@ -2217,6 +2510,11 @@ void FocusAllViews()
 #include "preferencesystem.h"
 #include "stringio.h"
 
+void NewViewport_XY()  { MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_XY); }
+void NewViewport_XZ()  { MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_XZ); }
+void NewViewport_YZ()  { MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_YZ); }
+void NewViewport_Cam() { MainFrame_createViewport(RADIANT_VIEWPORT_TYPE_CAMERA); }
+
 void MainFrame_Construct()
 {
 	GlobalCommands_insert("OpenManual", makeCallbackF(OpenHelpURL), QKeySequence("F1") );
@@ -2232,7 +2530,12 @@ void MainFrame_Construct()
 	GlobalCommands_insert("ToggleEntityInspector", makeCallbackF(EntityInspector_ToggleShow), QKeySequence("N") );
 	GlobalCommands_insert("ToggleModelBrowser", makeCallbackF(ModelBrowser_ToggleShow), QKeySequence("/") );
 	GlobalCommands_insert("ToggleLayersBrowser", makeCallbackF(LayersBrowser_ToggleShow), QKeySequence("L") );
-	GlobalCommands_insert("ToggleEntityList", makeCallbackF(EntityList_toggleShown), QKeySequence("Shift+L") );
+	GlobalCommands_insert("ToggleEntityList", makeCallbackF(EntityList_ToggleShow), QKeySequence("Shift+L") );
+
+	GlobalCommands_insert("NewXYView",  makeCallbackF(NewViewport_XY));
+	GlobalCommands_insert("NewXZView",  makeCallbackF(NewViewport_XZ));
+	GlobalCommands_insert("NewYZView",  makeCallbackF(NewViewport_YZ));
+	GlobalCommands_insert("NewCamView", makeCallbackF(NewViewport_Cam));
 
 	Select_registerCommands();
 	Layers_registerCommands();
@@ -2257,7 +2560,6 @@ void MainFrame_Construct()
 	XYShow_registerCommands();
 
 	GlobalPreferenceSystem().registerPreference("DetachableMenus", makeBoolStringImportCallback(LatchedAssignCaller(g_Layout_enableDetachableMenus) ), BoolExportStringCaller(g_Layout_enableDetachableMenus.m_latched) );
-	GlobalPreferenceSystem().registerPreference("QE4StyleWindows", makeIntStringImportCallback(LatchedAssignCaller(g_Layout_viewStyle) ), IntExportStringCaller(g_Layout_viewStyle.m_latched) );
 	GlobalPreferenceSystem().registerPreference("BuiltInGroupDialog", makeBoolStringImportCallback(LatchedAssignCaller(g_Layout_builtInGroupDialog) ), BoolExportStringCaller(g_Layout_builtInGroupDialog.m_latched) );
 	GlobalPreferenceSystem().registerPreference("ToolbarHiddenButtons", CopiedStringImportStringCaller(g_toolbarHiddenButtons), CopiedStringExportStringCaller(g_toolbarHiddenButtons) );
 	GlobalPreferenceSystem().registerPreference("OpenGLFont", CopiedStringImportStringCaller(g_OpenGLFont), CopiedStringExportStringCaller(g_OpenGLFont) );

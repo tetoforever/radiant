@@ -146,3 +146,8 @@ void GlobalWindowObservers_connectWidget(QWidget* widget)
 {
 	widget->installEventFilter(&g_mouse_event_filter);
 }
+
+void GlobalWindowObservers_remove(WindowObserver* observer)
+{
+	g_window_observers.erase(std::remove(g_window_observers.begin(), g_window_observers.end(), observer), g_window_observers.end());
+}

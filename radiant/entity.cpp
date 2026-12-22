@@ -170,6 +170,23 @@ public:
 			}
 
 			Node_getTraversable(parent)->erase(child);
+
+			// we changed the classname so now re-select the entity, 
+			// otherwise the inspector will lose it.
+			scene::Path entitypath(makeReference(GlobalSceneGraph().root()));
+			if ( parent.get_pointer() != &GlobalSceneGraph().root() )
+				entitypath.push(makeReference(parent.get()));
+
+			entitypath.push(makeReference(node.get()));
+			scene::Instance& entityInstance = findInstance(entitypath);
+
+			// select point entitites
+			if ( Selectable* selectable = Instance_getSelectable(entityInstance) )
+				selectable->setSelected(true);
+
+			// select brushes
+			Scene_forEachChildSelectable(SelectableSetSelected(true), entityInstance.path());
+
 		}
 	}
 };

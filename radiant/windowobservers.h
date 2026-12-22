@@ -28,6 +28,7 @@
 void GlobalWindowObservers_add(class WindowObserver* observer);
 void GlobalWindowObservers_connectWidget(class QWidget* widget);
 void GlobalWindowObservers_connectTopLevel(class QWidget* window);
+void GlobalWindowObservers_remove(class WindowObserver* observer);
 
 inline ButtonIdentifier button_for_button(Qt::MouseButton button)
 {

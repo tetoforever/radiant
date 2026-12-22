@@ -57,6 +57,37 @@ enum
 	CAMERA_ROLL = 2, // fall over
 };
 
+enum camera_draw_mode
+{
+	cd_wire = 0,
+	cd_solid = 1,
+	cd_texture = 2,
+	cd_texture_plus_wire = 3,
+	cd_lighting = 4
+};
+const int camera_draw_mode_count = 5;
+
+inline const char* CameraDrawMode_getTitle(camera_draw_mode cameraDrawMode)
+{
+	switch ( cameraDrawMode )
+	{
+		case cd_wire:
+			return "Camera (Wireframe)";
+		case cd_solid:
+			return "Camera (Solid)";
+		case cd_texture:
+			return "Camera (Textured)";
+		case cd_texture_plus_wire:
+			return "Camera (Textured Wireframe)";
+		case cd_lighting:
+			return "Camera (Lighting Preview)";
+		default:
+			break;
+	}
+
+	return "";
+}
+
 const Vector3& Camera_getAngles(CamWnd& camwnd);
 void Camera_setAngles(CamWnd& camwnd, const Vector3& angles);
 const Vector3& Camera_getViewVector(CamWnd& camwnd);
@@ -78,3 +109,5 @@ void CamWnd_reconstructStatic();
 
 void CamWnd_Construct();
 void CamWnd_Destroy();
+
+camera_draw_mode CamWnd_GetMode(CamWnd& camwnd);

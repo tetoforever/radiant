@@ -42,11 +42,12 @@ namespace scene
 inline const char* ViewType_getTitle(VIEWTYPE viewtype)
 {
 	if ( viewtype == XY )
-		return "XY Top";
-	if ( viewtype == XZ )
-		return "XZ Front";
-	if ( viewtype == YZ )
-		return "YZ Side";
+		return "XY (Top)";
+	else if ( viewtype == XZ )
+		return "XZ (Front)";
+	else if ( viewtype == YZ )
+		return "YZ (Side)";
+
 	return "";
 }
 
@@ -180,6 +181,12 @@ public:
 	{
 		m_backgroundImage.set(m_viewType);
 	}
+
+	void onMapValidChanged()
+	{
+		(DeferredDrawOnMapValidChangedCaller(m_deferredDraw)());
+	}
+
 private:
 	BackgroundImage m_backgroundImage;
 
