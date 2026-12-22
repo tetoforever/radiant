@@ -28,9 +28,12 @@
 #include "generic/callback.h"
 #include "stream/stringstream.h"
 
+#include "gtkutil/messagebox.h"
 #include "gtkutil/menu.h"
+
 #include "map.h"
 #include "qe3.h"
+
 
 #define MRU_MAX 9
 namespace {
@@ -162,6 +165,9 @@ void MRU_Activate(std::size_t index)
 	}
 	else
 	{
+		const auto msg = StringStream("Could not load the file \"", text, "\". It may not exist on the disk.");
+		qt_MessageBox(0, msg, "Radiant");
+
 		MRU_used--;
 
 		for ( std::size_t i = index; i < MRU_used; ++i )
