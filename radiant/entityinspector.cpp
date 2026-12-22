@@ -943,13 +943,19 @@ void SetComment(EntityClass* eclass)
 	}
 }
 
-void EntityAttribute_setTooltip(QWidget* widget, const char* name, const char* description)
+void EntityAttribute_setTooltip(QWidget* widget, const char* keyname, const char* name, const char* description)
 {
 	StringOutputStream stream(256);
+
 	if ( string_not_empty(name) )
-		stream << "<b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;" << name << "</b>&nbsp;&nbsp;&nbsp;&nbsp;";
+		stream << "<b>" << name << "</b>";
+
+	if ( string_not_empty(keyname) )
+		stream << "<i>&nbsp;(" << keyname << ")</i>";
+
 	if ( string_not_empty(description) )
 		stream << "<br>" << description;
+
 	if ( !stream.empty() )
 		widget->setToolTip(stream.c_str() );
 }
@@ -980,8 +986,10 @@ void SpawnFlags_setEntityClass(EntityClass* eclass)
 		check->setText(str.c_str() );
 		check->show();
 
+		// Flags don't have a separate friendly name so pass an empty
+		// string to the key name and use the name as the friendly name
 		if ( const EntityClassAttribute* attribute = eclass->flagAttributes[spawn_table[i]] )
-			EntityAttribute_setTooltip(check, attribute->m_name.c_str(), attribute->m_description.c_str() );
+			EntityAttribute_setTooltip(check, "", attribute->m_name.c_str(), attribute->m_description.c_str() );
 	}
 }
 
@@ -999,8 +1007,18 @@ void EntityClassList_selectEntityClass(EntityClass* eclass)
 void EntityInspector_appendAttribute(const EntityClassAttributePair& attributePair, EntityAttribute& attribute)
 {
 	const char* keyname = attributePair.first.c_str(); //EntityClassAttributePair_getName( attributePair );
-	auto *label = new QLabel(keyname);
-	EntityAttribute_setTooltip(label, attributePair.second.m_name.c_str(), attributePair.second.m_description.c_str() );
+	const char* keyFriendlyName = attributePair.second.m_name.c_str();
+
+	QLabel *label;
+
+	// Use the friendly name if it's there
+	if ( string_not_empty(keyFriendlyName) )
+		label = new QLabel(keyFriendlyName);
+	else
+		label = new QLabel(keyname);
+
+	EntityAttribute_setTooltip(label, keyname, keyFriendlyName, attributePair.second.m_description.c_str() );
+
 	DialogGrid_packRow(g_attributeBox, attribute.getWidget(), label);
 }
 
