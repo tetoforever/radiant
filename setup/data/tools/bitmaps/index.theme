@@ -4,13 +4,13 @@ Comment=DarkIcons
 Directories=.,../plugins/bitmaps
 
 [.]
-Size=32
+Size=16
 Type=Scalable
 MinSize=8
 MaxSize=256
 
 [../plugins/bitmaps]
-Size=32
+Size=16
 Type=Scalable
 MinSize=8
 MaxSize=256
