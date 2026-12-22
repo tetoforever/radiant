@@ -1882,6 +1882,7 @@ void MainFrame::Create()
 		}
 	}
 	else if ( CurrentStyle() == eFloating )
+	{
 		{
 			auto *window = new QWidget(m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
 			window->setWindowTitle("Camera");
@@ -1957,6 +1958,7 @@ void MainFrame::Create()
 		}
 
 		GroupDialog_show();
+	}
 	else // 4 way
 	{
 		window->setCentralWidget(m_hSplit = new QSplitter() );
