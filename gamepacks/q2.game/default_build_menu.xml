@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<project version="2.0">
+<var name="light">&quot;[RadiantPath]ericw/light.[ExecutableType]&quot;</var>
+<var name="qbsp">&quot;[RadiantPath]ericw/qbsp.[ExecutableType]&quot;</var>
+<var name="vis">&quot;[RadiantPath]ericw/vis.[ExecutableType]&quot;</var>
+<build name="Light Low">
+<command>[qbsp] -q2bsp &quot;[MapFile]&quot;</command>
+<command>[vis] &quot;[MapFile]&quot;</command>
+<command>[light] -bounce 1 -emissivequality low &quot;[MapFile]&quot;</command>
+</build>
+<build name="Light High">
+<command>[qbsp] -q2bsp &quot;[MapFile]&quot;</command>
+<command>[vis] &quot;[MapFile]&quot;</command>
+<command>[light] -extra -bounce 3 -emissivequality high &quot;[MapFile]&quot;</command>
+</build>
+<build name="Light Final">
+<command>[qbsp] -q2bsp &quot;[MapFile]&quot;</command>
+<command>[vis] &quot;[MapFile]&quot;</command>
+<command>[light] -extra4 -bounce 8 -emissivequality high &quot;[MapFile]&quot;</command>
+</build>
+<separator/>
+<build name="Only Ents">
+<command>[qbsp] -onlyents &quot;[BspFile]&quot;</command>
+<command>[light] -onlyents &quot;[BspFile]&quot;</command>
+</build>
+<separator/>
+<build name="BSP">
+<command>[qbsp] -q2bsp &quot;[MapFile]&quot;</command>
+</build>
+<build name="VIS">
+<command>[vis] &quot;[MapFile]&quot;</command>
+</build>
+<build name="Leak Test">
+<command>[qbsp] -leaktest &quot;[MapFile]&quot;</command>
+</build>
+</project>
