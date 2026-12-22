@@ -6,4 +6,6 @@
 /.idea/
 /.cache/
 /.clang*
+/obj/
 /compile_commands.json
+/icons/*.rc

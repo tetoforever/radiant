@@ -214,6 +214,9 @@ endif
 
 INSTALLDIR_BASE := $(INSTALLDIR)
 
+# where to litter all the obj files
+OBJDIR := obj
+
 MAKE_EXE_SYMLINK = false
 
 ifeq ($(OS),Linux)
@@ -500,7 +503,8 @@ binaries-mbspc: \
 
 .PHONY: clean
 clean:
-	$(FIND) . \( -name \*.o -o -name \*.d -o -name \*.$(DLL) -o -name \*.$(A) -o -name \*.$(EXE) \) -exec $(RM) {} \;
+	#$(FIND) . \( -name \*.o -o -name \*.d -o -name \*.$(DLL) -o -name \*.$(A) -o -name \*.$(EXE) \) -exec $(RM) {} \;
+	$(RM_R) $(OBJDIR)/
 	$(RM_R) $(INSTALLDIR_BASE)/
 	$(RM) icons/*.rc
 
@@ -512,7 +516,8 @@ clean:
 $(INSTALLDIR)/%: $(INSTALLDIR)/%.$(EXE)
 	if $(MAKE_EXE_SYMLINK); then o=$<; $(LN_SNF) $${o##*/} $@; else true; fi
 
-%.$(A):
+$(OBJDIR)/%.$(A):
+	@file=$@; $(MKDIR) $${file%/*}
 	$(AR) rc $@ $^
 	$(RANLIB) $@
 
@@ -525,14 +530,17 @@ $(INSTALLDIR)/%: $(INSTALLDIR)/%.$(EXE)
 	$(ECHO) '1 ICON "$<"' > $@
 
 ifeq ($(OS),Win32)
-%.o: %.rc
+$(OBJDIR)/%.o: %.rc
+	@file=$@; $(MKDIR) $${file%/*}
 	$(WINDRES) $< $@
 endif
 
-%.o: %.cpp $(if $(findstring yes,$(DEPEND_ON_MAKEFILE)),$(wildcard Makefile*),) | dependencies-check
+$(OBJDIR)/%.o: %.cpp $(if $(findstring yes,$(DEPEND_ON_MAKEFILE)),$(wildcard Makefile*),) | dependencies-check
+	@file=$@; $(MKDIR) $${file%/*}
 	$(CXX) $< $(CFLAGS) $(CXXFLAGS) $(CFLAGS_COMMON) $(CXXFLAGS_COMMON) $(CPPFLAGS_EXTRA) $(CPPFLAGS_COMMON) $(CPPFLAGS) $(TARGET_ARCH) -c -o $@
 
-%.o: %.c $(if $(findstring yes,$(DEPEND_ON_MAKEFILE)),$(wildcard Makefile*),) | dependencies-check
+$(OBJDIR)/%.o: %.c $(if $(findstring yes,$(DEPEND_ON_MAKEFILE)),$(wildcard Makefile*),) | dependencies-check
+	@file=$@; $(MKDIR) $${file%/*}
 	$(CC) $< $(CFLAGS) $(CFLAGS_COMMON) $(CPPFLAGS_EXTRA) $(CPPFLAGS_COMMON) $(CPPFLAGS) $(TARGET_ARCH) -c -o $@
 
 ifeq ($(OS),Win32)
@@ -550,109 +558,109 @@ endif
 $(INSTALLDIR)/q3map2.$(EXE): LIBS_EXTRA := $(LIBS_XML) $(LIBS_GLIB) $(LIBS_PNG) $(LIBS_JPEG) $(LIBS_ZLIB) $(LIBS_ASSIMP)
 $(INSTALLDIR)/q3map2.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) $(CPPFLAGS_PNG) $(CPPFLAGS_JPEG) -Itools/quake3/common -Ilibs -Iinclude $(CPPFLAGS_ASSIMP)
 $(INSTALLDIR)/q3map2.$(EXE): \
-	tools/quake3/common/cmdlib.o \
-	tools/quake3/common/qimagelib.o \
-	tools/quake3/common/inout.o \
-	tools/quake3/common/jpeg.o \
-	tools/quake3/common/md4.o \
-	tools/quake3/common/mutex.o \
-	tools/quake3/common/polylib.o \
-	tools/quake3/common/scriplib.o \
-	tools/quake3/common/threads.o \
-	tools/quake3/common/unzip.o \
-	tools/quake3/common/vfs.o \
-	tools/quake3/common/miniz.o \
-	tools/quake3/q3map2/autopk3.o \
-	tools/quake3/q3map2/brush.o \
-	tools/quake3/q3map2/bspfile_abstract.o \
-	tools/quake3/q3map2/bspfile_ibsp.o \
-	tools/quake3/q3map2/bspfile_rbsp.o \
-	tools/quake3/q3map2/bsp.o \
-	tools/quake3/q3map2/convert_ase.o \
-	tools/quake3/q3map2/convert_bsp.o \
-	tools/quake3/q3map2/convert_json.o \
-	tools/quake3/q3map2/convert_map.o \
-	tools/quake3/q3map2/convert_obj.o \
-	tools/quake3/q3map2/decals.o \
-	tools/quake3/q3map2/exportents.o \
-	tools/quake3/q3map2/facebsp.o \
-	tools/quake3/q3map2/fog.o \
-	tools/quake3/q3map2/games.o \
-	tools/quake3/q3map2/help.o \
-	tools/quake3/q3map2/image.o \
-	tools/quake3/q3map2/leakfile.o \
-	tools/quake3/q3map2/light_bounce.o \
-	tools/quake3/q3map2/lightmaps_ydnar.o \
-	tools/quake3/q3map2/light.o \
-	tools/quake3/q3map2/light_trace.o \
-	tools/quake3/q3map2/light_ydnar.o \
-	tools/quake3/q3map2/main.o \
-	tools/quake3/q3map2/map.o \
-	tools/quake3/q3map2/minimap.o \
-	tools/quake3/q3map2/mesh.o \
-	tools/quake3/q3map2/model.o \
-	tools/quake3/q3map2/patch.o \
-	tools/quake3/q3map2/path_init.o \
-	tools/quake3/q3map2/portals.o \
-	tools/quake3/q3map2/prtfile.o \
-	tools/quake3/q3map2/shaders.o \
-	tools/quake3/q3map2/surface_extra.o \
-	tools/quake3/q3map2/surface_foliage.o \
-	tools/quake3/q3map2/surface_fur.o \
-	tools/quake3/q3map2/surface_meta.o \
-	tools/quake3/q3map2/surface.o \
-	tools/quake3/q3map2/tjunction.o \
-	tools/quake3/q3map2/tree.o \
-	tools/quake3/q3map2/visflow.o \
-	tools/quake3/q3map2/vis.o \
-	tools/quake3/q3map2/writebsp.o \
-	libcrnlib.$(A) \
-	libddslib.$(A) \
-	libetclib.$(A) \
-	libfilematch.$(A) \
-	libl_net.$(A) \
-	libwebplib.$(A) \
-	$(if $(findstring Win32,$(OS)),icons/q3map2.o,) \
+	$(OBJDIR)/tools/quake3/common/cmdlib.o \
+	$(OBJDIR)/tools/quake3/common/qimagelib.o \
+	$(OBJDIR)/tools/quake3/common/inout.o \
+	$(OBJDIR)/tools/quake3/common/jpeg.o \
+	$(OBJDIR)/tools/quake3/common/md4.o \
+	$(OBJDIR)/tools/quake3/common/mutex.o \
+	$(OBJDIR)/tools/quake3/common/polylib.o \
+	$(OBJDIR)/tools/quake3/common/scriplib.o \
+	$(OBJDIR)/tools/quake3/common/threads.o \
+	$(OBJDIR)/tools/quake3/common/unzip.o \
+	$(OBJDIR)/tools/quake3/common/vfs.o \
+	$(OBJDIR)/tools/quake3/common/miniz.o \
+	$(OBJDIR)/tools/quake3/q3map2/autopk3.o \
+	$(OBJDIR)/tools/quake3/q3map2/brush.o \
+	$(OBJDIR)/tools/quake3/q3map2/bspfile_abstract.o \
+	$(OBJDIR)/tools/quake3/q3map2/bspfile_ibsp.o \
+	$(OBJDIR)/tools/quake3/q3map2/bspfile_rbsp.o \
+	$(OBJDIR)/tools/quake3/q3map2/bsp.o \
+	$(OBJDIR)/tools/quake3/q3map2/convert_ase.o \
+	$(OBJDIR)/tools/quake3/q3map2/convert_bsp.o \
+	$(OBJDIR)/tools/quake3/q3map2/convert_json.o \
+	$(OBJDIR)/tools/quake3/q3map2/convert_map.o \
+	$(OBJDIR)/tools/quake3/q3map2/convert_obj.o \
+	$(OBJDIR)/tools/quake3/q3map2/decals.o \
+	$(OBJDIR)/tools/quake3/q3map2/exportents.o \
+	$(OBJDIR)/tools/quake3/q3map2/facebsp.o \
+	$(OBJDIR)/tools/quake3/q3map2/fog.o \
+	$(OBJDIR)/tools/quake3/q3map2/games.o \
+	$(OBJDIR)/tools/quake3/q3map2/help.o \
+	$(OBJDIR)/tools/quake3/q3map2/image.o \
+	$(OBJDIR)/tools/quake3/q3map2/leakfile.o \
+	$(OBJDIR)/tools/quake3/q3map2/light_bounce.o \
+	$(OBJDIR)/tools/quake3/q3map2/lightmaps_ydnar.o \
+	$(OBJDIR)/tools/quake3/q3map2/light.o \
+	$(OBJDIR)/tools/quake3/q3map2/light_trace.o \
+	$(OBJDIR)/tools/quake3/q3map2/light_ydnar.o \
+	$(OBJDIR)/tools/quake3/q3map2/main.o \
+	$(OBJDIR)/tools/quake3/q3map2/map.o \
+	$(OBJDIR)/tools/quake3/q3map2/minimap.o \
+	$(OBJDIR)/tools/quake3/q3map2/mesh.o \
+	$(OBJDIR)/tools/quake3/q3map2/model.o \
+	$(OBJDIR)/tools/quake3/q3map2/patch.o \
+	$(OBJDIR)/tools/quake3/q3map2/path_init.o \
+	$(OBJDIR)/tools/quake3/q3map2/portals.o \
+	$(OBJDIR)/tools/quake3/q3map2/prtfile.o \
+	$(OBJDIR)/tools/quake3/q3map2/shaders.o \
+	$(OBJDIR)/tools/quake3/q3map2/surface_extra.o \
+	$(OBJDIR)/tools/quake3/q3map2/surface_foliage.o \
+	$(OBJDIR)/tools/quake3/q3map2/surface_fur.o \
+	$(OBJDIR)/tools/quake3/q3map2/surface_meta.o \
+	$(OBJDIR)/tools/quake3/q3map2/surface.o \
+	$(OBJDIR)/tools/quake3/q3map2/tjunction.o \
+	$(OBJDIR)/tools/quake3/q3map2/tree.o \
+	$(OBJDIR)/tools/quake3/q3map2/visflow.o \
+	$(OBJDIR)/tools/quake3/q3map2/vis.o \
+	$(OBJDIR)/tools/quake3/q3map2/writebsp.o \
+	$(OBJDIR)/libcrnlib.$(A) \
+	$(OBJDIR)/libddslib.$(A) \
+	$(OBJDIR)/libetclib.$(A) \
+	$(OBJDIR)/libfilematch.$(A) \
+	$(OBJDIR)/libl_net.$(A) \
+	$(OBJDIR)/libwebplib.$(A) \
+	$(if $(findstring Win32,$(OS)),$(OBJDIR)/icons/q3map2.o,) \
 	| $(if $(findstring yes,$(ASSIMP_INTERNAL)),$(INSTALLDIR)/libassimp_.$(DLL),) \
 
-libmathlib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libmathlib.$(A): \
-	libs/mathlib/bbox.o \
-	libs/mathlib/line.o \
-	libs/mathlib/m4x4.o \
-	libs/mathlib/mathlib.o \
-	libs/mathlib/ray.o \
+$(OBJDIR)/libmathlib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libmathlib.$(A): \
+	$(OBJDIR)/libs/mathlib/bbox.o \
+	$(OBJDIR)/libs/mathlib/line.o \
+	$(OBJDIR)/libs/mathlib/m4x4.o \
+	$(OBJDIR)/libs/mathlib/mathlib.o \
+	$(OBJDIR)/libs/mathlib/ray.o \
 
-libl_net.$(A): CPPFLAGS_EXTRA := -Ilibs
-libl_net.$(A): \
-	libs/l_net/l_net.o \
-	libs/l_net/l_net_wins.o \
+$(OBJDIR)/libl_net.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libl_net.$(A): \
+	$(OBJDIR)/libs/l_net/l_net.o \
+	$(OBJDIR)/libs/l_net/l_net_wins.o \
 
-libpicomodel.$(A): CPPFLAGS_EXTRA := -Ilibs
-libpicomodel.$(A): \
-	libs/picomodel/lwo/clip.o \
-	libs/picomodel/lwo/envelope.o \
-	libs/picomodel/lwo/list.o \
-	libs/picomodel/lwo/lwio.o \
-	libs/picomodel/lwo/lwo2.o \
-	libs/picomodel/lwo/lwob.o \
-	libs/picomodel/lwo/pntspols.o \
-	libs/picomodel/lwo/surface.o \
-	libs/picomodel/lwo/vecmath.o \
-	libs/picomodel/lwo/vmap.o \
-	libs/picomodel/picointernal.o \
-	libs/picomodel/picomodel.o \
-	libs/picomodel/picomodules.o \
-	libs/picomodel/pm_3ds.o \
-	libs/picomodel/pm_ase.o \
-	libs/picomodel/pm_fm.o \
-	libs/picomodel/pm_lwo.o \
-	libs/picomodel/pm_md2.o \
-	libs/picomodel/pm_md3.o \
-	libs/picomodel/pm_mdc.o \
-	libs/picomodel/pm_ms3d.o \
-	libs/picomodel/pm_obj.o \
-	libs/picomodel/pm_terrain.o \
+$(OBJDIR)/libpicomodel.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libpicomodel.$(A): \
+	$(OBJDIR)/libs/picomodel/lwo/clip.o \
+	$(OBJDIR)/libs/picomodel/lwo/envelope.o \
+	$(OBJDIR)/libs/picomodel/lwo/list.o \
+	$(OBJDIR)/libs/picomodel/lwo/lwio.o \
+	$(OBJDIR)/libs/picomodel/lwo/lwo2.o \
+	$(OBJDIR)/libs/picomodel/lwo/lwob.o \
+	$(OBJDIR)/libs/picomodel/lwo/pntspols.o \
+	$(OBJDIR)/libs/picomodel/lwo/surface.o \
+	$(OBJDIR)/libs/picomodel/lwo/vecmath.o \
+	$(OBJDIR)/libs/picomodel/lwo/vmap.o \
+	$(OBJDIR)/libs/picomodel/picointernal.o \
+	$(OBJDIR)/libs/picomodel/picomodel.o \
+	$(OBJDIR)/libs/picomodel/picomodules.o \
+	$(OBJDIR)/libs/picomodel/pm_3ds.o \
+	$(OBJDIR)/libs/picomodel/pm_ase.o \
+	$(OBJDIR)/libs/picomodel/pm_fm.o \
+	$(OBJDIR)/libs/picomodel/pm_lwo.o \
+	$(OBJDIR)/libs/picomodel/pm_md2.o \
+	$(OBJDIR)/libs/picomodel/pm_md3.o \
+	$(OBJDIR)/libs/picomodel/pm_mdc.o \
+	$(OBJDIR)/libs/picomodel/pm_ms3d.o \
+	$(OBJDIR)/libs/picomodel/pm_obj.o \
+	$(OBJDIR)/libs/picomodel/pm_terrain.o \
 
 $(INSTALLDIR)/libassimp_.$(DLL): LIBS_EXTRA := $(LIBS_ZLIB)
 $(INSTALLDIR)/libassimp_.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_ZLIB) \
@@ -663,447 +671,448 @@ $(INSTALLDIR)/libassimp_.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_ZLIB) \
 	-DRAPIDJSON_HAS_STDSTRING=1 -DRAPIDJSON_NOMEMBERITERATORCLASS -DWIN32_LEAN_AND_MEAN -Dassimp_EXPORTS \
 	-fvisibility=hidden -Wno-long-long -fexceptions -frtti -Wno-cast-qual
 $(INSTALLDIR)/libassimp_.$(DLL): \
-	libs/assimp/code/Common/Assimp.o \
-	libs/assimp/code/CApi/CInterfaceIOWrapper.o \
-	libs/assimp/code/Common/BaseImporter.o \
-	libs/assimp/code/Common/BaseProcess.o \
-	libs/assimp/code/Common/PostStepRegistry.o \
-	libs/assimp/code/Common/ImporterRegistry.o \
-	libs/assimp/code/Common/DefaultIOStream.o \
-	libs/assimp/code/Common/DefaultIOSystem.o \
-	libs/assimp/code/Common/ZipArchiveIOSystem.o \
-	libs/assimp/code/Common/Importer.o \
-	libs/assimp/code/Common/SGSpatialSort.o \
-	libs/assimp/code/Common/VertexTriangleAdjacency.o \
-	libs/assimp/code/Common/SpatialSort.o \
-	libs/assimp/code/Common/SceneCombiner.o \
-	libs/assimp/code/Common/ScenePreprocessor.o \
-	libs/assimp/code/Common/SkeletonMeshBuilder.o \
-	libs/assimp/code/Common/StandardShapes.o \
-	libs/assimp/code/Common/TargetAnimation.o \
-	libs/assimp/code/Common/RemoveComments.o \
-	libs/assimp/code/Common/Subdivision.o \
-	libs/assimp/code/Common/scene.o \
-	libs/assimp/code/Common/Bitmap.o \
-	libs/assimp/code/Common/Version.o \
-	libs/assimp/code/Common/CreateAnimMesh.o \
-	libs/assimp/code/Common/simd.o \
-	libs/assimp/code/Common/material.o \
-	libs/assimp/code/Common/AssertHandler.o \
-	libs/assimp/code/Common/Exceptional.o \
-	libs/assimp/code/Common/DefaultLogger.o \
-	libs/assimp/code/PostProcessing/CalcTangentsProcess.o \
-	libs/assimp/code/PostProcessing/ComputeUVMappingProcess.o \
-	libs/assimp/code/PostProcessing/ConvertToLHProcess.o \
-	libs/assimp/code/PostProcessing/EmbedTexturesProcess.o \
-	libs/assimp/code/PostProcessing/FindDegenerates.o \
-	libs/assimp/code/PostProcessing/FindInstancesProcess.o \
-	libs/assimp/code/PostProcessing/FindInvalidDataProcess.o \
-	libs/assimp/code/PostProcessing/FixNormalsStep.o \
-	libs/assimp/code/PostProcessing/DropFaceNormalsProcess.o \
-	libs/assimp/code/PostProcessing/GenFaceNormalsProcess.o \
-	libs/assimp/code/PostProcessing/GenVertexNormalsProcess.o \
-	libs/assimp/code/PostProcessing/PretransformVertices.o \
-	libs/assimp/code/PostProcessing/ImproveCacheLocality.o \
-	libs/assimp/code/PostProcessing/JoinVerticesProcess.o \
-	libs/assimp/code/PostProcessing/LimitBoneWeightsProcess.o \
-	libs/assimp/code/PostProcessing/RemoveRedundantMaterials.o \
-	libs/assimp/code/PostProcessing/RemoveVCProcess.o \
-	libs/assimp/code/PostProcessing/SortByPTypeProcess.o \
-	libs/assimp/code/PostProcessing/SplitLargeMeshes.o \
-	libs/assimp/code/PostProcessing/TextureTransform.o \
-	libs/assimp/code/PostProcessing/TriangulateProcess.o \
-	libs/assimp/code/PostProcessing/ValidateDataStructure.o \
-	libs/assimp/code/PostProcessing/OptimizeGraph.o \
-	libs/assimp/code/PostProcessing/OptimizeMeshes.o \
-	libs/assimp/code/PostProcessing/DeboneProcess.o \
-	libs/assimp/code/PostProcessing/ProcessHelper.o \
-	libs/assimp/code/PostProcessing/MakeVerboseFormat.o \
-	libs/assimp/code/PostProcessing/ScaleProcess.o \
-	libs/assimp/code/PostProcessing/ArmaturePopulate.o \
-	libs/assimp/code/PostProcessing/GenBoundingBoxesProcess.o \
-	libs/assimp/code/PostProcessing/SplitByBoneCountProcess.o \
-	libs/assimp/code/Material/MaterialSystem.o \
-	libs/assimp/code/AssetLib/STEPParser/STEPFileReader.o \
-	libs/assimp/code/AssetLib/STEPParser/STEPFileEncoding.o \
-	libs/assimp/code/AssetLib/AMF/AMFImporter.o \
-	libs/assimp/code/AssetLib/AMF/AMFImporter_Geometry.o \
-	libs/assimp/code/AssetLib/AMF/AMFImporter_Material.o \
-	libs/assimp/code/AssetLib/AMF/AMFImporter_Postprocess.o \
-	libs/assimp/code/AssetLib/3DS/3DSConverter.o \
-	libs/assimp/code/AssetLib/3DS/3DSLoader.o \
-	libs/assimp/code/AssetLib/AC/ACLoader.o \
-	libs/assimp/code/AssetLib/ASE/ASELoader.o \
-	libs/assimp/code/AssetLib/ASE/ASEParser.o \
-	libs/assimp/code/AssetLib/Assbin/AssbinLoader.o \
-	libs/assimp/code/AssetLib/B3D/B3DImporter.o \
-	libs/assimp/code/AssetLib/BVH/BVHLoader.o \
-	libs/assimp/code/AssetLib/Collada/ColladaHelper.o \
-	libs/assimp/code/AssetLib/Collada/ColladaLoader.o \
-	libs/assimp/code/AssetLib/Collada/ColladaParser.o \
-	libs/assimp/code/AssetLib/DXF/DXFLoader.o \
-	libs/assimp/code/AssetLib/CSM/CSMLoader.o \
-	libs/assimp/code/AssetLib/HMP/HMPLoader.o \
-	libs/assimp/code/AssetLib/Irr/IRRMeshLoader.o \
-	libs/assimp/code/AssetLib/Irr/IRRShared.o \
-	libs/assimp/code/AssetLib/Irr/IRRLoader.o \
-	libs/assimp/code/AssetLib/LWO/LWOAnimation.o \
-	libs/assimp/code/AssetLib/LWO/LWOBLoader.o \
-	libs/assimp/code/AssetLib/LWO/LWOLoader.o \
-	libs/assimp/code/AssetLib/LWO/LWOMaterial.o \
-	libs/assimp/code/AssetLib/LWS/LWSLoader.o \
-	libs/assimp/code/AssetLib/M3D/M3DImporter.o \
-	libs/assimp/code/AssetLib/M3D/M3DWrapper.o \
-	libs/assimp/code/AssetLib/MD2/MD2Loader.o \
-	libs/assimp/code/AssetLib/MD3/MD3Loader.o \
-	libs/assimp/code/AssetLib/MD5/MD5Loader.o \
-	libs/assimp/code/AssetLib/MD5/MD5Parser.o \
-	libs/assimp/code/AssetLib/MDC/MDCLoader.o \
-	libs/assimp/code/AssetLib/MDL/MDLLoader.o \
-	libs/assimp/code/AssetLib/MDL/MDLMaterialLoader.o \
-	libs/assimp/code/AssetLib/MDL/HalfLife/HL1MDLLoader.o \
-	libs/assimp/code/AssetLib/MDL/HalfLife/UniqueNameGenerator.o \
-	libs/assimp/code/AssetLib/NFF/NFFLoader.o \
-	libs/assimp/code/AssetLib/NDO/NDOLoader.o \
-	libs/assimp/code/AssetLib/OFF/OFFLoader.o \
-	libs/assimp/code/AssetLib/Obj/ObjFileImporter.o \
-	libs/assimp/code/AssetLib/Obj/ObjFileMtlImporter.o \
-	libs/assimp/code/AssetLib/Obj/ObjFileParser.o \
-	libs/assimp/code/AssetLib/Ogre/OgreImporter.o \
-	libs/assimp/code/AssetLib/Ogre/OgreStructs.o \
-	libs/assimp/code/AssetLib/Ogre/OgreBinarySerializer.o \
-	libs/assimp/code/AssetLib/Ogre/OgreXmlSerializer.o \
-	libs/assimp/code/AssetLib/Ogre/OgreMaterial.o \
-	libs/assimp/code/AssetLib/OpenGEX/OpenGEXImporter.o \
-	libs/assimp/code/AssetLib/Ply/PlyLoader.o \
-	libs/assimp/code/AssetLib/Ply/PlyParser.o \
-	libs/assimp/code/AssetLib/MS3D/MS3DLoader.o \
-	libs/assimp/code/AssetLib/COB/COBLoader.o \
-	libs/assimp/code/AssetLib/Blender/BlenderLoader.o \
-	libs/assimp/code/AssetLib/Blender/BlenderDNA.o \
-	libs/assimp/code/AssetLib/Blender/BlenderScene.o \
-	libs/assimp/code/AssetLib/Blender/BlenderModifier.o \
-	libs/assimp/code/AssetLib/Blender/BlenderBMesh.o \
-	libs/assimp/code/AssetLib/Blender/BlenderTessellator.o \
-	libs/assimp/code/AssetLib/Blender/BlenderCustomData.o \
-	libs/assimp/code/AssetLib/XGL/XGLLoader.o \
-	libs/assimp/code/AssetLib/FBX/FBXImporter.o \
-	libs/assimp/code/AssetLib/FBX/FBXParser.o \
-	libs/assimp/code/AssetLib/FBX/FBXTokenizer.o \
-	libs/assimp/code/AssetLib/FBX/FBXConverter.o \
-	libs/assimp/code/AssetLib/FBX/FBXUtil.o \
-	libs/assimp/code/AssetLib/FBX/FBXDocument.o \
-	libs/assimp/code/AssetLib/FBX/FBXProperties.o \
-	libs/assimp/code/AssetLib/FBX/FBXMeshGeometry.o \
-	libs/assimp/code/AssetLib/FBX/FBXMaterial.o \
-	libs/assimp/code/AssetLib/FBX/FBXModel.o \
-	libs/assimp/code/AssetLib/FBX/FBXAnimation.o \
-	libs/assimp/code/AssetLib/FBX/FBXNodeAttribute.o \
-	libs/assimp/code/AssetLib/FBX/FBXDeformer.o \
-	libs/assimp/code/AssetLib/FBX/FBXBinaryTokenizer.o \
-	libs/assimp/code/AssetLib/FBX/FBXDocumentUtil.o \
-	libs/assimp/code/AssetLib/IQM/IQMImporter.o \
-	libs/assimp/code/AssetLib/Q3D/Q3DLoader.o \
-	libs/assimp/code/AssetLib/Q3BSP/Q3BSPFileParser.o \
-	libs/assimp/code/AssetLib/Q3BSP/Q3BSPFileImporter.o \
-	libs/assimp/code/AssetLib/Raw/RawLoader.o \
-	libs/assimp/code/AssetLib/SIB/SIBImporter.o \
-	libs/assimp/code/AssetLib/SMD/SMDLoader.o \
-	libs/assimp/code/AssetLib/STL/STLLoader.o \
-	libs/assimp/code/AssetLib/Terragen/TerragenLoader.o \
-	libs/assimp/code/AssetLib/Unreal/UnrealLoader.o \
-	libs/assimp/code/AssetLib/X/XFileImporter.o \
-	libs/assimp/code/AssetLib/X/XFileParser.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter.o \
-	libs/assimp/code/AssetLib/X3D/X3DGeoHelper.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Geometry2D.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Geometry3D.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Group.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Light.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Metadata.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Networking.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Postprocess.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Rendering.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Shape.o \
-	libs/assimp/code/AssetLib/X3D/X3DImporter_Texturing.o \
-	libs/assimp/code/AssetLib/X3D/X3DXmlHelper.o \
-	libs/assimp/code/AssetLib/glTF/glTFCommon.o \
-	libs/assimp/code/AssetLib/glTF/glTFImporter.o \
-	libs/assimp/code/AssetLib/glTF2/glTF2Importer.o \
-	libs/assimp/code/AssetLib/3MF/D3MFImporter.o \
-	libs/assimp/code/AssetLib/3MF/D3MFOpcPackage.o \
-	libs/assimp/code/AssetLib/3MF/XmlSerializer.o \
-	libs/assimp/code/AssetLib/MMD/MMDImporter.o \
-	libs/assimp/code/AssetLib/MMD/MMDPmxParser.o \
-	libs/assimp/contrib/unzip/crypt.o \
-	libs/assimp/contrib/unzip/ioapi.o \
-	libs/assimp/contrib/unzip/unzip.o \
+	$(OBJDIR)/libs/assimp/code/Common/Assimp.o \
+	$(OBJDIR)/libs/assimp/code/CApi/CInterfaceIOWrapper.o \
+	$(OBJDIR)/libs/assimp/code/Common/BaseImporter.o \
+	$(OBJDIR)/libs/assimp/code/Common/BaseProcess.o \
+	$(OBJDIR)/libs/assimp/code/Common/PostStepRegistry.o \
+	$(OBJDIR)/libs/assimp/code/Common/ImporterRegistry.o \
+	$(OBJDIR)/libs/assimp/code/Common/DefaultIOStream.o \
+	$(OBJDIR)/libs/assimp/code/Common/DefaultIOSystem.o \
+	$(OBJDIR)/libs/assimp/code/Common/ZipArchiveIOSystem.o \
+	$(OBJDIR)/libs/assimp/code/Common/Importer.o \
+	$(OBJDIR)/libs/assimp/code/Common/SGSpatialSort.o \
+	$(OBJDIR)/libs/assimp/code/Common/VertexTriangleAdjacency.o \
+	$(OBJDIR)/libs/assimp/code/Common/SpatialSort.o \
+	$(OBJDIR)/libs/assimp/code/Common/SceneCombiner.o \
+	$(OBJDIR)/libs/assimp/code/Common/ScenePreprocessor.o \
+	$(OBJDIR)/libs/assimp/code/Common/SkeletonMeshBuilder.o \
+	$(OBJDIR)/libs/assimp/code/Common/StandardShapes.o \
+	$(OBJDIR)/libs/assimp/code/Common/TargetAnimation.o \
+	$(OBJDIR)/libs/assimp/code/Common/RemoveComments.o \
+	$(OBJDIR)/libs/assimp/code/Common/Subdivision.o \
+	$(OBJDIR)/libs/assimp/code/Common/scene.o \
+	$(OBJDIR)/libs/assimp/code/Common/Bitmap.o \
+	$(OBJDIR)/libs/assimp/code/Common/Version.o \
+	$(OBJDIR)/libs/assimp/code/Common/CreateAnimMesh.o \
+	$(OBJDIR)/libs/assimp/code/Common/simd.o \
+	$(OBJDIR)/libs/assimp/code/Common/material.o \
+	$(OBJDIR)/libs/assimp/code/Common/AssertHandler.o \
+	$(OBJDIR)/libs/assimp/code/Common/Exceptional.o \
+	$(OBJDIR)/libs/assimp/code/Common/DefaultLogger.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/CalcTangentsProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ComputeUVMappingProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ConvertToLHProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/EmbedTexturesProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/FindDegenerates.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/FindInstancesProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/FindInvalidDataProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/FixNormalsStep.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/DropFaceNormalsProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/GenFaceNormalsProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/GenVertexNormalsProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/PretransformVertices.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ImproveCacheLocality.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/JoinVerticesProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/LimitBoneWeightsProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/RemoveRedundantMaterials.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/RemoveVCProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/SortByPTypeProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/SplitLargeMeshes.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/TextureTransform.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/TriangulateProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ValidateDataStructure.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/OptimizeGraph.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/OptimizeMeshes.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/DeboneProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ProcessHelper.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/MakeVerboseFormat.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ScaleProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/ArmaturePopulate.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/GenBoundingBoxesProcess.o \
+	$(OBJDIR)/libs/assimp/code/PostProcessing/SplitByBoneCountProcess.o \
+	$(OBJDIR)/libs/assimp/code/Material/MaterialSystem.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/STEPParser/STEPFileReader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/STEPParser/STEPFileEncoding.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/AMF/AMFImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/AMF/AMFImporter_Geometry.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/AMF/AMFImporter_Material.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/AMF/AMFImporter_Postprocess.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/3DS/3DSConverter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/3DS/3DSLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/AC/ACLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/ASE/ASELoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/ASE/ASEParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Assbin/AssbinLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/B3D/B3DImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/BVH/BVHLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Collada/ColladaHelper.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Collada/ColladaLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Collada/ColladaParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/DXF/DXFLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/CSM/CSMLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/HMP/HMPLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Irr/IRRMeshLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Irr/IRRShared.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Irr/IRRLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/LWO/LWOAnimation.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/LWO/LWOBLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/LWO/LWOLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/LWO/LWOMaterial.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/LWS/LWSLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/M3D/M3DImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/M3D/M3DWrapper.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MD2/MD2Loader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MD3/MD3Loader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MD5/MD5Loader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MD5/MD5Parser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MDC/MDCLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MDL/MDLLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MDL/MDLMaterialLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MDL/HalfLife/HL1MDLLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MDL/HalfLife/UniqueNameGenerator.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/NFF/NFFLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/NDO/NDOLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/OFF/OFFLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Obj/ObjFileImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Obj/ObjFileMtlImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Obj/ObjFileParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ogre/OgreImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ogre/OgreStructs.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ogre/OgreBinarySerializer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ogre/OgreXmlSerializer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ogre/OgreMaterial.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/OpenGEX/OpenGEXImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ply/PlyLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Ply/PlyParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MS3D/MS3DLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/COB/COBLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderDNA.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderScene.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderModifier.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderBMesh.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderTessellator.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Blender/BlenderCustomData.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/XGL/XGLLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXTokenizer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXConverter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXUtil.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXDocument.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXProperties.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXMeshGeometry.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXMaterial.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXModel.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXAnimation.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXNodeAttribute.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXDeformer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXBinaryTokenizer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/FBX/FBXDocumentUtil.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/IQM/IQMImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Q3D/Q3DLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Q3BSP/Q3BSPFileParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Q3BSP/Q3BSPFileImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Raw/RawLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/SIB/SIBImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/SMD/SMDLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/STL/STLLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Terragen/TerragenLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/Unreal/UnrealLoader.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X/XFileImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X/XFileParser.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DGeoHelper.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Geometry2D.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Geometry3D.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Group.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Light.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Metadata.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Networking.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Postprocess.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Rendering.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Shape.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DImporter_Texturing.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/X3D/X3DXmlHelper.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/glTF/glTFCommon.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/glTF/glTFImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/glTF2/glTF2Importer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/3MF/D3MFImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/3MF/D3MFOpcPackage.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/3MF/XmlSerializer.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MMD/MMDImporter.o \
+	$(OBJDIR)/libs/assimp/code/AssetLib/MMD/MMDPmxParser.o \
+	$(OBJDIR)/libs/assimp/contrib/unzip/crypt.o \
+	$(OBJDIR)/libs/assimp/contrib/unzip/ioapi.o \
+	$(OBJDIR)/libs/assimp/contrib/unzip/unzip.o \
+	# i don't know why these are cc and i'm afraid to touch them
 	libs/assimp/contrib/poly2tri/poly2tri/common/shapes.cc \
 	libs/assimp/contrib/poly2tri/poly2tri/sweep/advancing_front.cc \
 	libs/assimp/contrib/poly2tri/poly2tri/sweep/cdt.cc \
 	libs/assimp/contrib/poly2tri/poly2tri/sweep/sweep.cc \
 	libs/assimp/contrib/poly2tri/poly2tri/sweep/sweep_context.cc \
-	libs/assimp/contrib/clipper/clipper.o \
-	libs/assimp/contrib/openddlparser/code/OpenDDLParser.o \
-	libs/assimp/contrib/openddlparser/code/DDLNode.o \
-	libs/assimp/contrib/openddlparser/code/OpenDDLCommon.o \
-	libs/assimp/contrib/openddlparser/code/OpenDDLExport.o \
-	libs/assimp/contrib/openddlparser/code/Value.o \
-	libs/assimp/contrib/openddlparser/code/OpenDDLStream.o \
-	libs/assimp/contrib/Open3DGC/o3dgcArithmeticCodec.o \
-	libs/assimp/contrib/Open3DGC/o3dgcDynamicVectorDecoder.o \
-	libs/assimp/contrib/Open3DGC/o3dgcDynamicVectorEncoder.o \
-	libs/assimp/contrib/Open3DGC/o3dgcTools.o \
-	libs/assimp/contrib/Open3DGC/o3dgcTriangleFans.o \
-	libs/assimp/contrib/zip/src/zip.o \
+	$(OBJDIR)/libs/assimp/contrib/clipper/clipper.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/OpenDDLParser.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/DDLNode.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/OpenDDLCommon.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/OpenDDLExport.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/Value.o \
+	$(OBJDIR)/libs/assimp/contrib/openddlparser/code/OpenDDLStream.o \
+	$(OBJDIR)/libs/assimp/contrib/Open3DGC/o3dgcArithmeticCodec.o \
+	$(OBJDIR)/libs/assimp/contrib/Open3DGC/o3dgcDynamicVectorDecoder.o \
+	$(OBJDIR)/libs/assimp/contrib/Open3DGC/o3dgcDynamicVectorEncoder.o \
+	$(OBJDIR)/libs/assimp/contrib/Open3DGC/o3dgcTools.o \
+	$(OBJDIR)/libs/assimp/contrib/Open3DGC/o3dgcTriangleFans.o \
+	$(OBJDIR)/libs/assimp/contrib/zip/src/zip.o \
 
-libcrnlib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libcrnlib.$(A): \
-	libs/crnlib/crnlib.o \
+$(OBJDIR)/libcrnlib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libcrnlib.$(A): \
+	$(OBJDIR)/libs/crnlib/crnlib.o \
 
-libddslib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libddslib.$(A): \
-	libs/ddslib/ddslib.o \
+$(OBJDIR)/libddslib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libddslib.$(A): \
+	$(OBJDIR)/libs/ddslib/ddslib.o \
 
-libetclib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libetclib.$(A): \
-	libs/etclib.o \
+$(OBJDIR)/libetclib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libetclib.$(A): \
+	$(OBJDIR)/libs/etclib.o \
 
-libwebplib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libwebplib.$(A): \
-	libs/webplib/webplib.o \
+$(OBJDIR)/libwebplib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libwebplib.$(A): \
+	$(OBJDIR)/libs/webplib/webplib.o \
 
 $(INSTALLDIR)/radiant.$(EXE): LDFLAGS_EXTRA := $(MWINDOWS)
 $(INSTALLDIR)/radiant.$(EXE): LIBS_EXTRA := $(LIBS_GL) $(LIBS_DL) $(LIBS_XML) $(LIBS_GLIB) $(LIBS_QTADS) $(LIBS_QTWIDGETS) $(LIBS_QTSVG) $(LIBS_ZLIB)
 $(INSTALLDIR)/radiant.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_GL) $(CPPFLAGS_DL) $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) $(CPPFLAGS_QTSVG) $(CPPFLAGS_QTADS) -Ilibs -Iinclude
 $(INSTALLDIR)/radiant.$(EXE): \
-	radiant/autosave.o \
-	radiant/brushmanip.o \
-	radiant/brushmodule.o \
-	radiant/brushnode.o \
-	radiant/brush.o \
-	radiant/brush_primit.o \
-	radiant/brushtokens.o \
-	radiant/brushxml.o \
-	radiant/build.o \
-	radiant/camwindow.o \
-	radiant/clippertool.o \
-	radiant/colors.o \
-	radiant/commands.o \
-	radiant/console.o \
-	radiant/csg.o \
-	radiant/dialog.o \
-	radiant/eclass_def.o \
-	radiant/eclass_doom3.o \
-	radiant/eclass_fgd.o \
-	radiant/eclass.o \
-	radiant/eclass_xml.o \
-	radiant/entityinspector.o \
-	radiant/entitylist.o \
-	radiant/entity.o \
-	radiant/environment.o \
-	radiant/error.o \
-	radiant/feedback.o \
-	radiant/filetypes.o \
-	radiant/filterbar.o \
-	radiant/filters.o \
-	radiant/findtexturedialog.o \
-	radiant/glwidget.o \
-	radiant/grid.o \
-	radiant/groupdialog.o \
-	radiant/gtkdlgs.o \
-	radiant/gtkmisc.o \
-	radiant/help.o \
-	radiant/image.o \
-	radiant/layerswindow.o \
-	radiant/mainframe.o \
-	radiant/main.o \
-	radiant/map.o \
-	radiant/modelwindow.o \
-	radiant/mru.o \
-	radiant/nullmodel.o \
-	radiant/parse.o \
-	radiant/patchdialog.o \
-	radiant/patchmanip.o \
-	radiant/patchmodule.o \
-	radiant/patch.o \
-	radiant/pluginapi.o \
-	radiant/pluginmanager.o \
-	radiant/pluginmenu.o \
-	radiant/plugin.o \
-	radiant/plugintoolbar.o \
-	radiant/points.o \
-	radiant/preferencedictionary.o \
-	radiant/preferences.o \
-	radiant/qe3.o \
-	radiant/qgl.o \
-	radiant/referencecache.o \
-	radiant/renderer.o \
-	radiant/renderstate.o \
-	radiant/scenegraph.o \
-	radiant/selection.o \
-	radiant/selection_mtor_clip.o \
-	radiant/selection_mtor_drag.o \
-	radiant/selection_mtor_rotate.o \
-	radiant/selection_mtor_scale.o \
-	radiant/selection_mtor_skew.o \
-	radiant/selection_mtor_translate.o \
-	radiant/selection_mtor_uv.o \
-	radiant/select.o \
-	radiant/server.o \
-	radiant/sockets.o \
-	radiant/stacktrace.o \
-	radiant/surfacedialog.o \
-	radiant/texmanip.o \
-	radiant/textures.o \
-	radiant/texwindow.o \
-	radiant/theme.o \
-	radiant/tools.o \
-	radiant/treemodel.o \
-	radiant/undo.o \
-	radiant/url.o \
-	radiant/view.o \
-	radiant/watchbsp.o \
-	radiant/winding.o \
-	radiant/windowobservers.o \
-	radiant/xmlstuff.o \
-	radiant/xywindow.o \
-	libcommandlib.$(A) \
-	libgtkutil.$(A) \
-	libl_net.$(A) \
-	libquickhull.$(A) \
-	libxmllib.$(A) \
-	$(if $(findstring Win32,$(OS)),icons/radiant.o,) \
+	$(OBJDIR)/radiant/autosave.o \
+	$(OBJDIR)/radiant/brushmanip.o \
+	$(OBJDIR)/radiant/brushmodule.o \
+	$(OBJDIR)/radiant/brushnode.o \
+	$(OBJDIR)/radiant/brush.o \
+	$(OBJDIR)/radiant/brush_primit.o \
+	$(OBJDIR)/radiant/brushtokens.o \
+	$(OBJDIR)/radiant/brushxml.o \
+	$(OBJDIR)/radiant/build.o \
+	$(OBJDIR)/radiant/camwindow.o \
+	$(OBJDIR)/radiant/clippertool.o \
+	$(OBJDIR)/radiant/colors.o \
+	$(OBJDIR)/radiant/commands.o \
+	$(OBJDIR)/radiant/console.o \
+	$(OBJDIR)/radiant/csg.o \
+	$(OBJDIR)/radiant/dialog.o \
+	$(OBJDIR)/radiant/eclass_def.o \
+	$(OBJDIR)/radiant/eclass_doom3.o \
+	$(OBJDIR)/radiant/eclass_fgd.o \
+	$(OBJDIR)/radiant/eclass.o \
+	$(OBJDIR)/radiant/eclass_xml.o \
+	$(OBJDIR)/radiant/entityinspector.o \
+	$(OBJDIR)/radiant/entitylist.o \
+	$(OBJDIR)/radiant/entity.o \
+	$(OBJDIR)/radiant/environment.o \
+	$(OBJDIR)/radiant/error.o \
+	$(OBJDIR)/radiant/feedback.o \
+	$(OBJDIR)/radiant/filetypes.o \
+	$(OBJDIR)/radiant/filterbar.o \
+	$(OBJDIR)/radiant/filters.o \
+	$(OBJDIR)/radiant/findtexturedialog.o \
+	$(OBJDIR)/radiant/glwidget.o \
+	$(OBJDIR)/radiant/grid.o \
+	$(OBJDIR)/radiant/groupdialog.o \
+	$(OBJDIR)/radiant/gtkdlgs.o \
+	$(OBJDIR)/radiant/gtkmisc.o \
+	$(OBJDIR)/radiant/help.o \
+	$(OBJDIR)/radiant/image.o \
+	$(OBJDIR)/radiant/layerswindow.o \
+	$(OBJDIR)/radiant/mainframe.o \
+	$(OBJDIR)/radiant/main.o \
+	$(OBJDIR)/radiant/map.o \
+	$(OBJDIR)/radiant/modelwindow.o \
+	$(OBJDIR)/radiant/mru.o \
+	$(OBJDIR)/radiant/nullmodel.o \
+	$(OBJDIR)/radiant/parse.o \
+	$(OBJDIR)/radiant/patchdialog.o \
+	$(OBJDIR)/radiant/patchmanip.o \
+	$(OBJDIR)/radiant/patchmodule.o \
+	$(OBJDIR)/radiant/patch.o \
+	$(OBJDIR)/radiant/pluginapi.o \
+	$(OBJDIR)/radiant/pluginmanager.o \
+	$(OBJDIR)/radiant/pluginmenu.o \
+	$(OBJDIR)/radiant/plugin.o \
+	$(OBJDIR)/radiant/plugintoolbar.o \
+	$(OBJDIR)/radiant/points.o \
+	$(OBJDIR)/radiant/preferencedictionary.o \
+	$(OBJDIR)/radiant/preferences.o \
+	$(OBJDIR)/radiant/qe3.o \
+	$(OBJDIR)/radiant/qgl.o \
+	$(OBJDIR)/radiant/referencecache.o \
+	$(OBJDIR)/radiant/renderer.o \
+	$(OBJDIR)/radiant/renderstate.o \
+	$(OBJDIR)/radiant/scenegraph.o \
+	$(OBJDIR)/radiant/selection.o \
+	$(OBJDIR)/radiant/selection_mtor_clip.o \
+	$(OBJDIR)/radiant/selection_mtor_drag.o \
+	$(OBJDIR)/radiant/selection_mtor_rotate.o \
+	$(OBJDIR)/radiant/selection_mtor_scale.o \
+	$(OBJDIR)/radiant/selection_mtor_skew.o \
+	$(OBJDIR)/radiant/selection_mtor_translate.o \
+	$(OBJDIR)/radiant/selection_mtor_uv.o \
+	$(OBJDIR)/radiant/select.o \
+	$(OBJDIR)/radiant/server.o \
+	$(OBJDIR)/radiant/sockets.o \
+	$(OBJDIR)/radiant/stacktrace.o \
+	$(OBJDIR)/radiant/surfacedialog.o \
+	$(OBJDIR)/radiant/texmanip.o \
+	$(OBJDIR)/radiant/textures.o \
+	$(OBJDIR)/radiant/texwindow.o \
+	$(OBJDIR)/radiant/theme.o \
+	$(OBJDIR)/radiant/tools.o \
+	$(OBJDIR)/radiant/treemodel.o \
+	$(OBJDIR)/radiant/undo.o \
+	$(OBJDIR)/radiant/url.o \
+	$(OBJDIR)/radiant/view.o \
+	$(OBJDIR)/radiant/watchbsp.o \
+	$(OBJDIR)/radiant/winding.o \
+	$(OBJDIR)/radiant/windowobservers.o \
+	$(OBJDIR)/radiant/xmlstuff.o \
+	$(OBJDIR)/radiant/xywindow.o \
+	$(OBJDIR)/libcommandlib.$(A) \
+	$(OBJDIR)/libgtkutil.$(A) \
+	$(OBJDIR)/libl_net.$(A) \
+	$(OBJDIR)/libquickhull.$(A) \
+	$(OBJDIR)/libxmllib.$(A) \
+	$(if $(findstring Win32,$(OS)),$(OBJDIR)/icons/radiant.o,) \
 
-libfilematch.$(A): CPPFLAGS_EXTRA := -Ilibs
-libfilematch.$(A): \
-	libs/filematch.o \
+$(OBJDIR)/libfilematch.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libfilematch.$(A): \
+	$(OBJDIR)/libs/filematch.o \
 
-libcommandlib.$(A): CPPFLAGS_EXTRA := -Ilibs
-libcommandlib.$(A): \
-	libs/commandlib.o \
+$(OBJDIR)/libcommandlib.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libcommandlib.$(A): \
+	$(OBJDIR)/libs/commandlib.o \
 
-libgtkutil.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
-libgtkutil.$(A): \
-	libs/gtkutil/accelerator.o \
-	libs/gtkutil/clipboard.o \
-	libs/gtkutil/dialog.o \
-	libs/gtkutil/entry.o \
-	libs/gtkutil/filechooser.o \
-	libs/gtkutil/glfont.o \
-	libs/gtkutil/glwidget.o \
-	libs/gtkutil/guisettings.o \
-	libs/gtkutil/idledraw.o \
-	libs/gtkutil/image.o \
-	libs/gtkutil/menu.o \
-	libs/gtkutil/messagebox.o \
-	libs/gtkutil/nonmodal.o \
-	libs/gtkutil/toolbar.o \
-	libs/gtkutil/widget.o \
-	libs/gtkutil/xorrectangle.o \
+$(OBJDIR)/libgtkutil.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
+$(OBJDIR)/libgtkutil.$(A): \
+	$(OBJDIR)/libs/gtkutil/accelerator.o \
+	$(OBJDIR)/libs/gtkutil/clipboard.o \
+	$(OBJDIR)/libs/gtkutil/dialog.o \
+	$(OBJDIR)/libs/gtkutil/entry.o \
+	$(OBJDIR)/libs/gtkutil/filechooser.o \
+	$(OBJDIR)/libs/gtkutil/glfont.o \
+	$(OBJDIR)/libs/gtkutil/glwidget.o \
+	$(OBJDIR)/libs/gtkutil/guisettings.o \
+	$(OBJDIR)/libs/gtkutil/idledraw.o \
+	$(OBJDIR)/libs/gtkutil/image.o \
+	$(OBJDIR)/libs/gtkutil/menu.o \
+	$(OBJDIR)/libs/gtkutil/messagebox.o \
+	$(OBJDIR)/libs/gtkutil/nonmodal.o \
+	$(OBJDIR)/libs/gtkutil/toolbar.o \
+	$(OBJDIR)/libs/gtkutil/widget.o \
+	$(OBJDIR)/libs/gtkutil/xorrectangle.o \
 
-libxmllib.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) -Ilibs -Iinclude
-libxmllib.$(A): \
-	libs/xml/ixml.o \
-	libs/xml/xmlelement.o \
-	libs/xml/xmlparser.o \
-	libs/xml/xmltextags.o \
-	libs/xml/xmlwriter.o \
+$(OBJDIR)/libxmllib.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) -Ilibs -Iinclude
+$(OBJDIR)/libxmllib.$(A): \
+	$(OBJDIR)/libs/xml/ixml.o \
+	$(OBJDIR)/libs/xml/xmlelement.o \
+	$(OBJDIR)/libs/xml/xmlparser.o \
+	$(OBJDIR)/libs/xml/xmltextags.o \
+	$(OBJDIR)/libs/xml/xmlwriter.o \
 
-libquickhull.$(A): CPPFLAGS_EXTRA := -Ilibs
-libquickhull.$(A): \
-	libs/quickhull/QuickHull.o \
+$(OBJDIR)/libquickhull.$(A): CPPFLAGS_EXTRA := -Ilibs
+$(OBJDIR)/libquickhull.$(A): \
+	$(OBJDIR)/libs/quickhull/QuickHull.o \
 
 $(INSTALLDIR)/modules/archivezip.$(DLL): LIBS_EXTRA := $(LIBS_ZLIB)
 $(INSTALLDIR)/modules/archivezip.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_ZLIB) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/archivezip.$(DLL): \
-	plugins/archivezip/archive.o \
-	plugins/archivezip/pkzip.o \
-	plugins/archivezip/plugin.o \
-	plugins/archivezip/zlibstream.o \
+	$(OBJDIR)/plugins/archivezip/archive.o \
+	$(OBJDIR)/plugins/archivezip/pkzip.o \
+	$(OBJDIR)/plugins/archivezip/plugin.o \
+	$(OBJDIR)/plugins/archivezip/zlibstream.o \
 
 $(INSTALLDIR)/modules/archivewad.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude
 $(INSTALLDIR)/modules/archivewad.$(DLL): \
-	plugins/archivewad/archive.o \
-	plugins/archivewad/plugin.o \
-	plugins/archivewad/wad.o \
+	$(OBJDIR)/plugins/archivewad/archive.o \
+	$(OBJDIR)/plugins/archivewad/plugin.o \
+	$(OBJDIR)/plugins/archivewad/wad.o \
 
 $(INSTALLDIR)/modules/archivepak.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude
 $(INSTALLDIR)/modules/archivepak.$(DLL): \
-	plugins/archivepak/archive.o \
-	plugins/archivepak/pak.o \
-	plugins/archivepak/plugin.o \
+	$(OBJDIR)/plugins/archivepak/archive.o \
+	$(OBJDIR)/plugins/archivepak/pak.o \
+	$(OBJDIR)/plugins/archivepak/plugin.o \
 
 $(INSTALLDIR)/modules/entity.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude $(CPPFLAGS_QTGUI)
 $(INSTALLDIR)/modules/entity.$(DLL): \
-	plugins/entity/angle.o \
-	plugins/entity/angles.o \
-	plugins/entity/colour.o \
-	plugins/entity/doom3group.o \
-	plugins/entity/eclassmodel.o \
-	plugins/entity/entity.o \
-	plugins/entity/filters.o \
-	plugins/entity/generic.o \
-	plugins/entity/group.o \
-	plugins/entity/light.o \
-	plugins/entity/miscmodel.o \
-	plugins/entity/model.o \
-	plugins/entity/modelskinkey.o \
-	plugins/entity/namedentity.o \
-	plugins/entity/origin.o \
-	plugins/entity/plugin.o \
-	plugins/entity/rotation.o \
-	plugins/entity/scale.o \
-	plugins/entity/skincache.o \
-	plugins/entity/targetable.o \
+	$(OBJDIR)/plugins/entity/angle.o \
+	$(OBJDIR)/plugins/entity/angles.o \
+	$(OBJDIR)/plugins/entity/colour.o \
+	$(OBJDIR)/plugins/entity/doom3group.o \
+	$(OBJDIR)/plugins/entity/eclassmodel.o \
+	$(OBJDIR)/plugins/entity/entity.o \
+	$(OBJDIR)/plugins/entity/filters.o \
+	$(OBJDIR)/plugins/entity/generic.o \
+	$(OBJDIR)/plugins/entity/group.o \
+	$(OBJDIR)/plugins/entity/light.o \
+	$(OBJDIR)/plugins/entity/miscmodel.o \
+	$(OBJDIR)/plugins/entity/model.o \
+	$(OBJDIR)/plugins/entity/modelskinkey.o \
+	$(OBJDIR)/plugins/entity/namedentity.o \
+	$(OBJDIR)/plugins/entity/origin.o \
+	$(OBJDIR)/plugins/entity/plugin.o \
+	$(OBJDIR)/plugins/entity/rotation.o \
+	$(OBJDIR)/plugins/entity/scale.o \
+	$(OBJDIR)/plugins/entity/skincache.o \
+	$(OBJDIR)/plugins/entity/targetable.o \
 
 $(INSTALLDIR)/modules/image.$(DLL): LIBS_EXTRA := $(LIBS_JPEG)
 $(INSTALLDIR)/modules/image.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_JPEG) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/image.$(DLL): \
-	plugins/image/bmp.o \
-	plugins/image/crn.o \
-	plugins/image/dds.o \
-	plugins/image/image.o \
-	plugins/image/jpeg.o \
-	plugins/image/ktx.o \
-	plugins/image/pcx.o \
-	plugins/image/tga.o \
-	plugins/image/webp.o \
-	libcrnlib.$(A) \
-	libddslib.$(A) \
-	libetclib.$(A) \
-	libwebplib.$(A) \
+	$(OBJDIR)/plugins/image/bmp.o \
+	$(OBJDIR)/plugins/image/crn.o \
+	$(OBJDIR)/plugins/image/dds.o \
+	$(OBJDIR)/plugins/image/image.o \
+	$(OBJDIR)/plugins/image/jpeg.o \
+	$(OBJDIR)/plugins/image/ktx.o \
+	$(OBJDIR)/plugins/image/pcx.o \
+	$(OBJDIR)/plugins/image/tga.o \
+	$(OBJDIR)/plugins/image/webp.o \
+	$(OBJDIR)/libcrnlib.$(A) \
+	$(OBJDIR)/libddslib.$(A) \
+	$(OBJDIR)/libetclib.$(A) \
+	$(OBJDIR)/libwebplib.$(A) \
 
 $(INSTALLDIR)/modules/imageq2.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude
 $(INSTALLDIR)/modules/imageq2.$(DLL): \
-	plugins/imageq2/imageq2.o \
-	plugins/imageq2/wal32.o \
-	plugins/imageq2/wal.o \
+	$(OBJDIR)/plugins/imageq2/imageq2.o \
+	$(OBJDIR)/plugins/imageq2/wal32.o \
+	$(OBJDIR)/plugins/imageq2/wal.o \
 
 $(INSTALLDIR)/modules/imagehl.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude
 $(INSTALLDIR)/modules/imagehl.$(DLL): \
-	plugins/imagehl/hlw.o \
-	plugins/imagehl/imagehl.o \
-	plugins/imagehl/mip.o \
-	plugins/imagehl/sprite.o \
+	$(OBJDIR)/plugins/imagehl/hlw.o \
+	$(OBJDIR)/plugins/imagehl/imagehl.o \
+	$(OBJDIR)/plugins/imagehl/mip.o \
+	$(OBJDIR)/plugins/imagehl/sprite.o \
 
 $(INSTALLDIR)/modules/imagepng.$(DLL): LIBS_EXTRA := $(LIBS_PNG)
 $(INSTALLDIR)/modules/imagepng.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_PNG) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/imagepng.$(DLL): \
-	plugins/imagepng/plugin.o \
+	$(OBJDIR)/plugins/imagepng/plugin.o \
 
 $(INSTALLDIR)/modules/mapq3.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude
 $(INSTALLDIR)/modules/mapq3.$(DLL): \
-	plugins/mapq3/parse.o \
-	plugins/mapq3/plugin.o \
-	plugins/mapq3/write.o \
+	$(OBJDIR)/plugins/mapq3/parse.o \
+	$(OBJDIR)/plugins/mapq3/plugin.o \
+	$(OBJDIR)/plugins/mapq3/write.o \
 
 $(INSTALLDIR)/modules/mapxml.$(DLL): LIBS_EXTRA := $(LIBS_XML) $(LIBS_GLIB)
 $(INSTALLDIR)/modules/mapxml.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/mapxml.$(DLL): \
-	plugins/mapxml/plugin.o \
-	plugins/mapxml/xmlparse.o \
-	plugins/mapxml/xmlwrite.o \
+	$(OBJDIR)/plugins/mapxml/plugin.o \
+	$(OBJDIR)/plugins/mapxml/xmlparse.o \
+	$(OBJDIR)/plugins/mapxml/xmlwrite.o \
 
 ifneq ($(OS),Win32)
 ifeq ($(ASSIMP_INTERNAL),yes)
@@ -1113,283 +1122,283 @@ endif
 $(INSTALLDIR)/modules/assmodel.$(DLL): LIBS_EXTRA := $(LIBS_ASSIMP)
 $(INSTALLDIR)/modules/assmodel.$(DLL): CPPFLAGS_EXTRA := -Ilibs -Iinclude $(CPPFLAGS_ASSIMP) $(CPPFLAGS_QTGUI)
 $(INSTALLDIR)/modules/assmodel.$(DLL): \
-	plugins/assmodel/mdlimage.o \
-	plugins/assmodel/model.o \
-	plugins/assmodel/plugin.o \
+	$(OBJDIR)/plugins/assmodel/mdlimage.o \
+	$(OBJDIR)/plugins/assmodel/model.o \
+	$(OBJDIR)/plugins/assmodel/plugin.o \
 	| $(if $(findstring yes,$(ASSIMP_INTERNAL)),$(INSTALLDIR)/libassimp_.$(DLL),) \
 
 $(INSTALLDIR)/modules/shaders.$(DLL): LIBS_EXTRA := $(LIBS_GLIB)
 $(INSTALLDIR)/modules/shaders.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/shaders.$(DLL): \
-	plugins/shaders/plugin.o \
-	plugins/shaders/shaders.o \
-	libcommandlib.$(A) \
+	$(OBJDIR)/plugins/shaders/plugin.o \
+	$(OBJDIR)/plugins/shaders/shaders.o \
+	$(OBJDIR)/libcommandlib.$(A) \
 
 $(INSTALLDIR)/modules/vfspk3.$(DLL): LIBS_EXTRA := $(LIBS_GLIB)
 $(INSTALLDIR)/modules/vfspk3.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) -Ilibs -Iinclude
 $(INSTALLDIR)/modules/vfspk3.$(DLL): \
-	plugins/vfspk3/archive.o \
-	plugins/vfspk3/vfs.o \
-	plugins/vfspk3/vfspk3.o \
-	libfilematch.$(A) \
+	$(OBJDIR)/plugins/vfspk3/archive.o \
+	$(OBJDIR)/plugins/vfspk3/vfs.o \
+	$(OBJDIR)/plugins/vfspk3/vfspk3.o \
+	$(OBJDIR)/libfilematch.$(A) \
 
 $(INSTALLDIR)/plugins/bobtoolz.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/bobtoolz.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/bobtoolz.$(DLL): \
-	contrib/bobtoolz/bobToolz-GTK.o \
-	contrib/bobtoolz/bsploader.o \
-	contrib/bobtoolz/cportals.o \
-	contrib/bobtoolz/DBobView.o \
-	contrib/bobtoolz/DBrush.o \
-	contrib/bobtoolz/DEntity.o \
-	contrib/bobtoolz/DEPair.o \
-	contrib/bobtoolz/dialogs/dialogs-gtk.o \
-	contrib/bobtoolz/DMap.o \
-	contrib/bobtoolz/DPatch.o \
-	contrib/bobtoolz/DPlane.o \
-	contrib/bobtoolz/DPoint.o \
-	contrib/bobtoolz/DShape.o \
-	contrib/bobtoolz/DTrainDrawer.o \
-	contrib/bobtoolz/DTreePlanter.o \
-	contrib/bobtoolz/DVisDrawer.o \
-	contrib/bobtoolz/DWinding.o \
-	contrib/bobtoolz/funchandlers-GTK.o \
-	contrib/bobtoolz/lists.o \
-	contrib/bobtoolz/misc.o \
-	contrib/bobtoolz/ScriptParser.o \
-	contrib/bobtoolz/shapes.o \
-	contrib/bobtoolz/visfind.o \
-	libcommandlib.$(A) \
-	libmathlib.$(A) \
+	$(OBJDIR)/contrib/bobtoolz/bobToolz-GTK.o \
+	$(OBJDIR)/contrib/bobtoolz/bsploader.o \
+	$(OBJDIR)/contrib/bobtoolz/cportals.o \
+	$(OBJDIR)/contrib/bobtoolz/DBobView.o \
+	$(OBJDIR)/contrib/bobtoolz/DBrush.o \
+	$(OBJDIR)/contrib/bobtoolz/DEntity.o \
+	$(OBJDIR)/contrib/bobtoolz/DEPair.o \
+	$(OBJDIR)/contrib/bobtoolz/dialogs/dialogs-gtk.o \
+	$(OBJDIR)/contrib/bobtoolz/DMap.o \
+	$(OBJDIR)/contrib/bobtoolz/DPatch.o \
+	$(OBJDIR)/contrib/bobtoolz/DPlane.o \
+	$(OBJDIR)/contrib/bobtoolz/DPoint.o \
+	$(OBJDIR)/contrib/bobtoolz/DShape.o \
+	$(OBJDIR)/contrib/bobtoolz/DTrainDrawer.o \
+	$(OBJDIR)/contrib/bobtoolz/DTreePlanter.o \
+	$(OBJDIR)/contrib/bobtoolz/DVisDrawer.o \
+	$(OBJDIR)/contrib/bobtoolz/DWinding.o \
+	$(OBJDIR)/contrib/bobtoolz/funchandlers-GTK.o \
+	$(OBJDIR)/contrib/bobtoolz/lists.o \
+	$(OBJDIR)/contrib/bobtoolz/misc.o \
+	$(OBJDIR)/contrib/bobtoolz/ScriptParser.o \
+	$(OBJDIR)/contrib/bobtoolz/shapes.o \
+	$(OBJDIR)/contrib/bobtoolz/visfind.o \
+	$(OBJDIR)/libcommandlib.$(A) \
+	$(OBJDIR)/libmathlib.$(A) \
 
 $(INSTALLDIR)/plugins/brushexport.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/brushexport.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/brushexport.$(DLL): \
-	contrib/brushexport/callbacks.o \
-	contrib/brushexport/export.o \
-	contrib/brushexport/interface.o \
-	contrib/brushexport/plugin.o \
+	$(OBJDIR)/contrib/brushexport/callbacks.o \
+	$(OBJDIR)/contrib/brushexport/export.o \
+	$(OBJDIR)/contrib/brushexport/interface.o \
+	$(OBJDIR)/contrib/brushexport/plugin.o \
 
 $(INSTALLDIR)/plugins/prtview.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/prtview.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/prtview.$(DLL): \
-	contrib/prtview/AboutDialog.o \
-	contrib/prtview/ConfigDialog.o \
-	contrib/prtview/LoadPortalFileDialog.o \
-	contrib/prtview/portals.o \
-	contrib/prtview/prtview.o \
+	$(OBJDIR)/contrib/prtview/AboutDialog.o \
+	$(OBJDIR)/contrib/prtview/ConfigDialog.o \
+	$(OBJDIR)/contrib/prtview/LoadPortalFileDialog.o \
+	$(OBJDIR)/contrib/prtview/portals.o \
+	$(OBJDIR)/contrib/prtview/prtview.o \
 
 $(INSTALLDIR)/plugins/shaderplug.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS) $(LIBS_XML)
 $(INSTALLDIR)/plugins/shaderplug.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) $(CPPFLAGS_XML) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/shaderplug.$(DLL): \
-	contrib/shaderplug/shaderplug.o \
-	libxmllib.$(A) \
+	$(OBJDIR)/contrib/shaderplug/shaderplug.o \
+	$(OBJDIR)/libxmllib.$(A) \
 
 $(INSTALLDIR)/plugins/sunplug.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/sunplug.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/sunplug.$(DLL): \
-	contrib/sunplug/sunplug.o \
+	$(OBJDIR)/contrib/sunplug/sunplug.o \
 
 $(INSTALLDIR)/plugins/terrain_generator.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/terrain_generator.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/terrain_generator.$(DLL): \
-	contrib/terrain_generator/terrain_generator.o \
-	contrib/terrain_generator/noise.o \
-	contrib/terrain_generator/terrain_engine.o \
-	contrib/terrain_generator/brush_builder.o \
+	$(OBJDIR)/contrib/terrain_generator/terrain_generator.o \
+	$(OBJDIR)/contrib/terrain_generator/noise.o \
+	$(OBJDIR)/contrib/terrain_generator/terrain_engine.o \
+	$(OBJDIR)/contrib/terrain_generator/brush_builder.o \
 
 $(INSTALLDIR)/qdata3.$(EXE): LIBS_EXTRA := $(LIBS_XML)
 $(INSTALLDIR)/qdata3.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) -Itools/quake2/common -Ilibs -Iinclude -Wno-format-overflow
 $(INSTALLDIR)/qdata3.$(EXE): \
-	tools/quake2/common/bspfile.o \
-	tools/quake2/common/cmdlib.o \
-	tools/quake2/common/inout.o \
-	tools/quake2/common/l3dslib.o \
-	tools/quake2/common/lbmlib.o \
-	tools/quake2/common/mathlib.o \
-	tools/quake2/common/md4.o \
-	tools/quake2/common/path_init.o \
-	tools/quake2/common/polylib.o \
-	tools/quake2/common/scriplib.o \
-	tools/quake2/common/threads.o \
-	tools/quake2/common/trilib.o \
-	tools/quake2/qdata/images.o \
-	tools/quake2/qdata/models.o \
-	tools/quake2/qdata/qdata.o \
-	tools/quake2/qdata/sprites.o \
-	tools/quake2/qdata/tables.o \
-	tools/quake2/qdata/video.o \
-	libl_net.$(A) \
-	$(if $(findstring Win32,$(OS)),icons/qdata3.o,) \
+	$(OBJDIR)/tools/quake2/common/bspfile.o \
+	$(OBJDIR)/tools/quake2/common/cmdlib.o \
+	$(OBJDIR)/tools/quake2/common/inout.o \
+	$(OBJDIR)/tools/quake2/common/l3dslib.o \
+	$(OBJDIR)/tools/quake2/common/lbmlib.o \
+	$(OBJDIR)/tools/quake2/common/mathlib.o \
+	$(OBJDIR)/tools/quake2/common/md4.o \
+	$(OBJDIR)/tools/quake2/common/path_init.o \
+	$(OBJDIR)/tools/quake2/common/polylib.o \
+	$(OBJDIR)/tools/quake2/common/scriplib.o \
+	$(OBJDIR)/tools/quake2/common/threads.o \
+	$(OBJDIR)/tools/quake2/common/trilib.o \
+	$(OBJDIR)/tools/quake2/qdata/images.o \
+	$(OBJDIR)/tools/quake2/qdata/models.o \
+	$(OBJDIR)/tools/quake2/qdata/qdata.o \
+	$(OBJDIR)/tools/quake2/qdata/sprites.o \
+	$(OBJDIR)/tools/quake2/qdata/tables.o \
+	$(OBJDIR)/tools/quake2/qdata/video.o \
+	$(OBJDIR)/libl_net.$(A) \
+	$(if $(findstring Win32,$(OS)),$(OBJDIR)/icons/qdata3.o,) \
 
 $(INSTALLDIR)/q2map.$(EXE): LIBS_EXTRA := $(LIBS_XML)
 $(INSTALLDIR)/q2map.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) -Itools/quake2/common -Ilibs -Iinclude -Wno-format-overflow
 $(INSTALLDIR)/q2map.$(EXE): \
-	tools/quake2/common/bspfile.o \
-	tools/quake2/common/cmdlib.o \
-	tools/quake2/common/inout.o \
-	tools/quake2/common/l3dslib.o \
-	tools/quake2/common/lbmlib.o \
-	tools/quake2/common/mathlib.o \
-	tools/quake2/common/md4.o \
-	tools/quake2/common/path_init.o \
-	tools/quake2/common/polylib.o \
-	tools/quake2/common/scriplib.o \
-	tools/quake2/common/threads.o \
-	tools/quake2/common/trilib.o \
-	tools/quake2/q2map/brushbsp.o \
-	tools/quake2/q2map/csg.o \
-	tools/quake2/q2map/faces.o \
-	tools/quake2/q2map/flow.o \
-	tools/quake2/q2map/glfile.o \
-	tools/quake2/q2map/leakfile.o \
-	tools/quake2/q2map/lightmap.o \
-	tools/quake2/q2map/main.o \
-	tools/quake2/q2map/map.o \
-	tools/quake2/q2map/nodraw.o \
-	tools/quake2/q2map/patches.o \
-	tools/quake2/q2map/portals.o \
-	tools/quake2/q2map/prtfile.o \
-	tools/quake2/q2map/qbsp.o \
-	tools/quake2/q2map/qrad.o \
-	tools/quake2/q2map/qvis.o \
-	tools/quake2/q2map/textures.o \
-	tools/quake2/q2map/trace.o \
-	tools/quake2/q2map/tree.o \
-	tools/quake2/q2map/writebsp.o \
-	libl_net.$(A) \
-	$(if $(findstring Win32,$(OS)),icons/q2map.o,) \
+	$(OBJDIR)/tools/quake2/common/bspfile.o \
+	$(OBJDIR)/tools/quake2/common/cmdlib.o \
+	$(OBJDIR)/tools/quake2/common/inout.o \
+	$(OBJDIR)/tools/quake2/common/l3dslib.o \
+	$(OBJDIR)/tools/quake2/common/lbmlib.o \
+	$(OBJDIR)/tools/quake2/common/mathlib.o \
+	$(OBJDIR)/tools/quake2/common/md4.o \
+	$(OBJDIR)/tools/quake2/common/path_init.o \
+	$(OBJDIR)/tools/quake2/common/polylib.o \
+	$(OBJDIR)/tools/quake2/common/scriplib.o \
+	$(OBJDIR)/tools/quake2/common/threads.o \
+	$(OBJDIR)/tools/quake2/common/trilib.o \
+	$(OBJDIR)/tools/quake2/q2map/brushbsp.o \
+	$(OBJDIR)/tools/quake2/q2map/csg.o \
+	$(OBJDIR)/tools/quake2/q2map/faces.o \
+	$(OBJDIR)/tools/quake2/q2map/flow.o \
+	$(OBJDIR)/tools/quake2/q2map/glfile.o \
+	$(OBJDIR)/tools/quake2/q2map/leakfile.o \
+	$(OBJDIR)/tools/quake2/q2map/lightmap.o \
+	$(OBJDIR)/tools/quake2/q2map/main.o \
+	$(OBJDIR)/tools/quake2/q2map/map.o \
+	$(OBJDIR)/tools/quake2/q2map/nodraw.o \
+	$(OBJDIR)/tools/quake2/q2map/patches.o \
+	$(OBJDIR)/tools/quake2/q2map/portals.o \
+	$(OBJDIR)/tools/quake2/q2map/prtfile.o \
+	$(OBJDIR)/tools/quake2/q2map/qbsp.o \
+	$(OBJDIR)/tools/quake2/q2map/qrad.o \
+	$(OBJDIR)/tools/quake2/q2map/qvis.o \
+	$(OBJDIR)/tools/quake2/q2map/textures.o \
+	$(OBJDIR)/tools/quake2/q2map/trace.o \
+	$(OBJDIR)/tools/quake2/q2map/tree.o \
+	$(OBJDIR)/tools/quake2/q2map/writebsp.o \
+	$(OBJDIR)/libl_net.$(A) \
+	$(if $(findstring Win32,$(OS)),$(OBJDIR)/icons/q2map.o,) \
 
 $(INSTALLDIR)/plugins/ufoaiplug.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/ufoaiplug.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/ufoaiplug.$(DLL): \
-	contrib/ufoaiplug/ufoai_filters.o \
-	contrib/ufoaiplug/ufoai_gtk.o \
-	contrib/ufoaiplug/ufoai_level.o \
-	contrib/ufoaiplug/ufoai.o \
+	$(OBJDIR)/contrib/ufoaiplug/ufoai_filters.o \
+	$(OBJDIR)/contrib/ufoaiplug/ufoai_gtk.o \
+	$(OBJDIR)/contrib/ufoaiplug/ufoai_level.o \
+	$(OBJDIR)/contrib/ufoaiplug/ufoai.o \
 
 $(INSTALLDIR)/plugins/meshtex.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/meshtex.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/meshtex.$(DLL): \
-	contrib/meshtex/GeneralFunctionDialog.o \
-	contrib/meshtex/GenericDialog.o \
-	contrib/meshtex/GenericMainMenu.o \
-	contrib/meshtex/GenericPluginUI.o \
-	contrib/meshtex/GetInfoDialog.o \
-	contrib/meshtex/MainMenu.o \
-	contrib/meshtex/MeshEntity.o \
-	contrib/meshtex/MeshVisitor.o \
-	contrib/meshtex/PluginModule.o \
-	contrib/meshtex/PluginRegistration.o \
-	contrib/meshtex/PluginUI.o \
-	contrib/meshtex/RefCounted.o \
-	contrib/meshtex/SetScaleDialog.o \
+	$(OBJDIR)/contrib/meshtex/GeneralFunctionDialog.o \
+	$(OBJDIR)/contrib/meshtex/GenericDialog.o \
+	$(OBJDIR)/contrib/meshtex/GenericMainMenu.o \
+	$(OBJDIR)/contrib/meshtex/GenericPluginUI.o \
+	$(OBJDIR)/contrib/meshtex/GetInfoDialog.o \
+	$(OBJDIR)/contrib/meshtex/MainMenu.o \
+	$(OBJDIR)/contrib/meshtex/MeshEntity.o \
+	$(OBJDIR)/contrib/meshtex/MeshVisitor.o \
+	$(OBJDIR)/contrib/meshtex/PluginModule.o \
+	$(OBJDIR)/contrib/meshtex/PluginRegistration.o \
+	$(OBJDIR)/contrib/meshtex/PluginUI.o \
+	$(OBJDIR)/contrib/meshtex/RefCounted.o \
+	$(OBJDIR)/contrib/meshtex/SetScaleDialog.o \
 
 $(INSTALLDIR)/plugins/bkgrnd2d.$(DLL): LIBS_EXTRA := $(LIBS_GLIB) $(LIBS_QTWIDGETS)
 $(INSTALLDIR)/plugins/bkgrnd2d.$(DLL): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
 $(INSTALLDIR)/plugins/bkgrnd2d.$(DLL): \
-	contrib/bkgrnd2d/bkgrnd2d.o \
-	contrib/bkgrnd2d/dialog.o \
-	contrib/bkgrnd2d/plugin.o \
+	$(OBJDIR)/contrib/bkgrnd2d/bkgrnd2d.o \
+	$(OBJDIR)/contrib/bkgrnd2d/dialog.o \
+	$(OBJDIR)/contrib/bkgrnd2d/plugin.o \
 
 $(INSTALLDIR)/h2data.$(EXE): LIBS_EXTRA := $(LIBS_XML)
 $(INSTALLDIR)/h2data.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) -Wno-format-overflow \
 	-Itools/quake2/qdata_heretic2/common -Itools/quake2/qdata_heretic2/qcommon -Itools/quake2/qdata_heretic2 -Itools/quake2/common -Ilibs -Iinclude
 $(INSTALLDIR)/h2data.$(EXE): \
-	tools/quake2/qdata_heretic2/common/bspfile.o \
-	tools/quake2/qdata_heretic2/common/cmdlib.o \
-	tools/quake2/qdata_heretic2/common/inout.o \
-	tools/quake2/qdata_heretic2/common/l3dslib.o \
-	tools/quake2/qdata_heretic2/common/lbmlib.o \
-	tools/quake2/qdata_heretic2/common/mathlib.o \
-	tools/quake2/qdata_heretic2/common/md4.o \
-	tools/quake2/qdata_heretic2/common/path_init.o \
-	tools/quake2/qdata_heretic2/common/qfiles.o \
-	tools/quake2/qdata_heretic2/common/scriplib.o \
-	tools/quake2/qdata_heretic2/common/threads.o \
-	tools/quake2/qdata_heretic2/common/token.o \
-	tools/quake2/qdata_heretic2/common/trilib.o \
-	tools/quake2/qdata_heretic2/qcommon/reference.o \
-	tools/quake2/qdata_heretic2/qcommon/resourcemanager.o \
-	tools/quake2/qdata_heretic2/qcommon/skeletons.o \
-	tools/quake2/qdata_heretic2/animcomp.o \
-	tools/quake2/qdata_heretic2/book.o \
-	tools/quake2/qdata_heretic2/fmodels.o \
-	tools/quake2/qdata_heretic2/images.o \
-	tools/quake2/qdata_heretic2/jointed.o \
-	tools/quake2/qdata_heretic2/models.o \
-	tools/quake2/qdata_heretic2/pics.o \
-	tools/quake2/qdata_heretic2/qdata.o \
-	tools/quake2/qdata_heretic2/qd_skeletons.o \
-	tools/quake2/qdata_heretic2/sprites.o \
-	tools/quake2/qdata_heretic2/svdcmp.o \
-	tools/quake2/qdata_heretic2/tables.o \
-	tools/quake2/qdata_heretic2/tmix.o \
-	tools/quake2/qdata_heretic2/video.o \
-	libl_net.$(A) \
-	$(if $(findstring Win32,$(OS)),icons/h2data.o,) \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/bspfile.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/cmdlib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/inout.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/l3dslib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/lbmlib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/mathlib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/md4.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/path_init.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/qfiles.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/scriplib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/threads.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/token.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/common/trilib.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/qcommon/reference.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/qcommon/resourcemanager.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/qcommon/skeletons.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/animcomp.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/book.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/fmodels.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/images.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/jointed.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/models.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/pics.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/qdata.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/qd_skeletons.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/sprites.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/svdcmp.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/tables.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/tmix.o \
+	$(OBJDIR)/tools/quake2/qdata_heretic2/video.o \
+	$(OBJDIR)/libl_net.$(A) \
+	$(if $(findstring Win32,$(OS)),$(OBJDIR)/icons/h2data.o,) \
 
 $(INSTALLDIR)/mbspc.$(EXE): CPPFLAGS_EXTRA := -Wstrict-prototypes -Wno-format-overflow -DNDEBUG -DBSPC -DBSPCINCLUDE -Ilibs
 $(INSTALLDIR)/mbspc.$(EXE): \
-	tools/mbspc/botlib/be_aas_bspq3.o \
-	tools/mbspc/botlib/be_aas_cluster.o \
-	tools/mbspc/botlib/be_aas_move.o \
-	tools/mbspc/botlib/be_aas_optimize.o \
-	tools/mbspc/botlib/be_aas_reach.o \
-	tools/mbspc/botlib/be_aas_sample.o \
-	tools/mbspc/botlib/l_libvar.o \
-	tools/mbspc/botlib/l_precomp.o \
-	tools/mbspc/botlib/l_script.o \
-	tools/mbspc/botlib/l_struct.o \
-	tools/mbspc/mbspc/aas_areamerging.o \
-	tools/mbspc/mbspc/aas_cfg.o \
-	tools/mbspc/mbspc/aas_create.o \
-	tools/mbspc/mbspc/aas_edgemelting.o \
-	tools/mbspc/mbspc/aas_facemerging.o \
-	tools/mbspc/mbspc/aas_file.o \
-	tools/mbspc/mbspc/aas_gsubdiv.o \
-	tools/mbspc/mbspc/aas_map.o \
-	tools/mbspc/mbspc/aas_prunenodes.o \
-	tools/mbspc/mbspc/aas_store.o \
-	tools/mbspc/mbspc/be_aas_bspc.o \
-	tools/mbspc/mbspc/brushbsp.o \
-	tools/mbspc/mbspc/bspc.o \
-	tools/mbspc/mbspc/csg.o \
-	tools/mbspc/mbspc/faces.o \
-	tools/mbspc/mbspc/glfile.o \
-	tools/mbspc/mbspc/l_bsp_ent.o \
-	tools/mbspc/mbspc/l_bsp_hl.o \
-	tools/mbspc/mbspc/l_bsp_q1.o \
-	tools/mbspc/mbspc/l_bsp_q2.o \
-	tools/mbspc/mbspc/l_bsp_q3.o \
-	tools/mbspc/mbspc/l_bsp_sin.o \
-	tools/mbspc/mbspc/l_cmd.o \
-	tools/mbspc/mbspc/l_log.o \
-	tools/mbspc/mbspc/l_math.o \
-	tools/mbspc/mbspc/l_mem.o \
-	tools/mbspc/mbspc/l_poly.o \
-	tools/mbspc/mbspc/l_qfiles.o \
-	tools/mbspc/mbspc/l_threads.o \
-	tools/mbspc/mbspc/l_utils.o \
-	tools/mbspc/mbspc/leakfile.o \
-	tools/mbspc/mbspc/map.o \
-	tools/mbspc/mbspc/map_hl.o \
-	tools/mbspc/mbspc/map_q1.o \
-	tools/mbspc/mbspc/map_q2.o \
-	tools/mbspc/mbspc/map_q3.o \
-	tools/mbspc/mbspc/map_sin.o \
-	tools/mbspc/mbspc/nodraw.o \
-	tools/mbspc/mbspc/portals.o \
-	tools/mbspc/mbspc/prtfile.o \
-	tools/mbspc/mbspc/textures.o \
-	tools/mbspc/mbspc/tree.o \
-	tools/mbspc/mbspc/writebsp.o \
-	tools/mbspc/qcommon/cm_load.o \
-	tools/mbspc/qcommon/cm_patch.o \
-	tools/mbspc/qcommon/cm_test.o \
-	tools/mbspc/qcommon/cm_trace.o \
-	tools/mbspc/qcommon/md4.o \
-	tools/mbspc/qcommon/unzip.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_bspq3.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_cluster.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_move.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_optimize.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_reach.o \
+	$(OBJDIR)/tools/mbspc/botlib/be_aas_sample.o \
+	$(OBJDIR)/tools/mbspc/botlib/l_libvar.o \
+	$(OBJDIR)/tools/mbspc/botlib/l_precomp.o \
+	$(OBJDIR)/tools/mbspc/botlib/l_script.o \
+	$(OBJDIR)/tools/mbspc/botlib/l_struct.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_areamerging.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_cfg.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_create.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_edgemelting.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_facemerging.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_file.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_gsubdiv.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_map.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_prunenodes.o \
+	$(OBJDIR)/tools/mbspc/mbspc/aas_store.o \
+	$(OBJDIR)/tools/mbspc/mbspc/be_aas_bspc.o \
+	$(OBJDIR)/tools/mbspc/mbspc/brushbsp.o \
+	$(OBJDIR)/tools/mbspc/mbspc/bspc.o \
+	$(OBJDIR)/tools/mbspc/mbspc/csg.o \
+	$(OBJDIR)/tools/mbspc/mbspc/faces.o \
+	$(OBJDIR)/tools/mbspc/mbspc/glfile.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_ent.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_hl.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_q1.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_q2.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_q3.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_bsp_sin.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_cmd.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_log.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_math.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_mem.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_poly.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_qfiles.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_threads.o \
+	$(OBJDIR)/tools/mbspc/mbspc/l_utils.o \
+	$(OBJDIR)/tools/mbspc/mbspc/leakfile.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map_hl.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map_q1.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map_q2.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map_q3.o \
+	$(OBJDIR)/tools/mbspc/mbspc/map_sin.o \
+	$(OBJDIR)/tools/mbspc/mbspc/nodraw.o \
+	$(OBJDIR)/tools/mbspc/mbspc/portals.o \
+	$(OBJDIR)/tools/mbspc/mbspc/prtfile.o \
+	$(OBJDIR)/tools/mbspc/mbspc/textures.o \
+	$(OBJDIR)/tools/mbspc/mbspc/tree.o \
+	$(OBJDIR)/tools/mbspc/mbspc/writebsp.o \
+	$(OBJDIR)/tools/mbspc/qcommon/cm_load.o \
+	$(OBJDIR)/tools/mbspc/qcommon/cm_patch.o \
+	$(OBJDIR)/tools/mbspc/qcommon/cm_test.o \
+	$(OBJDIR)/tools/mbspc/qcommon/cm_trace.o \
+	$(OBJDIR)/tools/mbspc/qcommon/md4.o \
+	$(OBJDIR)/tools/mbspc/qcommon/unzip.o \
 
 .PHONY: install-data
 install-data: binaries
@@ -1434,4 +1443,5 @@ release-all:
 	$(MAKE) release-win32
 
 # load dependency files
--include $(shell find . -name \*.d)
+#-include $(shell find . -name \*.d)
+-include $(shell $(FIND) $(OBJDIR) -name \*.d)
